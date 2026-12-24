@@ -1,0 +1,10 @@
+{
+  "name": "Quillwright",
+  "short_name": "Quillwright",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#fffefa",
+  "theme_color": "#e5ecea",
+  "icons": [{ "src": "quillwright-touch.png", "sizes": "180x180", "type": "image/png" }]
+}
