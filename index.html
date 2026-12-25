@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
-<meta name="application-version" content="1.2.37">
+<meta name="application-version" content="1.2.38">
 <meta name="referrer" content="no-referrer">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; font-src data:; img-src 'self' data:; connect-src https:; worker-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'none'">
 <title>Quillwright</title>
@@ -84,6 +84,7 @@ body {
   --panel-divider-width: 1px;
   --toolbar-field-radius: 6px;
   --workspace-row-height: calc(27px + var(--interface-row-increase));
+  --format-row-height: calc(35px + var(--interface-row-increase));
   --editor-footer-height: calc(28px + var(--interface-row-increase));
   margin: 0;
   color: var(--ink);
@@ -223,6 +224,7 @@ select { background: var(--paper); border-color: var(--line); min-width: 0; }
 
 .workspace { display: flex; flex-direction: column; min-width: 0; }
 .editor-toolbars {
+  --workspace-row-height: var(--format-row-height);
   grid-area: 2 / 3 / 3 / -1;
   min-width: 0;
   position: relative;
@@ -414,6 +416,7 @@ a { color: var(--accent); }
 }
 .toolbar-overflow > :is(button, select, .footer-choice) { width: 100%; }
 .toolbar-overflow > .command-menu > summary { justify-content: flex-start; gap: .4rem; white-space: nowrap; }
+.toolbar-overflow > .editor-tool-menu > summary { padding-inline: calc(.7rem - 1px); }
 .toolbar-overflow > .editor-tool-menu:not(#editor-paragraph-styles) > summary::after,
 .toolbar-overflow > button[data-format]::after,
 .toolbar-overflow :is(#clear-editor-formatting, #toggle-typewriter)::after { content: attr(aria-label); }
@@ -449,11 +452,11 @@ a { color: var(--accent); }
 .binder-name-form { display: flex; align-items: center; flex: 1; min-width: 0; gap: .12rem; }
 .binder-name-form input { flex: 1; min-width: 0; padding: .2rem .3rem; border: 1px solid var(--line); border-radius: 3px; background: var(--paper); color: var(--ink); }
 #documents .binder-name-form button { min-width: 24px; padding-inline: .2rem; }
-@media (pointer: coarse) { .binder-name-form input { font-size: var(--mobile-input-font-size); } }
+@media (pointer: coarse) { .binder-name-form input, #purge-name { font-size: var(--mobile-input-font-size); } }
 #item-properties-error, #move-item-error { color: var(--danger); margin-block: .4rem; }
-#delete-project { color: var(--danger); }
+#delete-project, button.danger { color: var(--danger); }
 #trash-list { list-style: none; padding: 0; }
-#trash-list li { display: flex; align-items: center; justify-content: space-between; gap: .5rem; border-top: 1px solid var(--line); overflow-wrap: anywhere; }
+#trash-list li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .1rem .5rem; padding-block: .2rem; border-top: 1px solid var(--line); overflow-wrap: anywhere; }
 @media screen and (max-width: 650px) {
   .panel-divider { display: none; }
   .command-menu summary { min-height: 36px; }
@@ -504,7 +507,7 @@ a { color: var(--accent); }
 #undo-trash-move { flex: none; color: var(--accent); text-decoration: underline; text-underline-offset: .16em; }
 #dismiss-trash-undo { font: var(--icon-font-weight) var(--format-glyph-size)/1 var(--interface-font); }
 body.writing-only #trash-undo-notice { display: none !important; }
-#trash-error { color: var(--danger); }
+#trash-error, #purge-error { color: var(--danger); }
 @media screen and (max-width: 650px) {
   .topbar-commands > button, .command-menu summary, .menu-items button, .panel-bar button, .panel-bar select, .inspector > select,
   #documents .entry button { min-height: 34px; }
@@ -669,7 +672,16 @@ body.writing-only .chapter-step { display: none; }
 @counter-style dash { system: cyclic; symbols: "–"; suffix: " "; fallback: disc; }
 @counter-style check { system: cyclic; symbols: "✓"; suffix: " "; fallback: disc; }
 #format-tools { position: relative; display: block; }
+.editor-toolbars { --format-icon-size: calc(1.06rem + var(--app-font-increase) * .5); --format-stroke-width: 1.4px; }
 #format-actions { gap: 0 .12rem; }
+/* A thin line between two groups of tools. A list box cannot draw it, so its neighbour does. */
+#format-actions > [data-divide] { position: relative; }
+#format-actions > [data-divide=before] { margin-inline-start: .72rem; }
+#format-actions > [data-divide=after] { margin-inline-end: .72rem; }
+#format-actions > [data-divide=before]:not(details)::before, #format-actions > details[data-divide=before] > summary::before, #format-actions > [data-divide=after]::after {
+  content: ''; position: absolute; top: 50%; inset-inline-start: -.45rem; height: 1.2rem; border-inline-start: 1px solid var(--line); transform: translateY(-50%);
+}
+#format-actions > [data-divide=after]::after { inset-inline: auto -.45rem; }
 .editor-inline-tools, #alignment-tools { display: flex; align-items: center; gap: .12rem; }
 #editor-font { width: var(--font-control-width, 11rem); text-overflow: ellipsis; }
 #editor-size { width: 4.4rem; }
@@ -715,8 +727,6 @@ body.writing-only .chapter-step { display: none; }
 .paragraph-style-shortcut { flex: none; color: var(--muted); font: inherit; font-size: var(--small-font-size); }
 #saved-paragraph-styles:not(:empty) { border-top: 1px solid var(--line); }
 #toggle-typewriter[aria-pressed=true] { background: var(--active); border-color: var(--accent); }
-.typewriter-icon { display: inline-grid; width: var(--format-icon-size); height: var(--format-icon-size); place-items: center; border-block: var(--format-stroke-width) solid currentColor; }
-.typewriter-icon::after { content: ''; width: 100%; border-top: var(--format-stroke-width) solid currentColor; }
 #spacing-dialog { width: min(24rem, calc(100% - 1rem)); max-height: calc(100dvh - 1rem); padding: 0; }
 #spacing-form { padding: .65rem; }
 .spacing-popup { display: block; height: auto; overflow: auto; }
@@ -735,29 +745,15 @@ body.writing-only .chapter-step { display: none; }
   stroke-width: var(--format-stroke-width); stroke-linecap: round; stroke-linejoin: round;
 }
 .format-icon :is(path, rect, circle, line) { vector-effect: non-scaling-stroke; }
-.format-icon .direction, .line-spacing-glyph > span:first-child { color: var(--format-direction); }
-.character-spacing-glyph, .format-letter, .line-spacing-glyph > span:first-child {
-  font: var(--icon-font-weight) var(--format-glyph-size)/1 var(--interface-font);
-}
-.character-spacing-glyph { display: grid; justify-items: center; letter-spacing: -.04em; line-height: .9; }
-.character-spacing-glyph .format-icon { height: .37rem; }
-.line-spacing-glyph { display: inline-flex; align-items: center; gap: .13rem; }
-.line-spacing-glyph .format-lines { width: .68rem; }
-.list-glyph { padding-inline-start: .29rem; }
-.list-glyph i { position: relative; }
-.list-glyph i::before {
-  content: ''; position: absolute; inset-inline-start: -.27rem; top: 50%;
-  width: 2px; height: 2px; border-radius: 50%; background: currentColor; transform: translateY(-50%);
-}
-.format-letter { text-align: center; }
-[data-format=italic] .format-letter { font-style: italic; }
-[data-format=underline] .format-letter { text-decoration: underline; text-underline-offset: .12em; }
-[data-format=strikeThrough] .format-letter { text-decoration: line-through; }
+.format-icon .direction { stroke: var(--format-direction); }
+.format-icon .heavy { stroke-width: calc(var(--format-stroke-width) * 1.45); }
+.format-icon .dots { stroke-width: calc(var(--format-stroke-width) * 1.6); }
+.format-icon .colour-bar { stroke: var(--accent); stroke-width: calc(var(--format-stroke-width) * 1.9); }
+.format-icon .highlight-paper { fill: #fff19a; stroke: none; }
+.format-icon .highlight-letter { stroke: #26323a; }
 .editor-list-options [data-list-style] { font-variant-numeric: tabular-nums; white-space: nowrap; }
 .editor-list-options button[aria-pressed=true] { background: var(--active); opacity: 1; }
 #remove-editor-list { border-bottom: 1px solid var(--line); }
-.editor-colour-glyph { border-bottom: var(--format-stroke-width) solid var(--accent); }
-.editor-highlight-glyph { padding-inline: .13rem; border-radius: 2px; background: #fff19a; color: #26323a; }
 .editor-swatches { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .2rem; padding: .35rem; }
 #format-tools .editor-swatches button { display: grid; place-items: center; min-width: 0; padding: .18rem; border-radius: 3px; }
 .editor-swatch { width: 100%; min-height: 1.05rem; border: 1px solid #26413450; background: var(--swatch); border-radius: 2px; }
@@ -948,14 +944,14 @@ body.writing-only #writing-footer { grid-column: 1; border-inline-end: 0; }
 @media screen {
   body { display: flex; flex-direction: column; height: 100dvh; overflow: hidden; }
   .topbar { flex: none; }
-  .layout { flex: 1; min-height: 0; grid-template-rows: auto var(--workspace-row-height) minmax(0, 1fr); }
+  .layout { flex: 1; min-height: 0; grid-template-rows: auto var(--format-row-height) minmax(0, 1fr); }
   .workspace { min-height: 0; overflow: hidden; }
   .workspace-top, .editor-toolbars { flex: none; }
   .binder, .inspector, #editor-empty { min-height: 0; overflow: auto; }
 }
 @media screen and (max-width: 650px) {
   .icon-button { min-width: 34px; min-height: 34px; }
-  body { --editor-footer-height: calc(35px + max(0px, var(--interface-row-increase))); --workspace-row-height: calc(32px + max(0px, var(--interface-row-increase))); }
+  body { --editor-footer-height: calc(35px + max(0px, var(--interface-row-increase))); --workspace-row-height: calc(32px + max(0px, var(--interface-row-increase))); --format-row-height: var(--workspace-row-height); }
   #app-footer {
     --footer-left-width: clamp(2.25rem, 23.5%, 8rem);
     --footer-label-width: clamp(2rem, 34%, 13rem);
@@ -1003,7 +999,6 @@ body.writing-only #writing-footer { grid-column: 1; border-inline-end: 0; }
 #binder-root:not([hidden]) + #documents { margin-inline-start: .9rem; border-inline-start: 1px solid var(--line); }
 #format-tools { margin: 0; padding-block: 0; background: var(--editor-strip); }
 body.writing-only #format-tools { border-block-start: 1px solid var(--line); }
-#alignment-tools button { display: grid; place-items: center; padding-inline: .27rem; border-radius: 4px; }
 #alignment-tools button[aria-pressed=true], .chapter-step:active:not(:disabled) { background: var(--pressed); border-color: var(--pressed-line); }
 #format-actions > :is(button, select), #format-actions > .command-menu > summary,
 #format-actions > .editor-inline-tools > button, #format-actions > #alignment-tools > button, .pane-heading .chapter-step {
@@ -1011,16 +1006,15 @@ body.writing-only #format-tools { border-block-start: 1px solid var(--line); }
   min-height: calc(var(--workspace-row-height) - 2px);
   padding-block: 0;
 }
-#format-actions > :is([data-format], #clear-editor-formatting), #format-actions .editor-inline-tools button {
-  display: grid; place-items: center;
+#format-actions > :is([data-format], #clear-editor-formatting, #toggle-typewriter), #format-actions :is(.editor-inline-tools, #alignment-tools) button {
+  display: grid; place-items: center; padding-inline: .3rem; border-radius: 5px;
+}
+@media screen and (min-width: 650.02px) {
+  #format-actions { min-height: calc(var(--workspace-row-height) - 1px); }
+  #format-actions > :is(button, select), #format-actions > .command-menu > summary,
+  #format-actions > :is(.editor-inline-tools, #alignment-tools) > button { height: calc(var(--workspace-row-height) - 8px); min-height: 0; min-width: 30px; }
 }
 #format-actions > .toolbar-more > summary { font-size: var(--format-glyph-size); }
-.format-lines { display: grid; flex: none; gap: 2px; width: var(--format-icon-size); }
-.format-lines i { width: 100%; height: var(--format-stroke-width); border-radius: 1px; background: currentColor; }
-.align-icon i:nth-child(even) { width: 65%; }
-[data-format=justifyCenter] .align-icon i:nth-child(even) { justify-self: center; }
-[data-format=justifyRight] .align-icon i:nth-child(even) { justify-self: end; }
-[data-format=justifyFull] .align-icon i { width: 100%; }
 #compile-project-name { margin: .5rem 0 0; font-size: calc(.92rem + var(--app-font-increase)); font-weight: 680; }
 #compile-chapters { margin-block-start: .3rem; }
 #compile-chapters ol { list-style: none; margin: 0 0 0 .65rem; padding: 0 0 0 .65rem; border-inline-start: 1px solid var(--line); }
@@ -1597,30 +1591,61 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
   <div class="editor-toolbars" role="group" aria-label="Workspace tools">
     <div id="format-tools" class="panel-bar" role="group" aria-label="Text editing" hidden>
       <div id="format-actions" class="toolbar-strip" data-overflow="More editing tools">
-        <select id="editor-font" aria-label="Font" data-pin-tool="font">
+        <button data-group="history" type="button" data-format="undo" aria-label="Undo" title="Undo" data-slim="6"><svg class="format-icon" viewBox="0 0 20 20" fill="none" stroke="currentColor" aria-hidden="true"><path d="M6.75 3.5 3 7.25 6.75 11M3 7.25h9a4.6 4.6 0 0 1 0 9.25H7.5"/></svg></button>
+        <button data-group="history" type="button" data-format="redo" aria-label="Redo" title="Redo" data-slim="7"><svg class="format-icon" viewBox="0 0 20 20" fill="none" stroke="currentColor" aria-hidden="true"><path d="M13.25 3.5 17 7.25 13.25 11M17 7.25H8a4.6 4.6 0 0 0 0 9.25h4.5"/></svg></button>
+        <select data-group="font" id="editor-font" aria-label="Font" data-pin-tool="font">
           <option value="">Font</option><option>Source Serif 4</option><option>Georgia</option><option>Arial</option>
           <option>Times New Roman</option><option>Verdana</option><option>Courier New</option>
         </select>
-        <select id="editor-size" aria-label="Font size" data-pin-tool="size"><option value="">Size</option><option value="1">8 pt</option><option value="2">10 pt</option><option value="11pt">11 pt</option><option value="3">12 pt</option><option value="4">14 pt</option><option value="5">18 pt</option><option value="6">24 pt</option><option value="7">36 pt</option></select>
-        <details id="editor-text-colour" class="command-menu editor-tool-menu" data-pin-tool="text-colour">
-          <summary aria-label="Text colour" title="Text colour"><span class="format-letter editor-colour-glyph" aria-hidden="true">A</span><span class="menu-chevron" aria-hidden="true"></span></summary>
+        <select data-group="font" id="editor-size" aria-label="Font size" data-pin-tool="size"><option value="">Size</option><option value="1">8 pt</option><option value="2">10 pt</option><option value="11pt">11 pt</option><option value="3">12 pt</option><option value="4">14 pt</option><option value="5">18 pt</option><option value="6">24 pt</option><option value="7">36 pt</option></select>
+        <button data-group="letters" data-format="bold" aria-label="Bold" title="Bold" aria-pressed="false" data-pin-tool="bold" data-slim="1"><svg class="format-icon" viewBox="0 0 20 20" fill="none" stroke="currentColor" aria-hidden="true"><path class="heavy" d="M5.75 3.5h5a3.1 3.1 0 0 1 0 6.25h-5zm0 6.25h5.75a3.35 3.35 0 0 1 0 6.75H5.75z"/></svg></button>
+        <button data-group="letters" data-format="italic" aria-label="Italic" title="Italic" aria-pressed="false" data-pin-tool="italic" data-slim="2"><svg class="format-icon" viewBox="0 0 20 20" fill="none" stroke="currentColor" aria-hidden="true"><path d="M8.5 3.5h6M5.5 16.5h6M11.75 3.5l-3.5 13"/></svg></button>
+        <button data-group="letters" data-format="underline" aria-label="Underline" title="Underline" aria-pressed="false" data-pin-tool="underline" data-slim="3"><svg class="format-icon" viewBox="0 0 20 20" fill="none" stroke="currentColor" aria-hidden="true"><path d="M5.5 2.75v6a4.5 4.5 0 0 0 9 0v-6M4.5 17.25h11"/></svg></button>
+        <button data-group="letters" data-format="strikeThrough" aria-label="Strikethrough" title="Strikethrough" aria-pressed="false" data-pin-tool="strikethrough"><svg class="format-icon" viewBox="0 0 20 20" fill="none" stroke="currentColor" aria-hidden="true"><path d="M14 6c-.5-1.6-2-2.5-4-2.5-2.3 0-4 1.2-4 3 0 1.4.9 2.3 2.4 2.9M6 13.75c.5 1.7 2 2.75 4.1 2.75 2.5 0 4.2-1.2 4.2-3.2 0-.9-.3-1.6-.9-2.2M3 10.25h14"/></svg></button>
+        <details data-group="letters" id="editor-text-colour" class="command-menu editor-tool-menu" data-pin-tool="text-colour">
+          <summary aria-label="Text colour" title="Text colour"><svg class="format-icon" viewBox="0 0 20 20" fill="none" stroke="currentColor" aria-hidden="true"><path d="M5.5 13 10 2.5 14.5 13M7.1 9.3h5.8"/><path class="colour-bar" d="M4 17h12"/></svg><span class="menu-chevron" aria-hidden="true"></span></summary>
           <div class="menu-items" role="group" aria-label="Text colour">
             <div class="editor-swatches"></div>
             <label class="editor-custom-colour">Custom colour <input type="color" aria-label="Custom text colour" value="#26323a"></label>
             <button type="button" data-colour-reset>Default text colour</button>
           </div>
         </details>
-        <details id="editor-highlight" class="command-menu editor-tool-menu" data-pin-tool="highlight">
-          <summary aria-label="Highlight" title="Highlight"><span class="format-letter editor-highlight-glyph" aria-hidden="true">A</span><span class="menu-chevron" aria-hidden="true"></span></summary>
+        <details data-group="letters" id="editor-highlight" class="command-menu editor-tool-menu" data-pin-tool="highlight">
+          <summary aria-label="Highlight" title="Highlight"><svg class="format-icon" viewBox="0 0 20 20" fill="none" stroke="currentColor" aria-hidden="true"><rect class="highlight-paper" x="2" y="1.5" width="16" height="17" rx="2.5"/><path class="highlight-letter" d="M5.75 14.75 10 5l4.25 9.75M7.25 11.35h5.5"/></svg><span class="menu-chevron" aria-hidden="true"></span></summary>
           <div class="menu-items" role="group" aria-label="Highlight colour">
             <div class="editor-swatches"></div>
             <label class="editor-custom-colour">Custom colour <input type="color" aria-label="Custom highlight colour" value="#fff19a"></label>
             <button type="button" data-colour-reset>No highlight</button>
           </div>
         </details>
-        <details id="editor-spacing" class="command-menu editor-tool-menu" data-pin-tool="line-spacing">
+        <div data-group="alignment" id="alignment-tools" role="group" aria-label="Paragraph alignment" data-pin-tool="alignment">
+          <button data-format="justifyLeft" aria-label="Align left" title="Align left" aria-pressed="false"><svg class="format-icon" viewBox="0 0 20 20" fill="none" stroke="currentColor" aria-hidden="true"><path d="M3 4h14M3 8h9M3 12h14M3 16h9"/></svg></button>
+          <button data-format="justifyCenter" aria-label="Align centre" title="Align centre" aria-pressed="false"><svg class="format-icon" viewBox="0 0 20 20" fill="none" stroke="currentColor" aria-hidden="true"><path d="M3 4h14M5.5 8h9M3 12h14M5.5 16h9"/></svg></button>
+          <button data-format="justifyRight" aria-label="Align right" title="Align right" aria-pressed="false"><svg class="format-icon" viewBox="0 0 20 20" fill="none" stroke="currentColor" aria-hidden="true"><path d="M3 4h14M8 8h9M3 12h14M8 16h9"/></svg></button>
+          <button data-format="justifyFull" aria-label="Justify" title="Justify" aria-pressed="false"><svg class="format-icon" viewBox="0 0 20 20" fill="none" stroke="currentColor" aria-hidden="true"><path d="M3 4h14M3 8h14M3 12h14M3 16h14"/></svg></button>
+        </div>
+        <details data-group="paragraph" id="editor-lists" class="command-menu editor-tool-menu" data-pin-tool="lists">
+          <summary aria-label="List styles" title="List styles">
+            <svg class="format-icon" viewBox="0 0 20 20" fill="none" stroke="currentColor" aria-hidden="true"><path d="M8 4.5h9M8 10h9M8 15.5h9"/><path class="dots" d="M3.75 4.5h.01M3.75 10h.01M3.75 15.5h.01"/></svg>
+            <span class="menu-chevron" aria-hidden="true"></span>
+          </summary>
+          <div class="menu-items editor-list-options" role="group" aria-label="List styles">
+            <button id="remove-editor-list" type="button" aria-pressed="true" disabled>None</button>
+            <div id="editor-bullet-styles" role="group" aria-label="Bullets"></div>
+            <div id="editor-number-styles" role="group" aria-label="Numbering"></div>
+          </div>
+        </details>
+        <div data-group="paragraph" class="editor-inline-tools" role="group" aria-label="Indentation" data-pin-tool="indentation">
+          <button type="button" data-indent="-1" aria-label="Decrease indent" title="Decrease indent">
+            <svg class="format-icon" viewBox="0 0 20 20" fill="none" stroke="currentColor" aria-hidden="true"><path d="M3 4h14M10.5 8H17M10.5 12H17M3 16h14"/><path class="direction" d="M7.5 10H3m2.25-2.25L3 10l2.25 2.25"/></svg>
+          </button>
+          <button type="button" data-indent="1" aria-label="Increase indent" title="Increase indent">
+            <svg class="format-icon" viewBox="0 0 20 20" fill="none" stroke="currentColor" aria-hidden="true"><path d="M3 4h14M10.5 8H17M10.5 12H17M3 16h14"/><path class="direction" d="M3 10h4.5M5.25 7.75 7.5 10l-2.25 2.25"/></svg>
+          </button>
+        </div>
+        <details data-group="paragraph" id="editor-spacing" class="command-menu editor-tool-menu" data-pin-tool="line-spacing">
           <summary aria-label="Line spacing" title="Line spacing">
-            <span class="line-spacing-glyph" aria-hidden="true"><span>↕</span><span class="format-lines"><i></i><i></i><i></i></span></span>
+            <svg class="format-icon" viewBox="0 0 20 20" fill="none" stroke="currentColor" aria-hidden="true"><path d="M10 4.5h7M10 10h7M10 15.5h7"/><path class="direction" d="M5 3.5v13M2.75 5.75 5 3.5l2.25 2.25M2.75 14.25 5 16.5l2.25-2.25"/></svg>
             <span class="menu-chevron" aria-hidden="true"></span>
           </summary>
           <div class="menu-items" role="group" aria-label="Line spacing">
@@ -1633,14 +1658,9 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
             <button type="button" class="spacing-options" id="open-line-spacing" aria-haspopup="dialog">Line Spacing Options…</button>
           </div>
         </details>
-        <details id="editor-character-spacing-menu" class="command-menu editor-tool-menu" data-pin-tool="character-spacing">
+        <details data-group="paragraph" id="editor-character-spacing-menu" class="command-menu editor-tool-menu" data-pin-tool="character-spacing">
           <summary aria-label="Character spacing" title="Character spacing">
-            <span class="character-spacing-glyph" aria-hidden="true">
-              <span>AV</span>
-              <svg class="format-icon" viewBox="0 0 22 8" fill="none" stroke="currentColor">
-                <path class="direction" d="M2.5 4h17M5 1.5 2.5 4 5 6.5m12-5 2.5 2.5-2.5 2.5"/>
-              </svg>
-            </span>
+            <svg class="format-icon" viewBox="0 0 20 20" fill="none" stroke="currentColor" aria-hidden="true"><path d="M2.25 11 5.75 2.5 9.25 11M3.5 8.1H8M10.75 2.5l3.5 8.5 3.5-8.5"/><path class="direction" d="M3 16h14M5.25 13.75 3 16l2.25 2.25M14.75 13.75 17 16l-2.25 2.25"/></svg>
             <span class="menu-chevron" aria-hidden="true"></span>
           </summary>
           <div class="menu-items" role="group" aria-label="Character spacing">
@@ -1652,18 +1672,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
             <button type="button" class="spacing-options" id="open-character-spacing" aria-haspopup="dialog">Custom…</button>
           </div>
         </details>
-        <details id="editor-lists" class="command-menu editor-tool-menu" data-pin-tool="lists">
-          <summary aria-label="List styles" title="List styles">
-            <span class="format-lines list-glyph" aria-hidden="true"><i></i><i></i><i></i></span>
-            <span class="menu-chevron" aria-hidden="true"></span>
-          </summary>
-          <div class="menu-items editor-list-options" role="group" aria-label="List styles">
-            <button id="remove-editor-list" type="button" aria-pressed="true" disabled>None</button>
-            <div id="editor-bullet-styles" role="group" aria-label="Bullets"></div>
-            <div id="editor-number-styles" role="group" aria-label="Numbering"></div>
-          </div>
-        </details>
-        <details id="editor-paragraph-styles" class="command-menu editor-tool-menu" data-pin-tool="paragraph-styles" data-slim="4">
+        <details data-group="styles" id="editor-paragraph-styles" class="command-menu editor-tool-menu" data-pin-tool="paragraph-styles" data-slim="4">
           <summary aria-label="Paragraph styles" title="Paragraph styles">Styles<span class="menu-chevron" aria-hidden="true"></span></summary>
           <div class="menu-items" role="group" aria-label="Paragraph styles">
             <button type="button" data-paragraph-style="body" aria-pressed="false">Body text</button>
@@ -1674,33 +1683,13 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
             <button type="button" id="manage-paragraph-styles" aria-haspopup="dialog">Manage Styles…</button>
           </div>
         </details>
-        <button data-format="bold" aria-label="Bold" title="Bold" aria-pressed="false" data-pin-tool="bold" data-slim="1"><span class="format-letter" aria-hidden="true">B</span></button>
-        <button data-format="italic" aria-label="Italic" title="Italic" aria-pressed="false" data-pin-tool="italic" data-slim="2"><span class="format-letter" aria-hidden="true">I</span></button>
-        <button data-format="underline" aria-label="Underline" title="Underline" aria-pressed="false" data-pin-tool="underline" data-slim="3"><span class="format-letter" aria-hidden="true">U</span></button>
-        <button data-format="strikeThrough" aria-label="Strikethrough" title="Strikethrough" aria-pressed="false" data-pin-tool="strikethrough"><span class="format-letter" aria-hidden="true">S</span></button>
-        <div id="alignment-tools" role="group" aria-label="Paragraph alignment" data-pin-tool="alignment">
-          <button data-format="justifyLeft" aria-label="Align left" title="Align left" aria-pressed="false"><span class="format-lines align-icon" aria-hidden="true"><i></i><i></i><i></i><i></i></span></button>
-          <button data-format="justifyCenter" aria-label="Align centre" title="Align centre" aria-pressed="false"><span class="format-lines align-icon" aria-hidden="true"><i></i><i></i><i></i><i></i></span></button>
-          <button data-format="justifyRight" aria-label="Align right" title="Align right" aria-pressed="false"><span class="format-lines align-icon" aria-hidden="true"><i></i><i></i><i></i><i></i></span></button>
-          <button data-format="justifyFull" aria-label="Justify" title="Justify" aria-pressed="false"><span class="format-lines align-icon" aria-hidden="true"><i></i><i></i><i></i><i></i></span></button>
-        </div>
-        <div class="editor-inline-tools" role="group" aria-label="Indentation" data-pin-tool="indentation">
-          <button type="button" data-indent="-1" aria-label="Decrease indent" title="Decrease indent">
-            <svg class="format-icon" viewBox="0 0 20 20" fill="none" stroke="currentColor" aria-hidden="true"><path d="M2 3h16M10 7.67h8M10 12.33h8M2 17h16"/><path class="direction" d="M8 10H2m0 0 2.6-2.6M2 10l2.6 2.6"/></svg>
-          </button>
-          <button type="button" data-indent="1" aria-label="Increase indent" title="Increase indent">
-            <svg class="format-icon" viewBox="0 0 20 20" fill="none" stroke="currentColor" aria-hidden="true"><path d="M2 3h16M10 7.67h8M10 12.33h8M2 17h16"/><path class="direction" d="M2 10h6m0 0L5.4 7.4M8 10l-2.6 2.6"/></svg>
-          </button>
-        </div>
-        <button type="button" id="clear-editor-formatting" aria-label="Clear formatting" title="Clear formatting (Source Serif 4, 11 pt)" data-pin-tool="clear-formatting">
-          <svg class="format-icon" viewBox="0 0 20 20" fill="none" stroke="currentColor" aria-hidden="true"><path d="m2 13 4.4-10 4.4 10M3.5 9.5h5.7M11 17h7m-7 0-2-2 5.4-6 3.7 3.4-4.2 4.6Z"/><path d="m11.3 12.5 3.9 3.5"/></svg>
+        <button data-group="styles" type="button" id="clear-editor-formatting" aria-label="Clear formatting" title="Clear formatting (Source Serif 4, 11 pt)" data-pin-tool="clear-formatting">
+          <svg class="format-icon" viewBox="0 0 20 20" fill="none" stroke="currentColor" aria-hidden="true"><path d="M4 3.5h11M9.75 3.5 7 16.5"/><path class="direction" d="m12 11.5 5 5m0-5-5 5"/></svg>
         </button>
-        <button type="button" id="toggle-typewriter" aria-label="Typewriter scrolling" title="Typewriter scrolling" aria-pressed="false" data-pin-tool="typewriter">
-          <span class="typewriter-icon" aria-hidden="true"></span>
+        <button data-group="view" type="button" id="toggle-typewriter" aria-label="Typewriter scrolling" title="Typewriter scrolling" aria-pressed="false" data-pin-tool="typewriter">
+          <svg class="format-icon" viewBox="0 0 20 20" fill="none" stroke="currentColor" aria-hidden="true"><path d="M6 8V2.5h8V8M2.5 8h15M4.25 8 3 17h14l-1.25-9"/><path class="dots" d="M7 11.25h.01M10 11.25h.01M13 11.25h.01"/><path d="M7.5 14.25h5"/></svg>
         </button>
         <button type="button" id="widen-selection" class="slim-only" aria-label="Select word, sentence or paragraph" title="Select word, sentence or paragraph" data-slim="5">Select</button>
-        <button type="button" data-format="undo" class="slim-only" aria-label="Undo" title="Undo" data-slim="6"><svg class="format-icon" viewBox="0 0 20 20" fill="none" stroke="currentColor" aria-hidden="true"><path d="M7 3 3 7l4 4M3.5 7H12a5 5 0 0 1 0 10H7"/></svg></button>
-        <button type="button" data-format="redo" class="slim-only" aria-label="Redo" title="Redo" data-slim="7"><svg class="format-icon" viewBox="0 0 20 20" fill="none" stroke="currentColor" aria-hidden="true"><path d="m13 3 4 4-4 4M16.5 7H8a5 5 0 0 0 0 10h5"/></svg></button>
         <button type="button" id="show-bookmarks" aria-haspopup="dialog">Bookmarks</button>
       </div>
     </div>
@@ -2239,6 +2228,28 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
   <ul id="trash-list"></ul>
   <p id="trash-error" role="alert" hidden></p>
   <button id="close-trash">Close</button>
+</dialog>
+<dialog id="purge-dialog" aria-labelledby="purge-title">
+  <form id="purge-form">
+    <h2 id="purge-title">Delete Permanently</h2>
+    <p id="purge-summary" aria-live="polite"></p>
+    <p>It leaves Quillwright on all your devices. Its OneDrive files go to OneDrive’s Recycle Bin, which empties itself after about 30 days.</p>
+    <p id="purge-backups"></p>
+    <label for="purge-name">Type the project’s name to confirm</label>
+    <input id="purge-name" maxlength="200" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false">
+    <p id="purge-error" role="alert" hidden></p>
+    <button id="purge-submit" class="danger" type="submit" disabled>Delete Permanently</button>
+    <button type="button" id="cancel-purge">Cancel</button>
+  </form>
+</dialog>
+<dialog id="unsent-dialog" aria-labelledby="unsent-title">
+  <h2 id="unsent-title">Unsent Writing</h2>
+  <p id="unsent-summary"></p>
+  <p>Save it as a file to keep it. You can open that file again with Project &gt; Restore Project Backup.</p>
+  <p id="unsent-saved" role="status" hidden>Check that the file was saved, then choose Delete to remove the copy kept here.</p>
+  <button id="save-unsent" class="primary">Save as File…</button>
+  <button id="delete-unsent" class="danger">Delete</button>
+  <button id="later-unsent">Later</button>
 </dialog>
 <dialog id="project-dialog" aria-labelledby="project-dialog-title">
   <form id="project-form">
@@ -5233,6 +5244,8 @@ const stored = loadDrafts();
 const drafts = stored.docs;
 const purgedItems = new Map(Object.entries(stored.purgedItems || {}).filter(([id, project]) =>
   idPattern.test(id) && idPattern.test(project)));
+// Writing that never reached OneDrive, from projects permanently deleted on another device. Kept as project backups.
+const unsentWriting = manifestObject(stored.unsentWriting) ? stored.unsentWriting : {};
 let recentChapters = Array.isArray(stored.recentChapters) ? stored.recentChapters.filter(id => idPattern.test(id)).slice(0, 80) : [];
 const chapterJumps = new Map(Object.entries(stored.chapterJumps || {}).filter(([, jumps]) => Array.isArray(jumps)));
 let active = stored.active;
@@ -5307,7 +5320,7 @@ function persist() {
       docs, active, projectId, unfiledView, collapsedFolders: [...collapsedFolders],
       collapsedProjects: [...collapsedProjects], lastOpenItems: Object.fromEntries(lastOpenItems),
       splitChapters: Object.fromEntries(splitChapters), workspace, replaceAllUndo, recentChapters,
-      chapterJumps: Object.fromEntries(chapterJumps), purgedItems: Object.fromEntries(purgedItems)
+      chapterJumps: Object.fromEntries(chapterJumps), purgedItems: Object.fromEntries(purgedItems), unsentWriting
     });
     localStorage.setItem(key, text);
   };
@@ -5345,14 +5358,19 @@ function hasItemData(item) {
 function hasChapterBookmarks(id) {
   return Object.values(workspace.bookmarks).some(bookmark => bookmark.chapter === id && !bookmark.removed);
 }
+function projectOf(id, item) { return item?.kind === 'project' ? id : item?.projectId || ''; }
+function isPurged(id, item) {
+  const project = projectOf(id, item);
+  return Boolean(project) && (purgedItems.get(id) === project || purgedItems.get(project) === project);
+}
 function records() {
   const entries = new Map();
   for (const [id, revisions] of cloud) {
     const item = revisions[0].doc;
-    if (!purgedItems.has(id) || purgedItems.get(id) !== item.projectId) entries.set(id, item);
+    if (!isPurged(id, item)) entries.set(id, item);
   }
   for (const [id, draft] of Object.entries(drafts)) {
-    if (purgedItems.has(id) && purgedItems.get(id) === draft.projectId) continue;
+    if (isPurged(id, draft)) continue;
     if (entries.get(id)?.trashed && !draft.trashed) continue;
     if (!entries.has(id) || draft.dirty) entries.set(id, draft);
   }
@@ -6721,6 +6739,7 @@ async function listCloud(workspaces, snapshots, paragraphStyles, purgeIndex) {
   const { id: rootId, drive } = folder;
   const top = await listDriveChildren(root);
   const { managed, byProject } = readProjectFolders(top);
+  purgeIndex?.folders.push(...managed);
   const files = new Map();
   const manifests = new Map();
   const add = (items, parent, scope, area) => {
@@ -7518,13 +7537,13 @@ async function updateLibrary(restorePosition, follow = true) {
   const workspaces = restorePosition ? [] : null;
   const styleFiles = restorePosition ? [] : null;
   const snapshots = new Map();
-  const purgeIndex = { markers: [], snapshots: [], bodies: [] };
+  const purgeIndex = { markers: [], snapshots: [], bodies: [], folders: [] };
   const newCloud = await listCloud(workspaces, snapshots, styleFiles, purgeIndex);
   const drive = folder.drive;
   await loadLibraryHeads(newCloud);
   await readCloudPurges(newCloud, purgeIndex, drive);
   for (const [id, revisions] of newCloud) {
-    if (purgedItems.has(id) && purgedItems.get(id) === revisions[0].doc.projectId) newCloud.delete(id);
+    if (isPurged(id, revisions[0].doc)) newCloud.delete(id);
   }
   for (const [id, snapshot] of snapshots) {
     if (purgedItems.has(snapshot.chapter)) snapshots.delete(id);
@@ -7611,7 +7630,7 @@ async function refreshLibrary(pullOnly = false) {
   finally { setBusy(false); }
 }
 async function saveRecord(id, root, library) {
-  if (!drafts[id] || (purgedItems.has(id) && purgedItems.get(id) === drafts[id].projectId)) return false;
+  if (!drafts[id] || isPurged(id, drafts[id])) return false;
   const snapshot = { ...drafts[id] };
   const latest = library.get(id)?.[0];
   if (snapshot.owner && snapshot.owner !== folder.drive) return false;
@@ -7714,6 +7733,10 @@ async function syncProject(id, interactive, restorePosition = interactive, follo
     syncProblem = '';
     if (records().get(id)?.trashed) {
       status('This project is in Recently Deleted.', 'Deleted');
+      return;
+    }
+    if (purgedItems.has(id)) {
+      status('This project was permanently deleted.', 'Deleted');
       return;
     }
     const root = await getFolder();
@@ -9399,6 +9422,7 @@ applyPanelWidths();
 
 const workspaceSearchText = byId('workspace-search-text');
 
+const editorTools = document.querySelectorAll('#format-actions > [data-group]');
 const overflowToolbars = Array.from(document.querySelectorAll('[data-overflow]'), bar => {
   const items = Array.from(bar.children);
   const menu = document.createElement('details');
@@ -9455,6 +9479,17 @@ function positionToolbarOverflow({ menu, trigger, panel }) {
   panel.style.setProperty('--overflow-bottom', up ? (window.innerHeight - anchor.top) + 'px' : 'auto');
 }
 
+// Marks where one group of tools ends and the next begins. Pinned tools can stand anywhere, so this follows the current order.
+function divideTools(items) {
+  for (const item of editorTools) delete item.dataset.divide;
+  const shown = items.filter(item => item.getClientRects().length && item.dataset.group);
+  shown.forEach((item, index) => {
+    const next = shown[index + 1];
+    if (!next || next.dataset.group === item.dataset.group) return;
+    if (next instanceof HTMLSelectElement) item.dataset.divide = 'after';
+    else next.dataset.divide = 'before';
+  });
+}
 function fitToolbar(toolbar) {
   const { bar, menu, trigger, panel, editing } = toolbar;
   if (!bar.getClientRects().length) return;
@@ -9469,6 +9504,7 @@ function fitToolbar(toolbar) {
     if (item.parentElement !== bar || item.nextElementSibling !== next) bar.insertBefore(item, next);
     next = item;
   }
+  if (editing) divideTools(slim ? [] : items);
   const style = getComputedStyle(bar);
   const available = bar.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight);
   const gap = parseFloat(style.columnGap) || 0;
@@ -10310,36 +10346,86 @@ function purgeCloudFiles(ids, library, index) {
   return [...Array.from(ids).flatMap(id => library.get(id) || []).filter(file => file.item),
     ...index.bodies.filter(file => ids.has(file.document)), ...index.snapshots.filter(snapshot => ids.has(snapshot.chapter))];
 }
+// The project's folder goes as one, which also keeps it together in OneDrive's Recycle Bin.
+function purgedProjectFiles(project, ids, library, index) {
+  return [...index.folders.filter(entry => entry.project === project).map(entry => ({ item: entry.id, name: entry.name })),
+    ...purgeCloudFiles(ids, library, index).filter(file => file.scope !== project),
+    ...index.markers.filter(marker => marker.project === project && marker.root !== project && !marker.embedded && marker.scope !== project)];
+}
 function validProjectPurge(document, project, root) {
   return document?.schema === 1 && document.project === project && document.root === root && validArchiveId(root) &&
     Array.isArray(document.ids) && document.ids.includes(root) && document.ids.every(validArchiveId);
 }
-async function forgetPurgedItems(groups) {
+// Takes the given items out of shared settings, such as bookmarks and reading positions.
+function withoutItems(view, ids) {
+  const keep = group => Object.fromEntries(Object.entries(group).filter(([id, state]) =>
+    ![id, state?.project, state?.chapter, state?.item].some(value => ids.has(value))));
+  const next = { ...view };
+  for (const name of ['branches', 'chapters', 'editorSetups', 'binderFilters', 'dictionaries', 'presets', 'positions', 'bookmarks']) {
+    if (view[name]) next[name] = keep(view[name]);
+  }
+  if (view.splitSizes) next.splitSizes = Object.fromEntries(Object.entries(view.splitSizes).map(([mode, sizes]) => [mode, keep(sizes)]));
+  for (const name of ['projectId', 'active']) if (ids.has(view[name])) next[name] = '';
+  return next;
+}
+// Another device deleted this project. Writing that never left this device is set aside until the user saves or deletes it.
+function keepUnsentWriting(project, snapshots) {
+  const entries = new Map([...[...cloud].map(([id, [head]]) => [id, head.doc]), ...Object.entries(drafts)]);
+  const unsent = Object.entries(drafts).filter(([, item]) => item.projectId === project && item.dirty && recordKind(item) === 'document' &&
+    [item.title, item.body, item.notes, item.synopsis].some(text => text?.trim()));
+  if (!unsent.length) return;
+  const ids = new Set(unsent.flatMap(([id, item]) => [...folderTrail(entries, item), id]));
+  const root = entries.get(project) || { title: 'Deleted project', body: '', kind: 'project', updated: new Date().toISOString() };
+  const previous = unsentWriting[project];
+  const kept = [archiveEntry(project, root, entries), ...[...ids].map(id => archiveEntry(id, entries.get(id), entries))];
+  unsentWriting[project] = { format: backupFormat, version: 1, project,
+    entries: [...new Map([...(previous?.entries || []), ...kept].map(entry => [entry.id, entry])).values()],
+    bookmarks: [...(previous?.bookmarks || []), ...Object.values(workspace.bookmarks).filter(record => ids.has(record.chapter) && !record.removed)
+      .map(({ chapter, name, point, created, updated }) => ({ chapter, name, point, created, updated }))],
+    snapshots: [...(previous?.snapshots || []), ...[...(snapshots?.values() || [])].filter(item =>
+      !item.removed && !item.synced && item.project === project && ids.has(item.chapter)).map(parseChapterSnapshot)] };
+}
+async function forgetPurgedItems(groups, discard = false) {
+  groups = [...groups];
+  if (!groups.length && !purgedItems.size) return;
+  // Read first, so that setting unsent writing aside and removing its project happen in one step.
+  const index = await snapshotIndexOnDevice().catch(() => null);
   const removed = new Set();
-  for (const { ids, project } of groups) {
-    for (const id of ids) {
+  const projects = new Set();
+  for (const { ids, project, root } of groups) {
+    const items = new Set(ids);
+    if (root === project) {
+      if (!discard) keepUnsentWriting(project, index);
+      for (const [id, draft] of Object.entries(drafts)) if (draft.projectId === project) items.add(id);
+    }
+    for (const id of items) {
       const draft = drafts[id];
       const remote = cloud.get(id)?.[0]?.doc;
       if (purgedItems.get(id) === project && !draft && !remote) continue;
+      if (id === project) projects.add(project);
       purgedItems.set(id, project);
-      if (draft?.projectId === project) delete drafts[id];
-      if (remote?.projectId === project) cloud.delete(id);
+      if (projectOf(id, draft) === project) delete drafts[id];
+      if (projectOf(id, remote) === project) cloud.delete(id);
       if (draft?.projectId && draft.projectId !== project) continue;
       removed.add(id);
       selectedItems.delete(id);
       collapsedFolders.delete(id);
-      delete workspace.branches[id];
-      delete workspace.positions[id];
+      changedBranches.delete(id);
       chapterUndo.delete(id);
       writingChannel?.postMessage({ kind: 'purged', from: writingClient, id });
     }
   }
   if (removed.size) {
     recentChapters = recentChapters.filter(id => !removed.has(id));
-    for (const [id, bookmark] of Object.entries(workspace.bookmarks)) {
-      if (removed.has(bookmark.chapter)) delete workspace.bookmarks[id];
-    }
+    Object.assign(workspace, withoutItems(workspace, removed));
     for (const [project, id] of lastOpenItems) if (removed.has(id)) lastOpenItems.delete(project);
+    for (const project of projects) {
+      for (const memory of [lastOpenItems, splitChapters, chapterJumps, backedUpProjects, collapsedProjects]) memory.delete(project);
+      clearTimeout(pendingSyncs.get(project));
+      pendingSyncs.delete(project);
+      workspace.pending = true;
+    }
+    if (projects.has(projectId)) showProject('', false);
     if (replaceAllUndo) {
       const saved = replaceAllUndo;
       const changes = saved.inline || await replaceUndoStorage('readonly', store => store.get(saved.token)).catch(() => null);
@@ -10349,11 +10435,10 @@ async function forgetPurgedItems(groups) {
       }
     }
     persist();
+    if (!discard) askAboutUnsentWriting();
   }
-  if (!purgedItems.size) return;
-  const index = await snapshotIndexOnDevice().catch(() => null);
-  if (!index) return;
-  const snapshots = [...index.values()].filter(snapshot => purgedItems.has(snapshot.chapter));
+  if (!purgedItems.size || !index) return;
+  const snapshots = [...index.values()].filter(snapshot => purgedItems.has(snapshot.chapter) || purgedItems.has(snapshot.project));
   if (snapshots.length) {
     await snapshotStorage('readwrite', store => {
       for (const snapshot of snapshots) store.delete(snapshot.id);
@@ -10377,13 +10462,17 @@ async function readCloudPurges(library, index, drive) {
     }
     const previous = groups.get(marker.root);
     if (previous?.project === marker.project) itemIds = [...new Set([...previous.itemIds, ...itemIds])];
-    const ids = new Set(itemIds.filter(id => {
+    const whole = marker.root === marker.project;
+    const found = !whole ? itemIds : [...itemIds, ...library.keys(),
+      ...index.snapshots.filter(snapshot => snapshot.project === marker.project).map(snapshot => snapshot.chapter)];
+    const known = new Set(itemIds);
+    const ids = new Set(found.filter(id => {
       const latest = library.get(id)?.[0]?.doc;
-      return !latest || (latest.projectId === marker.project && recordKind(latest) !== 'project');
+      return latest ? projectOf(id, latest) === marker.project && (whole || recordKind(latest) !== 'project') : whole || known.has(id);
     }));
-    const group = { ...marker, drive, itemIds, ids };
+    const group = { ...marker, drive, itemIds, ids, title: library.get(marker.root)?.[0]?.doc.title };
     groups.set(group.root, group);
-    const files = purgeCloudFiles(ids, library, index);
+    const files = whole ? purgedProjectFiles(marker.project, ids, library, index) : purgeCloudFiles(ids, library, index);
     if (files.length) pending.set(group.root, { ...group, files });
   }
   if (!auth || folder?.drive !== drive) throw new Error('OneDrive account changed. Try again.');
@@ -10392,7 +10481,7 @@ async function readCloudPurges(library, index, drive) {
   await forgetPurgedItems(groups.values());
 }
 async function checkTrashOneDrive() {
-  const index = { markers: [], snapshots: [], bodies: [] };
+  const index = { markers: [], snapshots: [], bodies: [], folders: [] };
   const root = await getFolder();
   const drive = folder.drive;
   const library = await listCloud(null, null, null, index);
@@ -10405,7 +10494,7 @@ function checkedTrashEntries(checked) {
   if (checked) {
     for (const [id, revisions] of checked.library) {
       const item = revisions[0].doc;
-      if (!purgedItems.has(id) || purgedItems.get(id) !== item.projectId) entries.set(id, item);
+      if (!isPurged(id, item)) entries.set(id, item);
     }
   }
   return entries;
@@ -10414,7 +10503,8 @@ async function removePurgedFiles(groups, drive) {
   const roots = new Set(groups.map(group => group.root));
   const files = new Map(groups.flatMap(group => group.files.map(file => [file.item, file])));
   let recycled = false;
-  let permanentlyAllowed = true;
+  const wholeProject = groups.some(group => group.root === group.project);
+  let permanentlyAllowed = !wholeProject;
   for (const file of files.values()) {
     if (!auth || folder?.drive !== drive) throw new Error('OneDrive account changed. Try again.');
     const path = '/drives/' + encodeURIComponent(drive) + '/items/' + encodeURIComponent(file.item);
@@ -10437,7 +10527,7 @@ async function removePurgedFiles(groups, drive) {
   }
   await checkTrashOneDrive();
   if ([...roots].some(root => pendingCloudPurges.has(root))) {
-    throw new Error('Some OneDrive files are still present. Choose Retry OneDrive Removal in Trash.');
+    throw new Error('Some OneDrive files are still present. Choose ' + (wholeProject ? 'Finish Removing.' : 'Retry OneDrive Removal in Trash.'));
   }
   rememberUpload();
   status(recycled ? 'Deleted from Quillwright. OneDrive moved files to its Recycle Bin.' :
@@ -10513,37 +10603,239 @@ byId('retry-trash-removal').onclick = async () => {
     renderProjectTrash(records(), !byId('documents').hidden);
   }
 };
-function openTrash(projects) {
+// A chapter that moved to another project can still have older versions in this one. Those follow it first.
+async function moveChaptersOut(project) {
+  const newProjects = () => new Set([...cloud].flatMap(([id, versions]) => {
+    const owner = projectOf(id, versions[0].doc);
+    return owner !== project && (versions.some(version => version.scope === project) || [...cloudSnapshots.values()].some(snapshot =>
+      snapshot.rtf && !snapshot.removed && snapshot.chapter === id && snapshot.project === project)) ? [owner] : [];
+  }));
+  const owners = newProjects();
+  if (!owners.size) return;
+  for (const owner of owners) await organizeProjectFolder(owner);
+  await updateLibrary(false, false);
+  if (newProjects().size) throw new Error('Some chapters that moved to another project are still being transferred. Sync that project, then try again.');
+}
+// Every device keeps its own settings file, and any of them can name this project's bookmarks.
+async function removeFromSharedSettings(ids, drive) {
+  for (const file of await listDriveChildren(await getFolder())) {
+    if (!file.file || file.remoteItem || !workspaceName.test(file.name)) continue;
+    const view = await downloadOneDriveItem(file.id);
+    if (!manifestObject(view)) continue;
+    const body = JSON.stringify(withoutItems(view, ids));
+    if (body === JSON.stringify(view)) continue;
+    if (!auth || folder?.drive !== drive) throw new Error('OneDrive account changed. Try again.');
+    await request(driveItemPath(drive, file.id) + '/content', { method: 'PUT',
+      headers: { 'Content-Type': 'application/json', ...(file.eTag ? { 'If-Match': file.eTag } : {}) }, body });
+  }
+}
+async function finishProjectRemoval(project) {
+  await workspaceSave;
+  await updateLibrary(false, false);
+  await moveChaptersOut(project);
+  const { ids, drive } = cloudPurges.get(project);
+  await removeFromSharedSettings(ids, drive);
+  const files = pendingCloudPurges.get(project)?.files || [];
+  // A chapter that moved here can have left older versions in its former project.
+  for (const scope of new Set(files.map(file => file.scope).filter(Boolean))) {
+    await updateProjectManifest(scope, manifest => {
+      for (const id of ids) delete manifest.records[id];
+      for (const [id, entry] of Object.entries(manifest.snapshots)) if (ids.has(entry.chapter)) delete manifest.snapshots[id];
+    });
+  }
+  await removePurgedFiles([{ project, root: project, files }], drive);
+}
+function projectContents(project) {
+  const items = [...records()].filter(([, item]) => item.projectId === project);
+  const chapters = items.filter(([, item]) => recordKind(item) === 'document' && hasItemData(item));
+  const folders = items.filter(([, item]) => item.kind === 'folder');
+  const snapshots = new Set([...cloudSnapshots.values(), ...snapshotsOnDevice.values()]
+    .filter(item => item.project === project && !item.removed).map(item => item.id));
+  const ids = [project, ...items.map(([id]) => id)];
+  // The saved versions show a change on another device even where this one still prefers its own copy.
+  return { ids, versions: ids.map(id => id + (cloud.get(id)?.[0].id || '')).sort().join() + [...snapshots].sort().join(),
+    text: [chapterCount(chapters.map(([, item]) => item)), ...[[folders.length, 'folder'], [snapshots.size, 'snapshot']]
+      .filter(([count]) => count).map(([count, name]) => amount(count, name))].join(', ') };
+}
+function amount(count, name) { return count.toLocaleString() + ' ' + name + (count === 1 ? '' : 's'); }
+function chapterCount(chapters) {
+  return amount(chapters.length, 'chapter') + ' (' + amount(chapters.reduce((sum, item) => sum + countWords(item.body), 0), 'word') + ')';
+}
+async function purgeProject(id, shown) {
+  const online = Boolean(auth && navigator.onLine);
+  const synced = () => cloud.has(id) || Object.entries(drafts).some(([key, item]) => projectOf(key, item) === id && item.base);
+  if (!online && synced()) throw new Error('Connect to OneDrive before permanently deleting a synced project.');
+  if (online) await updateLibrary(false, false);
+  const project = records().get(id);
+  const remote = cloud.get(id)?.[0].doc;
+  if (!project) throw new Error('This project has already been permanently deleted.');
+  if (!project.trashed || remote && !remote.trashed) throw new Error('This project was restored on another device, so nothing was deleted.');
+  if (online && !remote && project.owner && project.owner !== folder.drive) throw new Error('This project belongs to another OneDrive account.');
+  const contents = projectContents(id);
+  if (contents.versions !== shown?.versions) throw new Error('This project changed on another device. Check the numbers above, then try again.');
+  const shared = online && synced();
+  const drive = folder?.drive;
+  if (shared) await moveChaptersOut(id);
+  if (window.quillwrightDesktop?.saveProjectBackup) {
+    try { await backUpProject(id, records().set(id, { ...project, trashed: false })); }
+    catch (error) { throw new Error('The last backup could not be saved, so nothing was deleted. ' + backupProblem(error)); }
+  }
+  if (shared) {
+    if (!auth || folder?.drive !== drive) throw new Error('OneDrive account changed. Try again.');
+    // This note, with no title or writing in it, tells every device the project is gone. It goes first, so a removal cut off here can be finished later.
+    await request(driveItemPath(drive, folder.id) + ':/quillwright-purged-' + id + '--' + id + '.json:/content', {
+      method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ schema: 1, project: id, root: id, ids: contents.ids }) });
+  }
+  await forgetPurgedItems([{ project: id, root: id, ids: contents.ids }], true);
+  byId('purge-dialog').close();
+  if (!storageOk) throw new Error('Device storage could not finish removing the project.');
+  if (shared) await finishProjectRemoval(id);
+  else status('Permanently deleted from this device.', 'Deleted');
+}
+let purgeId = '';
+let purgeShown;
+// Phones type curly quotes and capitals by themselves, so those do not have to match.
+function sameName(a, b) {
+  const plain = text => text.normalize('NFKC').replace(/[‘’]/g, "'").replace(/[“”]/g, '"').replace(/[–—]/g, '-').replace(/\s+/g, ' ').trim().toLowerCase();
+  return plain(a) === plain(b);
+}
+function checkPurgeName() {
+  const project = records().get(purgeId);
+  byId('purge-submit').disabled = !project || !purgeShown || !sameName(byId('purge-name').value, label(project));
+}
+function showPurge(error) {
+  const project = records().get(purgeId);
+  if (project) {
+    purgeShown = projectContents(purgeId);
+    byId('purge-summary').textContent = '“' + label(project) + '” has ' + purgeShown.text + '.';
+  }
+  byId('purge-error').textContent = error?.message || '';
+  byId('purge-error').hidden = !error;
+  checkPurgeName();
+}
+async function openPurge(id) {
+  purgeId = id;
+  purgeShown = undefined;
+  byId('purge-summary').textContent = 'Checking OneDrive…';
+  byId('purge-name').value = '';
+  byId('purge-error').hidden = true;
+  byId('purge-backups').textContent = window.quillwrightDesktop?.saveProjectBackup
+    ? 'Backups on this PC stay in your Quillwright Backups folder. One last backup is saved there first.'
+    : 'Backups that your PC already made stay on the PC.';
+  checkPurgeName();
+  byId('purge-dialog').showModal();
+  let problem;
+  if (auth && navigator.onLine && !busy) {
+    setBusy(true);
+    try { await updateLibrary(false, false); }
+    catch (error) { problem = error; }
+    finally { setBusy(false); }
+  }
+  if (purgeId === id && byId('purge-dialog').open) showPurge(problem);
+}
+byId('purge-name').oninput = checkPurgeName;
+byId('cancel-purge').onclick = () => byId('purge-dialog').close();
+// Once deleting has begun, closing the window would only look like stopping it.
+byId('purge-dialog').addEventListener('cancel', event => { if (byId('cancel-purge').disabled) event.preventDefault(); });
+byId('purge-form').onsubmit = async event => {
+  event.preventDefault();
+  if (byId('purge-submit').disabled) return;
+  if (busy) return showPurge(new Error('Quillwright is syncing. Try again in a moment.'));
+  setBusy(true);
+  byId('purge-submit').disabled = byId('cancel-purge').disabled = true;
+  byId('purge-submit').textContent = 'Deleting…';
+  let problem;
+  try { await purgeProject(purgeId, purgeShown); }
+  catch (error) { problem = error; }
+  setBusy(false);
+  byId('cancel-purge').disabled = false;
+  byId('purge-submit').textContent = 'Delete Permanently';
+  if (byId('purge-dialog').open) showPurge(problem);
+  if (byId('trash-dialog').open) renderTrash(true, byId('purge-dialog').open ? undefined : problem);
+  else if (problem && !byId('purge-dialog').open) fail(problem);
+};
+async function retryProjectRemoval(id) {
+  if (busy) return;
+  if (!auth || !navigator.onLine) return renderTrash(true, new Error('Connect to OneDrive to finish removing the project.'));
+  setBusy(true);
+  let problem;
+  try { await finishProjectRemoval(id); }
+  catch (error) { problem = error; }
+  setBusy(false);
+  renderTrash(true, problem);
+}
+let unsentProject = '';
+function askAboutUnsentWriting() {
+  const dialog = byId('unsent-dialog');
+  unsentProject = Object.keys(unsentWriting)[0] || '';
+  if (!unsentProject) return dialog.close();
+  const { entries } = unsentWriting[unsentProject];
+  byId('unsent-summary').textContent = '“' + label(entries.find(entry => entry.id === unsentProject)) + '” was permanently deleted on another device. ' +
+    'This device still has writing from it that never reached OneDrive: ' + chapterCount(entries.filter(entry => entry.kind === 'document')) + '.';
+  byId('unsent-saved').hidden = true;
+  if (!dialog.open) dialog.showModal();
+}
+byId('save-unsent').onclick = () => {
+  const backup = unsentWriting[unsentProject];
+  downloadFile(new Blob([JSON.stringify(backup)], { type: 'application/json' }),
+    label(backup.entries.find(entry => entry.id === unsentProject)) + ' (unsent writing)', '.quillwright.json');
+  byId('unsent-saved').hidden = false;
+};
+byId('later-unsent').onclick = () => byId('unsent-dialog').close();
+byId('delete-unsent').onclick = () => {
+  if (!confirm('Delete this unsent writing from this device? This cannot be undone.')) return;
+  delete unsentWriting[unsentProject];
+  persist();
+  askAboutUnsentWriting();
+};
+function renderTrash(projects, problem) {
   const entries = records();
   const items = [...entries].filter(([, item]) => (item.kind === 'project') === projects && item.trashed)
     .sort(([, a], [, b]) => b.updated.localeCompare(a.updated));
   const list = byId('trash-list');
-  list.replaceChildren(...items.map(([id, item]) => {
+  const addRow = (title, detail, ...buttons) => {
     const row = document.createElement('li');
     const name = document.createElement('span');
-    const restore = document.createElement('button');
-    name.textContent = label(item);
-    restore.textContent = 'Restore';
-    restore.setAttribute('aria-label', 'Restore ' + label(item));
-    if (!projects) {
-      const detail = document.createElement('small');
-      detail.textContent = 'From ' + originalTrashPath(entries, item).join(' / ');
-      name.append(detail);
+    name.textContent = title;
+    for (const text of detail) {
+      const small = document.createElement('small');
+      small.textContent = text;
+      name.append(small);
     }
-    if (unavailableParent(entries, item)) {
-      restore.disabled = true;
-      const note = document.createElement('small');
-      note.textContent = 'Restore its project or parent folder first.';
-      name.append(note);
-    }
-    restore.onclick = () => setRecordTrash(id, false);
-    row.append(name, restore);
-    return row;
-  }));
+    const actions = document.createElement('span');
+    actions.className = 'row';
+    actions.append(...buttons.map(([text, action, disabled]) => {
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.textContent = text;
+      button.setAttribute('aria-label', text.replace('…', '') + ' ' + title);
+      button.disabled = Boolean(disabled);
+      button.classList.toggle('danger', text !== 'Restore');
+      button.onclick = action;
+      return button;
+    }));
+    row.append(name, actions);
+    list.append(row);
+  };
+  list.replaceChildren();
+  const unfinished = projects ? [...pendingCloudPurges.values()].filter(group => group.root === group.project) : [];
+  for (const { project, title } of unfinished) {
+    addRow(title?.trim() || 'Deleted project', ['Some of its files are still in OneDrive.'], ['Finish Removing', () => retryProjectRemoval(project)]);
+  }
+  for (const [id, item] of items) {
+    const unavailable = unavailableParent(entries, item);
+    addRow(label(item), [...(projects ? [] : ['From ' + originalTrashPath(entries, item).join(' / ')]),
+      ...(unavailable ? ['Restore its project or parent folder first.'] : [])],
+    ['Restore', () => setRecordTrash(id, false), unavailable], ...(projects ? [['Delete Permanently…', () => openPurge(id)]] : []));
+  }
   byId('trash-title').textContent = projects ? 'Recently Deleted Projects' : 'Recently Deleted Documents and Folders';
   byId('trash-empty').textContent = projects ? 'No deleted projects.' : 'No deleted documents or folders.';
-  byId('trash-empty').hidden = items.length > 0;
-  byId('trash-error').hidden = true;
+  byId('trash-empty').hidden = list.childElementCount > 0;
+  byId('trash-error').textContent = problem?.message || '';
+  byId('trash-error').hidden = !problem;
+}
+function openTrash(projects) {
+  renderTrash(projects);
   byId('trash-dialog').showModal();
 }
 async function writeTrashRecord(id, original, updated, checked) {
@@ -11914,8 +12206,7 @@ async function downloadProjectBackup() {
   downloadFile(new Blob([JSON.stringify(backup)], { type: 'application/json' }), label(root), '.quillwright.json');
   status('Project backup downloaded', 'Backup saved');
 }
-async function projectBackup(project, automatic = false) {
-  const entries = records();
+async function projectBackup(project, automatic = false, entries = records()) {
   const binder = binderOrder(entries, '', project).filter(id => isBinderItem(id, entries.get(id), project));
   const ids = new Set(binder);
   const archived = [project, ...binder].map(id => archiveEntry(id, entries.get(id), entries));
@@ -11949,6 +12240,19 @@ async function projectBackup(project, automatic = false) {
 }
 const backedUpProjects = new Map();
 let backingUp;
+function backupProblem(error) {
+  return (error.message || String(error)).replace(/^Error invoking remote method '[^']+': (?:Error: )?/, '');
+}
+async function backUpProject(id, entries = records()) {
+  const title = label(entries.get(id));
+  const chapters = manuscriptChapters('', entries, id).map(chapter => ({ ...chapter, heading: chapter.title }));
+  const json = JSON.stringify(await projectBackup(id, true, entries));
+  if (backedUpProjects.get(id) === json) return;
+  const word = await wordFile({ title, chapters, pageBreaks: true }).arrayBuffer();
+  await window.quillwrightDesktop.saveProjectBackup({ id, title, json, word: new Uint8Array(word) });
+  readProjectBackup(JSON.parse(json));
+  backedUpProjects.set(id, json);
+}
 function backUpProjects() {
   if (writingId || !window.quillwrightDesktop?.saveProjectBackup || !ownsDrafts()) return;
   return backingUp ||= (async () => {
@@ -11958,20 +12262,12 @@ function backUpProjects() {
     for (const [id, project] of records()) {
       if (project.kind !== 'project' || project.trashed) continue;
       try {
-        const chapters = manuscriptChapters('', records(), id).map(chapter => ({ ...chapter, heading: chapter.title }));
-        const json = JSON.stringify(await projectBackup(id, true));
-        if (backedUpProjects.get(id) !== json) {
-          const word = await wordFile({ title: label(project), chapters, pageBreaks: true }).arrayBuffer();
-          await window.quillwrightDesktop.saveProjectBackup({ id, title: label(project), json, word: new Uint8Array(word) });
-          readProjectBackup(JSON.parse(json));
-          backedUpProjects.set(id, json);
-        }
+        await backUpProject(id);
         safe.push(id);
       } catch (error) { problem ??= error; }
     }
     if (problem) {
-      const reason = (problem.message || String(problem)).replace(/^Error invoking remote method '[^']+': (?:Error: )?/, '');
-      note.textContent = 'Last backup had a problem. ' + reason;
+      note.textContent = 'Last backup had a problem. ' + backupProblem(problem);
       status(note.textContent, 'Backup');
     } else if (backedUpProjects.size) {
       note.textContent = 'Last backup ' + new Date().toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' });
@@ -16382,6 +16678,7 @@ else {
     byId('close-drafts-recovered').onclick = () => byId('drafts-recovered').close();
     byId('drafts-recovered').showModal();
   }
+  if (Object.keys(unsentWriting).length) askAboutUnsentWriting();
   completeSignIn().then(async returned => {
     if (!returned) {
       await restoreSignIn();
