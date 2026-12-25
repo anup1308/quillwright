@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
-<meta name="application-version" content="1.2.31">
+<meta name="application-version" content="1.2.32">
 <meta name="referrer" content="no-referrer">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; font-src data:; img-src 'self' data:; connect-src https:; worker-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'none'">
 <title>Quillwright</title>
@@ -1044,6 +1044,8 @@ body.phone-typing :is(.topbar, #phone-workspace, .workspace-top, #pane-tabs, .ch
 /* The footer warns when this device cannot save, so it stays for that. */
 body.phone-typing:not([data-storage-problem]) #app-footer { display: none; }
 body.phone-typing .editor-toolbars { --workspace-row-height: calc(var(--slim-bar-height) + 2px); order: 1; box-shadow: inset 0 1px var(--line); }
+/* A finger on the title or the bar would drag the whole page behind the keyboard. */
+body.phone-typing :is(.pane-heading, #format-actions > :not(.command-menu)) { touch-action: none; }
 body.phone-typing #format-tools { padding-inline: 0; }
 body.phone-typing #format-actions { flex: 1; gap: 0; }
 body.phone-typing #format-actions > * { flex: 1 1 0; min-width: 0; }
@@ -6055,7 +6057,7 @@ function openDocument(id, { reveal = true, trackSetup = true, resumePosition } =
   show();
   announceWritingState(id);
 }
-function applyWritingFields(id, fields) {
+function applyWritingFields(id, fields, typedIn) {
   const draft = drafts[id];
   if (!Object.keys(fields).some(key => draft[key] !== fields[key])) return;
   const hadData = hasItemData(draft);
@@ -6064,7 +6066,10 @@ function applyWritingFields(id, fields) {
     rememberWorkspace(false, { editorSetup: changedEditorSetup() });
   } else persist();
   for (const pane of editorPanes) {
-    if (!pane.region.hidden && pane.id === id) writePaneDocument(pane, draft);
+    if (pane.region.hidden || pane.id !== id) continue;
+    // The text came from this editor, so writing it back could only disturb the cursor.
+    if (pane.body === typedIn) renderReadingColours(typedIn);
+    else writePaneDocument(pane, draft);
   }
   if (id === active) counts();
   if (writingId) {
@@ -6091,7 +6096,7 @@ function edit(event) {
   const id = active;
   const fields = event?.target === title ? { title: title.value } : { body: text, rich, formatted: false };
   if (event?.target !== title) recordChapterEdit(id, fields, event);
-  applyWritingFields(id, fields);
+  applyWritingFields(id, fields, event?.target === title ? undefined : body);
   publishWritingPatch(id, fields);
   if (event?.target !== title) queueChapterPosition();
 }
@@ -12770,6 +12775,7 @@ function applyChapterUndo(action) {
   const point = encodeChapterPoint(selection.focusNode, selection.focusOffset, index) ||
     encodeChapterPoint(last?.node, last?.offset, index);
   const fields = reverting ? step.before : step.after;
+  const lineNumber = [...body.children].findIndex(line => line.contains(selection.focusNode));
   history[action].pop();
   history[reverting ? 'redo' : 'undo'].push(step);
   typingGroup++;
@@ -12777,10 +12783,19 @@ function applyChapterUndo(action) {
   if (fields.rich === undefined) announceWritingState(id);
   else publishWritingPatch(id, fields);
   const changed = indexedSearchText(body);
-  let same = 0;
-  while (same < Math.min(index.text.length, changed.text.length) && index.text.at(-1 - same) === changed.text.at(-1 - same)) same++;
+  const shorter = Math.min(index.text.length, changed.text.length);
+  let before = 0;
+  while (before < shorter && index.text[before] === changed.text[before]) before++;
+  let after = 0;
+  while (after < shorter - before && index.text.at(-1 - after) === changed.text.at(-1 - after)) after++;
   // The cursor goes to the end of what changed, or stays where it was when only the formatting did.
-  const caret = index.text === changed.text ? decodeChapterPoint(point, changed) : chapterIndexRange(changed, changed.text.length - same);
+  const caret = index.text === changed.text ? decodeChapterPoint(point, changed) : chapterIndexRange(changed, changed.text.length - after);
+  // An empty line has no letters to find it by.
+  const line = body.children[lineNumber];
+  if (caret && line && !line.textContent) {
+    caret.setStart(line, 0);
+    caret.collapse(true);
+  }
   if (caret) {
     body.focus({ preventScroll: true });
     selection.removeAllRanges();
@@ -14817,19 +14832,32 @@ function decodeChapterPoint(point, index, root = body) {
 }
 function chapterIndexRange(index, start, end = start, root = body) {
   const range = document.createRange();
-  const last = index.parts.find(part => part.end >= end);
+  // A place past the last letter means the end of the text, never the start of the chapter.
+  const last = index.parts.find(part => part.end >= end) || index.parts.at(-1);
   const first = end > start ? index.parts.find(part => part.end > start) : last;
-  range.setStart(first?.node || root, first ? Math.max(0, start - first.start) : 0);
+  range.setStart(first?.node || root, first ? Math.min(first.node.length, Math.max(0, start - first.start)) : 0);
   range.collapse(true);
-  if (first && last && end > start) range.setEnd(last.node, Math.max(0, end - last.start));
+  if (first && last && end > start) range.setEnd(last.node, Math.min(last.node.length, Math.max(0, end - last.start)));
   return range;
 }
 function chapterPointBounds(range, root = body) {
   const bounds = range?.getBoundingClientRect();
   if (bounds?.height) return bounds;
   const node = range?.startContainer;
-  const element = node?.nodeType === Node.ELEMENT_NODE ? node : node?.parentElement;
-  return element && element !== root ? element.getBoundingClientRect() : null;
+  if (!node || node === root) return null;
+  // Safari can give a cursor no place of its own, so use the letter beside it before the whole paragraph.
+  const letter = document.createRange();
+  const at = range.startOffset;
+  for (const from of [at, at - 1]) {
+    if (from < 0 || from >= (node.length ?? node.childNodes.length)) continue;
+    letter.setStart(node, from);
+    letter.setEnd(node, from + 1);
+    const lines = letter.getClientRects();
+    const line = lines[from === at ? 0 : lines.length - 1];
+    if (line?.height) return line;
+  }
+  const element = node.nodeType === Node.ELEMENT_NODE ? node : node.parentElement;
+  return element !== root ? element.getBoundingClientRect() : null;
 }
 const chapterBookmarkDialog = byId('chapter-bookmarks');
 const bookmarkName = byId('bookmark-name');
@@ -16062,8 +16090,9 @@ function revealCaret() {
   const caret = document.createRange();
   caret.setStart(selection.focusNode, selection.focusOffset);
   const line = chapterPointBounds(caret);
-  if (!line) return;
   const view = body.getBoundingClientRect();
+  // Anything this tall is a paragraph, not the line being typed.
+  if (!line || line.height > view.height / 2) return;
   const gap = 8;
   const move = line.bottom + gap > view.bottom ? line.bottom + gap - view.bottom : line.top < view.top ? line.top - gap - view.top : 0;
   if (move) body.scrollTop += move / writingScale();
