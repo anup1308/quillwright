@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="application-version" content="1.2.29">
+<meta name="application-version" content="1.2.30">
 <meta name="referrer" content="no-referrer">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; font-src data:; img-src 'self' data:; connect-src https:; worker-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'none'">
 <title>Quillwright</title>
@@ -6375,7 +6375,7 @@ function driveItemPath(drive, item) {
   return '/drives/' + encodeURIComponent(drive) + '/items/' + encodeURIComponent(item);
 }
 async function listDriveChildren(path) {
-  let next = path + '/children?$select=id,name,createdDateTime,file,folder,description,webUrl,eTag,remoteItem';
+  let next = path + '/children?$select=id,name,size,createdDateTime,file,folder,description,webUrl,eTag,remoteItem';
   const items = [];
   while (next) {
     const page = await request(next);
@@ -6711,7 +6711,7 @@ async function listCloud(workspaces, snapshots, paragraphStyles, purgeIndex) {
       item: value.item || previous?.item, tag: value.item ? value.tag : previous?.tag });
   };
   for (const { item, parent, scope, area } of files.values()) {
-    const file = { item: item.id, name: item.name, tag: item.eTag, parent, scope };
+    const file = { item: item.id, name: item.name, tag: item.eTag, size: item.size, parent, scope };
     const rtf = scope && rtfRevisionName.exec(item.name);
     if (rtf && area === 'text') {
       const [, document, id] = rtf;
@@ -6782,7 +6782,9 @@ async function listCloud(workspaces, snapshots, paragraphStyles, purgeIndex) {
               parent: item.parentReference?.id, rtf: true };
           }
           if (!body) {
-            if (legacyVersions.has(versionKey(document, id))) continue;
+            // Another device may be thinning old revisions. Only the latest one is needed.
+            if (legacyVersions.has(versionKey(document, id)) ||
+                Object.values(revisions).some(other => other?.saved > entry.saved)) continue;
             throw new Error('An RTF file is missing from Files/Data. Reconnect the project files on OneDrive and retry.');
           }
           indexedText.add(key);
@@ -6995,6 +6997,53 @@ async function recycleConvertedFiles(files, drive) {
   }
   legacyProjectRevisions = legacyProjectRevisions.filter(file => !recycled.has(file.item));
   return complete;
+}
+// Past the first week, each day keeps its last revision and its longest, in case the last one was an accident.
+function outdatedRevisions(revisions, versions) {
+  const sizes = new Map(versions.map(version => [version.id, version.size || 0]));
+  const sorted = Object.entries(revisions).sort(([leftId, left], [rightId, right]) =>
+    left.saved.localeCompare(right.saved) || leftId.localeCompare(rightId));
+  const parents = new Set(sorted.map(([, entry]) => entry.record.parentRevision));
+  const last = new Map();
+  const longest = new Map();
+  const kept = new Set(sorted.slice(0, 1).map(([id]) => id));
+  for (const [id, { saved }] of sorted) {
+    const day = new Date(saved).toDateString();
+    last.set(day, id);
+    if (!((sizes.get(id) || 0) < sizes.get(longest.get(day)))) longest.set(day, id);
+    // Two devices can save at once. A revision nothing was built on may be the only copy of that writing.
+    if (!(Date.now() - Date.parse(saved) > 7 * 86400000) || !parents.has(id)) kept.add(id);
+  }
+  for (const id of [...last.values(), ...longest.values()]) kept.add(id);
+  return sorted.map(([id]) => id).filter(id => !kept.has(id));
+}
+async function thinRevisions(projects) {
+  for (const project of projects) {
+    for (let more = true; more;) {
+      if (closingEditor || busy || chapterHistory?.view === 'revisions' || !auth || !navigator.onLine || !cloudProjectFolders.has(project)) return;
+      setBusy(true);
+      try {
+        const drive = folder.drive;
+        let removed;
+        // The index goes first. A file left without its entry is found again by the next sync, but not the reverse.
+        await updateProjectManifest(project, manifest => {
+          removed = Object.entries(manifest.records).flatMap(([document, revisions]) =>
+            outdatedRevisions(revisions, cloud.get(document) || []).map(id => ({ document, id }))).slice(0, 20);
+          for (const { document, id } of removed) delete manifest.records[document][id];
+        });
+        const files = new Map();
+        for (const { document, id } of removed) {
+          const versions = cloud.get(document) || [];
+          const index = versions.findIndex(version => version.id === id && version.scope === project);
+          if (index < 0) continue;
+          const [file] = versions.splice(index, 1);
+          if (file.item) files.set(file.item, file);
+        }
+        await recycleConvertedFiles(files, drive);
+        more = removed.length > 0;
+      } finally { setBusy(false); }
+    }
+  }
 }
 async function organizeProjectFolder(project, library = cloud) {
   const root = library.get(project)?.[0]?.doc;
@@ -11827,17 +11876,20 @@ function backUpProjects() {
   if (writingId || !window.quillwrightDesktop?.saveProjectBackup || !ownsDrafts()) return;
   return backingUp ||= (async () => {
     const note = byId('backup-note');
+    const safe = [];
     let problem;
     for (const [id, project] of records()) {
       if (project.kind !== 'project' || project.trashed) continue;
       try {
         const chapters = manuscriptChapters('', records(), id).map(chapter => ({ ...chapter, heading: chapter.title }));
         const json = JSON.stringify(await projectBackup(id, true));
-        if (backedUpProjects.get(id) === json) continue;
-        const word = await wordFile({ title: label(project), chapters, pageBreaks: true }).arrayBuffer();
-        await window.quillwrightDesktop.saveProjectBackup({ id, title: label(project), json, word: new Uint8Array(word) });
-        readProjectBackup(JSON.parse(json));
-        backedUpProjects.set(id, json);
+        if (backedUpProjects.get(id) !== json) {
+          const word = await wordFile({ title: label(project), chapters, pageBreaks: true }).arrayBuffer();
+          await window.quillwrightDesktop.saveProjectBackup({ id, title: label(project), json, word: new Uint8Array(word) });
+          readProjectBackup(JSON.parse(json));
+          backedUpProjects.set(id, json);
+        }
+        safe.push(id);
       } catch (error) { problem ??= error; }
     }
     if (problem) {
@@ -11848,6 +11900,8 @@ function backUpProjects() {
       note.textContent = 'Last backup ' + new Date().toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' });
     }
     note.hidden = !note.textContent;
+    // Never waited for, so a slow OneDrive cannot hold up a backup. Tried again after the next one.
+    thinRevisions(safe).catch(() => {});
   })().finally(() => { backingUp = undefined; });
 }
 if (!writingId && window.quillwrightDesktop?.saveProjectBackup) {
