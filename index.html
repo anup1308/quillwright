@@ -2,8 +2,8 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="application-version" content="1.2.30">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<meta name="application-version" content="1.2.31">
 <meta name="referrer" content="no-referrer">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; font-src data:; img-src 'self' data:; connect-src https:; worker-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'none'">
 <title>Quillwright</title>
@@ -1032,6 +1032,38 @@ body.writing-only #format-tools { border-block-start: 1px solid var(--line); }
 body.writing-only #toggle-focus { display: none; }
 #toggle-focus[aria-pressed="true"] { color: var(--accent); box-shadow: inset 0 -2px; }
 #binder-filter-dialog { width: min(22rem, calc(100% - 1rem)); padding: 0; }
+body:not(.phone-typing) :is(.slim-only, .finish-typing) { display: none; }
+body.phone-typing {
+  --slim-bar-height: 44px;
+  position: fixed;
+  top: var(--typing-top, 0);
+  inset-inline: 0;
+  height: var(--typing-height);
+}
+body.phone-typing :is(.topbar, #phone-workspace, .workspace-top, #pane-tabs, .chapter-step, .pane-item-icon, #editor-layout) { display: none; }
+/* The footer warns when this device cannot save, so it stays for that. */
+body.phone-typing:not([data-storage-problem]) #app-footer { display: none; }
+body.phone-typing .editor-toolbars { --workspace-row-height: calc(var(--slim-bar-height) + 2px); order: 1; box-shadow: inset 0 1px var(--line); }
+body.phone-typing #format-tools { padding-inline: 0; }
+body.phone-typing #format-actions { flex: 1; gap: 0; }
+body.phone-typing #format-actions > * { flex: 1 1 0; min-width: 0; }
+body.phone-typing #format-actions > :is(button, .command-menu) > summary,
+body.phone-typing #format-actions > button { width: 100%; min-width: 0; padding-inline: 0; justify-content: center; font-size: .86rem; }
+body.phone-typing #format-actions > .command-menu > summary > .menu-chevron { display: none; }
+/* Both kinds of menu open upwards from the whole bar, so they stay on screen. */
+body.phone-typing #format-actions > .command-menu { position: static; }
+body.phone-typing #format-actions > .command-menu > .menu-items {
+  position: absolute;
+  inset: auto .3rem 100% auto;
+  width: min(15rem, calc(100vw - 1rem));
+  max-height: calc(var(--typing-height) - var(--slim-bar-height) - 2.6rem);
+  overflow-y: auto;
+}
+body.phone-typing #format-actions > .editor-tool-menu > .menu-items { inset: auto auto 100% 24%; }
+body.phone-typing #format-actions .menu-items > select { width: 100%; }
+body.phone-typing #format-actions .menu-items :is(button, select, summary) { min-height: 38px; }
+body.phone-typing #format-actions #show-bookmarks { display: block; }
+body.phone-typing .finish-typing { grid-area: 1 / 6; min-height: 36px; padding-inline: .9rem; color: var(--accent); font-weight: 680; }
 .binder-filter-popup { display: block; height: auto; overflow: auto; }
 #binder-filter-controls { display: grid; gap: .55rem; padding: .65rem; }
 #binder-filter-heading { margin: 0; font-size: 1.05rem; }
@@ -1629,7 +1661,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
             <div id="editor-number-styles" role="group" aria-label="Numbering"></div>
           </div>
         </details>
-        <details id="editor-paragraph-styles" class="command-menu editor-tool-menu" data-pin-tool="paragraph-styles">
+        <details id="editor-paragraph-styles" class="command-menu editor-tool-menu" data-pin-tool="paragraph-styles" data-slim="4">
           <summary aria-label="Paragraph styles" title="Paragraph styles">Styles<span class="menu-chevron" aria-hidden="true"></span></summary>
           <div class="menu-items" role="group" aria-label="Paragraph styles">
             <button type="button" data-paragraph-style="body" aria-pressed="false">Body text</button>
@@ -1640,9 +1672,9 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
             <button type="button" id="manage-paragraph-styles" aria-haspopup="dialog">Manage Styles…</button>
           </div>
         </details>
-        <button data-format="bold" aria-label="Bold" title="Bold" aria-pressed="false" data-pin-tool="bold"><span class="format-letter" aria-hidden="true">B</span></button>
-        <button data-format="italic" aria-label="Italic" title="Italic" aria-pressed="false" data-pin-tool="italic"><span class="format-letter" aria-hidden="true">I</span></button>
-        <button data-format="underline" aria-label="Underline" title="Underline" aria-pressed="false" data-pin-tool="underline"><span class="format-letter" aria-hidden="true">U</span></button>
+        <button data-format="bold" aria-label="Bold" title="Bold" aria-pressed="false" data-pin-tool="bold" data-slim="1"><span class="format-letter" aria-hidden="true">B</span></button>
+        <button data-format="italic" aria-label="Italic" title="Italic" aria-pressed="false" data-pin-tool="italic" data-slim="2"><span class="format-letter" aria-hidden="true">I</span></button>
+        <button data-format="underline" aria-label="Underline" title="Underline" aria-pressed="false" data-pin-tool="underline" data-slim="3"><span class="format-letter" aria-hidden="true">U</span></button>
         <button data-format="strikeThrough" aria-label="Strikethrough" title="Strikethrough" aria-pressed="false" data-pin-tool="strikethrough"><span class="format-letter" aria-hidden="true">S</span></button>
         <div id="alignment-tools" role="group" aria-label="Paragraph alignment" data-pin-tool="alignment">
           <button data-format="justifyLeft" aria-label="Align left" title="Align left" aria-pressed="false"><span class="format-lines align-icon" aria-hidden="true"><i></i><i></i><i></i><i></i></span></button>
@@ -1664,6 +1696,9 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
         <button type="button" id="toggle-typewriter" aria-label="Typewriter scrolling" title="Typewriter scrolling" aria-pressed="false" data-pin-tool="typewriter">
           <span class="typewriter-icon" aria-hidden="true"></span>
         </button>
+        <button type="button" id="widen-selection" class="slim-only" aria-label="Select word, sentence or paragraph" title="Select word, sentence or paragraph" data-slim="5">Select</button>
+        <button type="button" data-format="undo" class="slim-only" aria-label="Undo" title="Undo" data-slim="6"><svg class="format-icon" viewBox="0 0 20 20" fill="none" stroke="currentColor" aria-hidden="true"><path d="M7 3 3 7l4 4M3.5 7H12a5 5 0 0 1 0 10H7"/></svg></button>
+        <button type="button" data-format="redo" class="slim-only" aria-label="Redo" title="Redo" data-slim="7"><svg class="format-icon" viewBox="0 0 20 20" fill="none" stroke="currentColor" aria-hidden="true"><path d="m13 3 4 4-4 4M16.5 7H8a5 5 0 0 0 0 10h5"/></svg></button>
         <button type="button" id="show-bookmarks" aria-haspopup="dialog">Bookmarks</button>
       </div>
     </div>
@@ -1712,6 +1747,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
               <button type="button" class="chapter-step" data-chapter-step="1" aria-label="Next chapter" disabled></button>
               <button type="button" class="pane-item-icon" aria-label="Open Writing Window" hidden disabled></button>
               <input id="title" class="writing-title" aria-label="Document title" maxlength="180" placeholder="Untitled">
+              <button type="button" class="finish-typing">Done</button>
               <details id="editor-layout" class="command-menu">
                 <summary class="icon-button" aria-label="Split editor layout" title="Split editor layout"><span class="split-icon" aria-hidden="true"></span></summary>
                 <div class="menu-items" role="group" aria-label="Editor layout">
@@ -1722,7 +1758,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
                 </div>
               </details>
             </div>
-            <div id="body" class="writing-text" role="textbox" aria-label="Document text" aria-multiline="true" contenteditable="false" data-placeholder="Start writing here…"></div>
+            <div id="body" class="writing-text" role="textbox" aria-label="Document text" aria-multiline="true" contenteditable="false" autocapitalize="sentences" autocorrect="on" data-placeholder="Start writing here…"></div>
             <div id="folder-view" class="pane-folder" hidden>
               <ul id="folder-children" class="folder-children"></ul>
               <p id="folder-empty" class="folder-empty hint">This folder is empty.</p>
@@ -1737,8 +1773,9 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
               <button type="button" class="chapter-step" data-chapter-step="1" aria-label="Next chapter" disabled></button>
               <button type="button" class="pane-item-icon" aria-label="Open Writing Window" hidden disabled></button>
               <input id="split-title" class="writing-title" aria-label="Second document title" maxlength="180" placeholder="Untitled">
+              <button type="button" class="finish-typing">Done</button>
             </div>
-            <div id="split-body" class="writing-text" role="textbox" aria-label="Second view of document text" aria-multiline="true" contenteditable="false" data-placeholder="Start writing here…"></div>
+            <div id="split-body" class="writing-text" role="textbox" aria-label="Second view of document text" aria-multiline="true" contenteditable="false" autocapitalize="sentences" autocorrect="on" data-placeholder="Start writing here…"></div>
             <div class="pane-folder" hidden>
               <ul class="folder-children"></ul>
               <p class="folder-empty hint">This folder is empty.</p>
@@ -5283,6 +5320,7 @@ function persist() {
       }
     } catch { storageOk = false; }
   }
+  document.body.toggleAttribute('data-storage-problem', !storageOk || offlineTrimmed);
   if (storageOk && !offlineTrimmed && Date.now() - backedUpAt > 300000) backUpDrafts(text);
   return storageOk;
 }
@@ -7376,6 +7414,7 @@ function restoreWorkspace(views, follow = true) {
   // The first connected device with a project open can supply its existing local position.
   if (!views.length && !workspace.at && projectId && cloud.has(projectId)) rememberWorkspace(true);
   let latest;
+  const writing = writingHere();
   const priorBinderFilter = workspace.binderFilters[projectId];
   const changedBookmarks = new Set();
   for (const view of views) {
@@ -7397,7 +7436,7 @@ function restoreWorkspace(views, follow = true) {
     });
     if (view.editorSetups && typeof view.editorSetups === 'object') {
       mergeWorkspaceStates(workspace.editorSetups, view.editorSetups, (id, state) =>
-        syncedEditorProject(id) && validEditorSetup(state));
+        !(writing && id === projectId) && syncedEditorProject(id) && validEditorSetup(state));
     }
     if (view.presets && typeof view.presets === 'object') {
       mergeWorkspaceStates(workspace.presets, view.presets, (id, state) =>
@@ -7416,6 +7455,7 @@ function restoreWorkspace(views, follow = true) {
     }
     if (view.positions && typeof view.positions === 'object') {
       mergeWorkspaceStates(workspace.positions, view.positions, (id, state) => {
+        if (writing && id === active) return false;
         const item = cloud.get(id)?.[0]?.doc;
         return item && recordKind(item) === 'document' && validChapterPosition(state);
       });
@@ -7432,7 +7472,7 @@ function restoreWorkspace(views, follow = true) {
   }
   if (workspace.binderFilters[projectId] !== priorBinderFilter) filteredCollapsedBranches.clear();
   for (const id of changedBookmarks) sendChapterBookmarks(id);
-  if (!follow || !latest || !newerWorkspace(latest, workspace)) return current;
+  if (!follow || writing || !latest || !newerWorkspace(latest, workspace)) return current;
   const project = cloud.get(latest.projectId)?.[0].doc;
   if ((latest.projectId && project?.kind !== 'project') || (latest.active && !cloud.has(latest.active))) return current;
   Object.assign(workspace, { at: latest.at, writer: latest.writer });
@@ -9383,7 +9423,9 @@ function positionToolbarOverflow({ menu, trigger, panel }) {
 function fitToolbar(toolbar) {
   const { bar, menu, trigger, panel, editing } = toolbar;
   if (!bar.getClientRects().length) return;
-  const priority = item => item.hasAttribute('data-toolbar-fixed') ? 2 : Number(workspace.toolPins[item.dataset.pinTool]?.pinned === true);
+  const slim = editing && phoneTyping();
+  const priority = item => slim ? -(item.dataset.slim || 9) :
+    item.hasAttribute('data-toolbar-fixed') ? 2 : Number(workspace.toolPins[item.dataset.pinTool]?.pinned === true);
   const items = editing ? toolbar.items.slice().sort((a, b) => priority(b) - priority(a)) : toolbar.items;
   const focused = bar.contains(document.activeElement) ? document.activeElement : null;
   let next = menu;
@@ -9404,7 +9446,7 @@ function fitToolbar(toolbar) {
     menu.hidden = false;
     used += menu.getBoundingClientRect().width + gap;
     for (const [item, width] of visible.reverse()) {
-      if (used <= available + .25) break;
+      if (slim ? item.dataset.slim : used <= available + .25) break;
       if (item.hasAttribute('data-toolbar-fixed')) continue;
       panel.prepend(item);
       used -= width + gap;
@@ -12589,7 +12631,8 @@ function renderPaneItem(pane, doc, entries) {
   pane.empty.hidden = Boolean(doc);
   pane.region.tabIndex = isEditorSplit() && !writing ? 0 : -1;
   const enabled = canEditDocument(doc);
-  pane.body.contentEditable = String(enabled);
+  // Setting this again, even to the same value, can disturb a phone's keyboard, autocorrect and dictation.
+  if (pane.body.contentEditable !== String(enabled)) pane.body.contentEditable = String(enabled);
   pane.body.setAttribute('aria-readonly', String(!enabled));
   const markupChanged = writePaneDocument(pane, doc);
   if (folder) {
@@ -12733,7 +12776,11 @@ function applyChapterUndo(action) {
   applyWritingFields(id, fields);
   if (fields.rich === undefined) announceWritingState(id);
   else publishWritingPatch(id, fields);
-  const caret = decodeChapterPoint(point, indexedSearchText(body));
+  const changed = indexedSearchText(body);
+  let same = 0;
+  while (same < Math.min(index.text.length, changed.text.length) && index.text.at(-1 - same) === changed.text.at(-1 - same)) same++;
+  // The cursor goes to the end of what changed, or stays where it was when only the formatting did.
+  const caret = index.text === changed.text ? decodeChapterPoint(point, changed) : chapterIndexRange(changed, changed.text.length - same);
   if (caret) {
     body.focus({ preventScroll: true });
     selection.removeAllRanges();
@@ -14763,10 +14810,18 @@ function decodeChapterPoint(point, index, root = body) {
         if (offset - distance >= 0 && matchesContext(offset - distance)) { offset -= distance; break; }
       }
     }
-    const part = index.parts.find(part => part.end >= offset);
-    range.setStart(part?.node || root, part ? Math.max(0, offset - part.start) : 0);
+    return chapterIndexRange(index, offset, offset, root);
   }
   range.collapse(true);
+  return range;
+}
+function chapterIndexRange(index, start, end = start, root = body) {
+  const range = document.createRange();
+  const last = index.parts.find(part => part.end >= end);
+  const first = end > start ? index.parts.find(part => part.end > start) : last;
+  range.setStart(first?.node || root, first ? Math.max(0, start - first.start) : 0);
+  range.collapse(true);
+  if (first && last && end > start) range.setEnd(last.node, Math.max(0, end - last.start));
   return range;
 }
 function chapterPointBounds(range, root = body) {
@@ -15230,13 +15285,22 @@ function restoreChapterPosition(pane, doc, markupChanged) {
     });
   });
 }
+// While someone writes here, another device must not move the cursor or open a different chapter.
+let writtenHereAt = -Infinity;
+function writingHere() {
+  return document.activeElement === body && performance.now() - writtenHereAt < 60000;
+}
 function trackChapterInteraction() {
+  writtenHereAt = performance.now();
   interruptChapterRestore();
   queueChapterPosition();
 }
 for (const pane of editorPanes) {
   const editor = pane.body;
-  editor.addEventListener('input', event => { if (!event.isComposing) scheduleTypewriterScroll(pane); });
+  editor.addEventListener('input', event => {
+    writtenHereAt = performance.now();
+    if (!event.isComposing) scheduleTypewriterScroll(pane);
+  });
   editor.addEventListener('compositionend', () => scheduleTypewriterScroll(pane));
   editor.addEventListener('keyup', event => {
     if (/^(Arrow|Home$|End$|Page)/.test(event.key)) scheduleTypewriterScroll(pane);
@@ -15978,6 +16042,86 @@ function openWritingStats() {
 byId('words').onclick = openWritingStats;
 byId('stats-close').onclick = () => byId('stats-dialog').close();
 
+// While a phone's keyboard is open, only the text and one slim bar above the keyboard stay on screen.
+const phoneView = window.visualViewport;
+const touchScreen = window.matchMedia('(pointer: coarse)');
+let tallestPhoneView = 0;
+let phoneTypingHeight = 0;
+function phoneTyping() {
+  return document.body.classList.contains('phone-typing');
+}
+function phoneKeyboardOpen() {
+  const height = phoneView.height * phoneView.scale;
+  // An iPhone keyboard covers the page without resizing it. The tallest view seen covers phones that do resize it.
+  if (touchScreen.matches && compactEditor.matches) tallestPhoneView = Math.max(tallestPhoneView, height);
+  return Math.max(document.documentElement.clientHeight, tallestPhoneView) - height > 120;
+}
+function revealCaret() {
+  const selection = window.getSelection();
+  if (settings.typewriter || document.activeElement !== body || !body.contains(selection.focusNode)) return;
+  const caret = document.createRange();
+  caret.setStart(selection.focusNode, selection.focusOffset);
+  const line = chapterPointBounds(caret);
+  if (!line) return;
+  const view = body.getBoundingClientRect();
+  const gap = 8;
+  const move = line.bottom + gap > view.bottom ? line.bottom + gap - view.bottom : line.top < view.top ? line.top - gap - view.top : 0;
+  if (move) body.scrollTop += move / writingScale();
+}
+function updatePhoneTyping() {
+  const typing = phoneTyping();
+  const focused = document.activeElement;
+  // Choosing a font closes the keyboard, so the bar stays while one of its own tools is in use.
+  const next = compactEditor.matches && byId('layout').dataset.phoneView === 'editor' && canEditDocument(drafts[active]) &&
+    (typing && byId('format-tools').contains(focused) || activePane.region.contains(focused) && phoneKeyboardOpen());
+  const page = document.body;
+  if (next) {
+    page.style.setProperty('--typing-height', phoneView.height + 'px');
+    page.style.setProperty('--typing-top', phoneView.offsetTop + 'px');
+  }
+  if (next !== typing) {
+    // The text keeps its place on screen while the menus above it come and go.
+    const before = body.getBoundingClientRect().top;
+    page.classList.toggle('phone-typing', next);
+    fitToolbar(overflowToolbars.find(toolbar => toolbar.editing));
+    body.scrollTop += (body.getBoundingClientRect().top - before) / writingScale();
+  }
+  if (next && (!typing || phoneView.height < phoneTypingHeight)) revealCaret();
+  phoneTypingHeight = phoneView.height;
+}
+if (phoneView && !writingId) {
+  phoneView.addEventListener('resize', () => {
+    updatePhoneTyping();
+    if (phoneTyping() && phoneView.offsetTop) window.scrollTo(0, 0);
+  });
+  phoneView.addEventListener('scroll', updatePhoneTyping);
+  for (const change of ['focusin', 'focusout']) document.addEventListener(change, () => setTimeout(updatePhoneTyping));
+  compactEditor.addEventListener('change', updatePhoneTyping);
+  for (const pane of editorPanes) pane.body.addEventListener('input', () => { if (phoneTyping()) revealCaret(); });
+}
+for (const button of document.querySelectorAll('.finish-typing')) button.onclick = () => document.activeElement.blur();
+
+// Each tap takes the next larger piece of text around the cursor: word, sentence, paragraph.
+byId('widen-selection').onclick = () => {
+  const range = editorFormatRange();
+  if (!range) return;
+  const index = indexedSearchText(body);
+  const start = chapterPointIndex(range.startContainer, range.startOffset, index);
+  const end = chapterPointIndex(range.endContainer, range.endOffset, index);
+  const from = start ? index.text.lastIndexOf('\n', start - 1) + 1 : 0;
+  const text = index.text.slice(from).split('\n', 1)[0];
+  if (end > from + text.length) return;
+  const around = (segmenter, usable) => [...segmenter?.segment(text) || []].find(part =>
+    usable(part) && part.index <= start - from && part.index + part.segment.length >= end - from);
+  const pieces = [around(wordSegmenter, part => part.isWordLike), around(sentenceSegmenter, part => part.segment.trim()), { index: 0, segment: text }];
+  for (const piece of pieces) {
+    const trimmed = piece?.segment.trim();
+    if (!trimmed || trimmed.length <= end - start) continue;
+    const first = from + piece.index + piece.segment.indexOf(trimmed);
+    focusChapterEditor(chapterIndexRange(index, first, first + trimmed.length));
+    return;
+  }
+};
 const writingChannel = window.quillwrightDesktop?.openWritingWindow
   ? new BroadcastChannel('quillwright-desktop-writing-v1') : null;
 const writingClient = uuid();
