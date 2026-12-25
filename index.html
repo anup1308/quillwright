@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
-<meta name="application-version" content="1.2.39">
+<meta name="application-version" content="1.2.40">
 <meta name="referrer" content="no-referrer">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; font-src data:; img-src 'self' data:; connect-src https:; worker-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'none'">
 <title>Quillwright</title>
@@ -492,7 +492,7 @@ a { color: var(--accent); }
 #binder-trash .trash-actions { justify-content: flex-end; }
 #binder-trash .trash-actions button { min-height: 25px; padding-inline: .3rem; white-space: nowrap; }
 #binder-trash .hint { margin: 0; padding: .18rem .4rem; }
-#trash-undo-notice {
+.corner-notice {
   position: fixed;
   z-index: 7;
   inset-inline-start: .45rem;
@@ -509,8 +509,10 @@ a { color: var(--accent); }
   font-size: var(--control-font-size);
 }
 #trash-undo-message { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-#undo-trash-move { flex: none; color: var(--accent); text-decoration: underline; text-underline-offset: .16em; }
-body.writing-only #trash-undo-notice { display: none !important; }
+:is(#undo-trash-move, #load-new-version) { flex: none; color: var(--accent); text-decoration: underline; text-underline-offset: .16em; }
+body.writing-only #trash-undo-notice, body.phone-typing #new-version { display: none !important; }
+#later-new-version { flex: none; }
+#new-version:has(~ #trash-undo-notice:not([hidden])) { inset-block-end: calc(var(--editor-footer-height) + 3.2rem); }
 #trash-error, #purge-error { color: var(--danger); }
 @media screen and (max-width: 650px) {
   .topbar-commands > button, .command-menu summary, .menu-items button, .panel-bar button, .panel-bar select, .inspector > select,
@@ -1843,7 +1845,12 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
     </div>
   </div>
 </footer>
-<section id="trash-undo-notice" aria-label="Trash activity" hidden>
+<section id="new-version" class="corner-notice" aria-label="New version" hidden>
+  <span id="new-version-message" role="status" aria-live="polite"></span>
+  <button type="button" id="load-new-version">Load Now</button>
+  <button type="button" id="later-new-version">Later</button>
+</section>
+<section id="trash-undo-notice" class="corner-notice" aria-label="Trash activity" hidden>
   <span id="trash-undo-message" role="status" aria-live="polite"></span>
   <button type="button" id="undo-trash-move">Undo</button>
   <button type="button" id="dismiss-trash-undo" class="icon-button" aria-label="Dismiss Trash notice" title="Dismiss Trash notice"><svg class="format-icon" viewBox="0 0 20 20" fill="none" stroke="currentColor" aria-hidden="true"><path d="m5 5 10 10M15 5 5 15"/></svg></button>
@@ -5133,6 +5140,32 @@ byId('reload-quillwright').onclick = () => {
 if (location.protocol.startsWith('http') && location.hostname !== 'localhost') {
   navigator.serviceWorker?.register('service-worker.js').catch(() => {});
   navigator.storage?.persist?.().catch(() => {});
+  if (!writingId && navigator.serviceWorker) offerNewVersions(navigator.serviceWorker);
+}
+function offerNewVersions(worker) {
+  const notice = byId('new-version');
+  const message = byId('new-version-message');
+  let askedAt = 0;
+  const ask = () => {
+    if (document.visibilityState !== 'visible' || Date.now() - askedAt < 30 * 60000) return;
+    askedAt = Date.now();
+    worker.ready.then(({ active }) => active.postMessage('newest'));
+  };
+  worker.addEventListener('message', ({ data }) => {
+    // Just after a release, a server can still answer with the version before it.
+    if (!data?.newest || data.newest.localeCompare(byId('app-version').textContent, undefined, { numeric: true }) <= 0) return;
+    message.textContent = 'New version ready';
+    notice.hidden = false;
+  });
+  document.addEventListener('visibilitychange', ask);
+  ask();
+  byId('later-new-version').onclick = () => { notice.hidden = true; };
+  byId('load-new-version').onclick = async () => {
+    // Chapters are saved at once. Snapshot notes take a moment, but must not hold this up for good.
+    await Promise.race([saveChapterBeforeLeaving(), new Promise(resolve => setTimeout(resolve, 3000))]);
+    if (storageOk) location.reload();
+    else message.textContent = 'This device cannot save your writing, so the new version was not loaded.';
+  };
 }
 if (!writingId && window.quillwrightDesktop?.checkWindowsUpdates) {
   const button = byId('check-windows-updates');
