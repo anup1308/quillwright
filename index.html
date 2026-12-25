@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
-<meta name="application-version" content="1.2.38">
+<meta name="application-version" content="1.2.39">
 <meta name="referrer" content="no-referrer">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; font-src data:; img-src 'self' data:; connect-src https:; worker-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'none'">
 <title>Quillwright</title>
@@ -39,10 +39,8 @@
   --interface-row-increase: calc(3px + var(--interface-size-step) * 3px);
   --interface-type-size: calc(13px + var(--app-font-increase));
   --control-font-size: calc(.78rem + var(--app-font-increase));
-  --format-icon-size: calc(.88rem + var(--app-font-increase) * .5);
-  --format-glyph-size: var(--format-icon-size);
-  --format-stroke-width: 1px;
-  --icon-font-weight: 400;
+  --format-icon-size: calc(1.06rem + var(--app-font-increase) * .5);
+  --format-stroke-width: 1.1px;
   --format-direction: #2b6e9b;
   --small-font-size: calc(.76rem + var(--app-font-increase));
   --mobile-input-font-size: max(16px, calc(16px + var(--app-font-increase)));
@@ -142,7 +140,7 @@ select { background: var(--paper); border-color: var(--line); min-width: 0; }
   border: 1px solid currentColor;
   border-radius: 50%;
   background: var(--strip);
-  font: var(--icon-font-weight) .55rem/1 var(--interface-font);
+  font: 400 .55rem/1 var(--interface-font);
 }
 .topbar {
   min-height: calc(34px + var(--interface-row-increase));
@@ -204,7 +202,16 @@ select { background: var(--paper); border-color: var(--line); min-width: 0; }
 #documents .glyph { flex: none; }
 #documents .entry > .colour-dot { align-self: center; margin-inline-end: .15rem; }
 #documents .entry .expand, #documents .entry .indent { flex: 0 0 1.55rem; padding: 0; text-align: center; color: var(--muted); }
-#documents .entry .expand { font: var(--icon-font-weight) var(--format-glyph-size)/1 var(--interface-font); }
+/* One arrow for everything that folds open in the binder. */
+:is(#documents .expand, #binder-root, #binder-trash summary)::before {
+  content: ''; display: inline-block; flex: none; width: .36rem; height: .36rem; margin-inline: .22rem .5rem;
+  border: solid var(--muted); border-width: 0 var(--format-stroke-width) var(--format-stroke-width) 0;
+  transform: translateY(-25%) rotate(45deg);
+}
+#documents .expand::before { margin-inline: 0; }
+:is(#documents .expand, #binder-root)[aria-expanded=false]::before, #binder-trash details:not([open]) > summary::before, #binder-trash:not([open]) > summary::before { transform: rotate(-45deg); }
+#binder-trash summary { list-style: none; }
+#binder-trash summary::-webkit-details-marker { display: none; }
 #documents .entry .indent { display: flex; align-items: center; justify-content: flex-end; padding-inline-end: .15rem; }
 #documents .entry .item[aria-expanded=true] { background: var(--active); }
 #documents .item-name, #binder-root { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -251,10 +258,9 @@ select { background: var(--paper); border-color: var(--line); min-width: 0; }
 }
 #binder-create > summary { width: 100%; }
 #go-back-chapter {
-  grid-area: 1 / 2; justify-self: start; max-width: 100%;
+  grid-area: 1 / 2; justify-self: start; max-width: 100%; display: flex; align-items: center; gap: .2rem;
   overflow: hidden; white-space: nowrap; text-overflow: ellipsis;
 }
-#go-back-chapter span { font: var(--icon-font-weight) var(--format-glyph-size)/1 var(--interface-font); }
 #workspace-search { grid-area: 1 / 3; display: flex; min-width: 0; max-width: 20rem; }
 #workspace-search-text {
   width: 100%;
@@ -398,7 +404,6 @@ a { color: var(--accent); }
   width: 2rem;
   max-width: 100%;
   padding-inline: 0;
-  font: var(--icon-font-weight) var(--format-glyph-size)/1 var(--interface-font);
 }
 .toolbar-more > .toolbar-overflow {
   position: fixed;
@@ -451,7 +456,7 @@ a { color: var(--accent); }
 #binder-item-menu [data-item-action=colour] { display: flex; align-items: center; justify-content: space-between; }
 .binder-name-form { display: flex; align-items: center; flex: 1; min-width: 0; gap: .12rem; }
 .binder-name-form input { flex: 1; min-width: 0; padding: .2rem .3rem; border: 1px solid var(--line); border-radius: 3px; background: var(--paper); color: var(--ink); }
-#documents .binder-name-form button { min-width: 24px; padding-inline: .2rem; }
+#documents .binder-name-form button { display: grid; place-items: center; min-width: 24px; padding-inline: .2rem; }
 @media (pointer: coarse) { .binder-name-form input, #purge-name { font-size: var(--mobile-input-font-size); } }
 #item-properties-error, #move-item-error { color: var(--danger); margin-block: .4rem; }
 #delete-project, button.danger { color: var(--danger); }
@@ -505,7 +510,6 @@ a { color: var(--accent); }
 }
 #trash-undo-message { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 #undo-trash-move { flex: none; color: var(--accent); text-decoration: underline; text-underline-offset: .16em; }
-#dismiss-trash-undo { font: var(--icon-font-weight) var(--format-glyph-size)/1 var(--interface-font); }
 body.writing-only #trash-undo-notice { display: none !important; }
 #trash-error, #purge-error { color: var(--danger); }
 @media screen and (max-width: 650px) {
@@ -571,7 +575,7 @@ body.writing-only #trash-undo-notice { display: none !important; }
 #bookmark-list { margin: .4rem 0; max-height: min(40dvh, 17rem); overflow: auto; }
 #bookmark-list li:first-child { border-top: 1px solid var(--line); }
 .bookmark-jump { min-width: 0; text-align: left; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.bookmark-remove, .bookmark-rename { min-width: 30px; padding-inline: 0; font-size: calc(1rem + var(--app-font-increase)); }
+.bookmark-remove, .bookmark-rename { display: grid; place-items: center; min-width: 30px; padding-inline: 0; }
 #bookmark-message { margin: .28rem 0 0; }
 #bookmark-rename-form { padding-block: .15rem; border-bottom: 1px solid var(--line); }
 #bookmark-rename-name {
@@ -672,7 +676,6 @@ body.writing-only .chapter-step { display: none; }
 @counter-style dash { system: cyclic; symbols: "–"; suffix: " "; fallback: disc; }
 @counter-style check { system: cyclic; symbols: "✓"; suffix: " "; fallback: disc; }
 #format-tools { position: relative; display: block; }
-.editor-toolbars { --format-icon-size: calc(1.06rem + var(--app-font-increase) * .5); --format-stroke-width: 1.4px; }
 #format-actions { gap: 0 .12rem; }
 /* A thin line between two groups of tools. A list box cannot draw it, so its neighbour does. */
 #format-actions > [data-divide] { position: relative; }
@@ -762,9 +765,7 @@ body.writing-only .chapter-step { display: none; }
 #editor-layout { grid-area: 1 / 6; }
 #editor-layout > summary { display: grid; place-items: center; min-height: 24px; padding: 0; }
 #editor-layout .menu-items { left: auto; right: 0; min-width: 8rem; }
-.split-icon { display: grid; place-items: center; }
-.split-icon::before { content: ''; width: var(--format-stroke-width); height: 100%; background: currentColor; }
-#editor-layout[data-layout=stacked] .split-icon::before { width: 100%; height: var(--format-stroke-width); }
+#editor-layout:not([data-layout=stacked]) .split-down, #editor-layout[data-layout=stacked] .split-across { display: none; }
 #format-tools button { min-width: 28px; }
 #format-tools :is(button, select, summary) { min-height: 32px; }
 @media screen and (max-width: 650px) {
@@ -815,14 +816,8 @@ body.writing-only .chapter-step { display: none; }
 }
 .workspace-actions { grid-area: 1 / 4; justify-self: end; display: flex; align-items: center; }
 .icon-button { display: grid; place-items: center; flex: none; min-width: 27px; min-height: 24px; padding: 0; }
-:is(.details-icon, .split-icon) { position: relative; width: var(--format-icon-size); height: calc(var(--format-icon-size) * .8); border: var(--format-stroke-width) solid currentColor; border-radius: 2px; }
-.details-icon::after { content: ''; position: absolute; inset: 0 0 0 auto; width: 34%; border-inline-start: var(--format-stroke-width) solid currentColor; }
-#toggle-inspector[aria-expanded=true] .details-icon::after { background: var(--active); }
-.focus-icon { display: grid; grid-template: repeat(2, 1fr) / repeat(2, 1fr); gap: .26rem; width: var(--format-icon-size); height: var(--format-icon-size); }
-.focus-icon span { border: solid currentColor; border-width: var(--format-stroke-width) 0 0 var(--format-stroke-width); }
-.focus-icon span:nth-child(2) { transform: rotate(90deg); }
-.focus-icon span:nth-child(3) { transform: rotate(-90deg); }
-.focus-icon span:nth-child(4) { transform: rotate(180deg); }
+#toggle-inspector .details-side { fill: none; }
+#toggle-inspector[aria-expanded=true] .details-side { fill: var(--active); }
 #writing-footer {
   --footer-zoom-width: calc(4rem + max(0px, var(--interface-size-step) * 2px));
   display: grid;
@@ -849,7 +844,7 @@ body.writing-only .chapter-step { display: none; }
 #footer-right select:hover:not(:disabled) { background: var(--active); }
 #footer-colour-dot { position: absolute; inset: 50% auto auto .32rem; width: .5rem; height: .5rem; transform: translateY(-50%); pointer-events: none; }
 #footer-colour-dot:not([hidden]) + select { padding-inline-start: 1.04rem; }
-.menu-chevron { width: .35rem; height: .35rem; flex: none; border: solid currentColor; border-width: 0 1px 1px 0; transform: rotate(45deg); }
+.menu-chevron { width: .35rem; height: .35rem; flex: none; border: solid currentColor; border-width: 0 var(--format-stroke-width) var(--format-stroke-width) 0; transform: rotate(45deg); }
 .command-menu[open] > summary .menu-chevron { transform: rotate(225deg); }
 .edit-submenu > summary .menu-chevron, .onedrive-indicator > summary .menu-chevron,
 #binder-item-menu [data-item-action=colour] .menu-chevron { transform: rotate(-45deg); }
@@ -876,7 +871,7 @@ body.writing-only .chapter-step { display: none; }
 }
 .menu-items[data-flyout=drill] { visibility: visible; }
 .menu-items[data-submenu-replaced] { visibility: hidden; }
-.menu-items [data-submenu-back] { border-bottom: 1px solid var(--line); color: var(--accent); }
+.menu-items [data-submenu-back] { display: flex; align-items: center; gap: .3rem; border-bottom: 1px solid var(--line); color: var(--accent); }
 :is(#settings-dialog, #application-settings) { width: min(36rem, calc(100% - 1rem)); max-height: calc(100dvh - 1rem); padding: 0; }
 :is(#settings-title, #application-settings-title) { margin: 0; padding: .65rem .8rem; border-bottom: 1px solid var(--line); }
 .settings-layout { display: grid; grid-template-columns: clamp(6rem, 25%, 9rem) minmax(0, 1fr); min-height: 13rem; }
@@ -994,8 +989,6 @@ body.writing-only #writing-footer { grid-column: 1; border-inline-end: 0; }
   #word-count-short::after { content: none; }
 }
 #binder-root { display: block; width: 100%; text-align: left; font-weight: 680; padding-inline: .4rem; }
-#binder-root::before { content: "▾"; display: inline-block; color: var(--accent); width: .9rem; font: var(--icon-font-weight) var(--format-glyph-size)/1 var(--interface-font); }
-#binder-root[aria-expanded=false]::before { content: "▸"; }
 #binder-root:not([hidden]) + #documents { margin-inline-start: .9rem; border-inline-start: 1px solid var(--line); }
 #format-tools { margin: 0; padding-block: 0; background: var(--editor-strip); }
 body.writing-only #format-tools { border-block-start: 1px solid var(--line); }
@@ -1014,12 +1007,10 @@ body.writing-only #format-tools { border-block-start: 1px solid var(--line); }
   #format-actions > :is(button, select), #format-actions > .command-menu > summary,
   #format-actions > :is(.editor-inline-tools, #alignment-tools) > button { height: calc(var(--workspace-row-height) - 8px); min-height: 0; min-width: 30px; }
 }
-#format-actions > .toolbar-more > summary { font-size: var(--format-glyph-size); }
 #compile-project-name { margin: .5rem 0 0; font-size: calc(.92rem + var(--app-font-increase)); font-weight: 680; }
 #compile-chapters { margin-block-start: .3rem; }
 #compile-chapters ol { list-style: none; margin: 0 0 0 .65rem; padding: 0 0 0 .65rem; border-inline-start: 1px solid var(--line); }
-#compile-chapters .compile-folder > span { display: block; font-weight: 650; padding: .3rem .15rem; }
-#compile-chapters .compile-folder > span::before { content: "▰"; color: var(--accent); margin-inline-end: .35rem; }
+#compile-chapters .compile-folder > span { display: flex; align-items: center; font-weight: 650; padding: .3rem .15rem; }
 #layout.focus-mode { --workspace-left-offset: 0px; display: flex; flex-direction: column; }
 #layout.focus-mode .workspace { flex: 1; min-width: 0; }
 #layout.focus-mode :is(.binder, .inspector, .panel-divider, #binder-quick-tools, #toggle-inspector) { display: none; }
@@ -1107,7 +1098,7 @@ body.phone-typing .finish-typing { grid-area: 1 / 6; min-height: 36px; padding-i
 #chapter-history > .panel-bar { grid-row: 1; justify-content: space-between; flex-wrap: nowrap; }
 #chapter-history-heading { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 #history-toolbar { display: flex; flex: none; align-items: center; }
-#history-toolbar button { min-width: 25px; padding-inline: .3rem; }
+#history-toolbar button { display: grid; place-items: center; min-width: 25px; padding-inline: .3rem; }
 #history-toolbar button[aria-pressed=true] { background: var(--active); }
 #snapshot-search { grid-row: 2; min-width: 0; margin: .2rem .4rem; }
 #snapshot-search, #snapshot-note { border: 1px solid var(--line); border-radius: var(--toolbar-field-radius); background: var(--paper); color: var(--ink); font-size: var(--control-font-size); padding: .22rem .4rem; }
@@ -1553,7 +1544,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
     <div id="binder-quick-tools" role="group" aria-label="Binder actions" hidden>
       <details id="binder-create" class="command-menu" hidden>
         <summary aria-label="Add to Binder" title="Add to Binder">
-          <svg class="format-icon" viewBox="2 2 16 16" fill="none" stroke="currentColor" aria-hidden="true"><path d="M10 3v14M3 10h14"/></svg>
+          <svg class="format-icon" viewBox="0 0 20 20" fill="none" stroke="currentColor" aria-hidden="true"><path d="M10 4v12M4 10h12"/></svg>
         </summary>
         <div class="menu-items">
           <button type="button" id="binder-new-document">New Document</button>
@@ -1561,19 +1552,19 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
         </div>
       </details>
       <button type="button" id="toggle-binder-filters" class="icon-button" aria-label="Filter binder" title="Filter binder" aria-haspopup="dialog" aria-describedby="binder-active-view" hidden>
-        <svg class="format-icon" viewBox="2 2 16 16" fill="none" stroke="currentColor" aria-hidden="true"><path d="M3 4h14l-5 6v5l-4 2v-7z"/></svg>
+        <svg class="format-icon" viewBox="0 0 20 20" fill="none" stroke="currentColor" aria-hidden="true"><path d="M3 4h14l-5.25 6.25v4.5L8.25 17v-6.75z"/></svg>
       </button>
       <button type="button" id="binder-search" class="icon-button" aria-label="Search project" title="Search project" aria-haspopup="dialog" hidden>
-        <svg class="format-icon" viewBox="2 2 16 16" fill="none" stroke="currentColor" aria-hidden="true"><circle cx="8.5" cy="8.5" r="4.75"/><path d="m12 12 4.5 4.5"/></svg>
+        <svg class="format-icon" viewBox="0 0 20 20" fill="none" stroke="currentColor" aria-hidden="true"><circle cx="8.75" cy="8.75" r="5.25"/><path d="M12.6 12.6 17 17"/></svg>
       </button>
       <button type="button" id="binder-delete" class="icon-button" aria-label="Move selected items to Trash" title="Move selected items to Trash" hidden disabled>
-        <svg class="format-icon" viewBox="2 2 16 16" fill="none" stroke="currentColor" aria-hidden="true"><path d="M3 5h14M7 5V3h6v2M5 5l1 12h8l1-12M8 8v6m4-6v6"/></svg>
+        <svg class="format-icon" viewBox="0 0 20 20" fill="none" stroke="currentColor" aria-hidden="true"><path d="M3.5 5.5h13M7.5 5.5V3h5v2.5M5 5.5 5.75 17h8.5L15 5.5M8.4 8.75v5M11.6 8.75v5"/></svg>
       </button>
       <button type="button" id="open-active-writing-window" class="icon-button" aria-label="Open Writing Window" title="Open Writing Window" hidden disabled>
-        <svg class="format-icon" viewBox="0 0 18 18" fill="none" stroke="currentColor" aria-hidden="true"><path d="M9 4H3v10h6M9 9h6m-2.6-2.6L15 9l-2.6 2.6"/></svg>
+        <svg class="format-icon" viewBox="0 0 20 20" fill="none" stroke="currentColor" aria-hidden="true"><path d="M10 4H4.5a1 1 0 0 0-1 1v10.5a1 1 0 0 0 1 1H15a1 1 0 0 0 1-1V10M12.5 3.5h4v4M16.5 3.5 9.75 10.25"/></svg>
       </button>
     </div>
-    <button type="button" id="go-back-chapter" hidden><span aria-hidden="true">‹</span> Go Back</button>
+    <button type="button" id="go-back-chapter" hidden><svg class="format-icon" viewBox="0 0 20 20" fill="none" stroke="currentColor" aria-hidden="true"><path d="m12 5-5 5 5 5"/></svg>Go Back</button>
     <form id="workspace-search" role="search">
       <input id="workspace-search-text" type="search" aria-label="Search writing" placeholder="Search writing"
         title="Press Enter to search" enterkeyhint="search" autocomplete="off">
@@ -1581,10 +1572,10 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
     <div class="workspace-actions">
       <button type="button" id="open-chapter-picker" aria-label="Go to Chapter" aria-haspopup="dialog" title="Go to Chapter (Ctrl+K)" disabled>Chapters</button>
       <button id="toggle-focus" class="icon-button" aria-label="Focus mode" aria-pressed="false" title="Enter Focus mode">
-        <span class="focus-icon" aria-hidden="true"><span></span><span></span><span></span><span></span></span>
+        <svg class="format-icon" viewBox="0 0 20 20" fill="none" stroke="currentColor" aria-hidden="true"><path d="M3.5 7.5v-4h4M12.5 3.5h4v4M16.5 12.5v4h-4M7.5 16.5h-4v-4"/></svg>
       </button>
       <button id="toggle-inspector" class="icon-button" aria-label="Details" aria-expanded="true" aria-controls="inspector" title="Hide Details">
-        <span class="details-icon" aria-hidden="true"></span>
+        <svg class="format-icon" viewBox="0 0 20 20" fill="none" stroke="currentColor" aria-hidden="true"><path class="details-side" d="M12 4.5h3.75A1.25 1.25 0 0 1 17 5.75v8.5a1.25 1.25 0 0 1-1.25 1.25H12z"/><rect x="3" y="4.5" width="14" height="11" rx="1.25"/></svg>
       </button>
     </div>
   </div>
@@ -1740,7 +1731,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
               <input id="title" class="writing-title" aria-label="Document title" maxlength="180" placeholder="Untitled">
               <button type="button" class="finish-typing">Done</button>
               <details id="editor-layout" class="command-menu">
-                <summary class="icon-button" aria-label="Split editor layout" title="Split editor layout"><span class="split-icon" aria-hidden="true"></span></summary>
+                <summary class="icon-button" aria-label="Split editor layout" title="Split editor layout"><svg class="format-icon" viewBox="0 0 20 20" fill="none" stroke="currentColor" aria-hidden="true"><rect x="3" y="4.5" width="14" height="11" rx="1.25"/><path class="split-across" d="M10 4.5v11"/><path class="split-down" d="M3 10h14"/></svg></summary>
                 <div class="menu-items" role="group" aria-label="Editor layout">
                   <button type="button" data-split="single" aria-pressed="true">Single pane</button>
                   <button type="button" data-split="side-by-side" aria-pressed="false">Side by side</button>
@@ -1791,10 +1782,10 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
         <h2 id="chapter-history-heading" tabindex="-1">Snapshots</h2>
         <div id="history-toolbar">
           <button type="button" id="open-history-filter" aria-haspopup="dialog" aria-pressed="false" title="Filter by date or device">Filter</button>
-          <button type="button" id="save-panel-snapshot" aria-label="Take Snapshot" title="Take Snapshot">+</button>
+          <button type="button" id="save-panel-snapshot" aria-label="Take Snapshot" title="Take Snapshot"><svg class="format-icon" viewBox="0 0 20 20" fill="none" stroke="currentColor" aria-hidden="true"><path d="M10 4v12M4 10h12"/></svg></button>
           <button type="button" id="rename-panel-snapshot" aria-label="Rename Snapshot" title="Rename Snapshot" disabled><svg class="format-icon" viewBox="0 0 20 20" fill="none" stroke="currentColor" aria-hidden="true"><path d="m4 13 9-9 3 3-9 9H4v-3Zm7-7 3 3"/></svg></button>
-          <button type="button" id="delete-panel-snapshot" aria-haspopup="dialog" aria-label="Delete selected snapshot" title="Delete selected snapshot" disabled>−</button>
-          <button type="button" id="close-chapter-history" aria-label="Back to Snapshots" title="Back to Snapshots" hidden>‹</button>
+          <button type="button" id="delete-panel-snapshot" aria-haspopup="dialog" aria-label="Delete selected snapshot" title="Delete selected snapshot" disabled><svg class="format-icon" viewBox="0 0 20 20" fill="none" stroke="currentColor" aria-hidden="true"><path d="M4 10h12"/></svg></button>
+          <button type="button" id="close-chapter-history" aria-label="Back to Snapshots" title="Back to Snapshots" hidden><svg class="format-icon" viewBox="0 0 20 20" fill="none" stroke="currentColor" aria-hidden="true"><path d="m12 5-5 5 5 5"/></svg></button>
         </div>
       </div>
       <input id="snapshot-search" type="search" aria-label="Search snapshots by name" placeholder="Search snapshots" autocomplete="off" enterkeyhint="search" aria-controls="history-list">
@@ -1855,7 +1846,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
 <section id="trash-undo-notice" aria-label="Trash activity" hidden>
   <span id="trash-undo-message" role="status" aria-live="polite"></span>
   <button type="button" id="undo-trash-move">Undo</button>
-  <button type="button" id="dismiss-trash-undo" class="icon-button" aria-label="Dismiss Trash notice" title="Dismiss Trash notice">×</button>
+  <button type="button" id="dismiss-trash-undo" class="icon-button" aria-label="Dismiss Trash notice" title="Dismiss Trash notice"><svg class="format-icon" viewBox="0 0 20 20" fill="none" stroke="currentColor" aria-hidden="true"><path d="m5 5 10 10M15 5 5 15"/></svg></button>
 </section>
 <dialog id="settings-dialog" aria-labelledby="settings-title">
   <form id="settings-form" novalidate>
@@ -2117,7 +2108,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
 </dialog>
 <dialog id="find-window" aria-label="Find and Replace">
   <form id="find" role="search" aria-label="Find and Replace">
-    <button type="button" id="find-close" aria-label="Close Find and Replace" title="Close">×</button>
+    <button type="button" id="find-close" aria-label="Close Find and Replace" title="Close"><svg class="format-icon" viewBox="0 0 20 20" fill="none" stroke="currentColor" aria-hidden="true"><path d="m5 5 10 10M15 5 5 15"/></svg></button>
     <div id="find-grid">
       <div>
         <div id="find-fields">
@@ -5629,8 +5620,16 @@ function bindBinderRow(row, entries, id, item) {
     return { parentId, beforeId: siblings[index + 1]?.[0], mode: 'after' };
   });
 }
-function binderItemGlyph(kind) {
-  const glyph = document.createElement('span');
+const iconLines = {
+  document: 'M5 3h6.5L15 6.5V17H5zM11.5 3v3.5H15M7.5 10h5M7.5 13h5',
+  folder: 'M3 15V5.5a1 1 0 0 1 1-1h4l2 2h6a1 1 0 0 1 1 1V15a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1z',
+  rename: 'm4 13 9-9 3 3-9 9H4v-3Zm7-7 3 3',
+  close: 'm5 5 10 10M15 5 5 15',
+  accept: 'm4 10.5 4 4 8-9',
+  back: 'm12 5-5 5 5 5',
+  more: 'M4.5 10h.01M10 10h.01M15.5 10h.01'
+};
+function drawnIcon(name) {
   const namespace = 'http://www.w3.org/2000/svg';
   const icon = document.createElementNS(namespace, 'svg');
   const path = document.createElementNS(namespace, 'path');
@@ -5638,11 +5637,17 @@ function binderItemGlyph(kind) {
   icon.setAttribute('viewBox', '0 0 20 20');
   icon.setAttribute('fill', 'none');
   icon.setAttribute('stroke', 'currentColor');
-  path.setAttribute('d', kind === 'folder' ? 'M2.5 5h6l2 2H17.5v9h-15z' : 'M4.5 2.5h8l3 3v12h-11zm8 0v3h3m-8 4h5m-5 3h5');
+  icon.setAttribute('aria-hidden', 'true');
+  path.setAttribute('d', iconLines[name]);
+  if (name === 'more') path.setAttribute('class', 'dots');
   icon.append(path);
+  return icon;
+}
+function binderItemGlyph(kind) {
+  const glyph = document.createElement('span');
   glyph.className = 'glyph';
   glyph.setAttribute('aria-hidden', 'true');
-  glyph.append(icon);
+  glyph.append(drawnIcon(kind === 'folder' ? 'folder' : 'document'));
   return glyph;
 }
 function itemButton(id, item, pane) {
@@ -5818,7 +5823,6 @@ function renderList() {
         const toggle = document.createElement('button');
         const expanded = namingTrail.has(id) || binderBranchExpanded(id);
         toggle.className = 'expand';
-        toggle.textContent = expanded ? '▾' : '▸';
         toggle.setAttribute('aria-expanded', String(expanded));
         toggle.setAttribute('aria-label', (expanded ? 'Collapse ' : 'Expand ') + label(item));
         toggle.onclick = () => toggleFolder(id);
@@ -8265,7 +8269,7 @@ function openCompile() {
         const title = document.createElement('span');
         const branch = document.createElement('ol');
         item.className = 'compile-folder';
-        title.textContent = folder.title;
+        title.append(binderItemGlyph('folder'), folder.title);
         branch.setAttribute('aria-label', folder.title);
         item.append(title, branch);
         parent.branch.append(item);
@@ -8705,11 +8709,11 @@ function beginBinderName(kind, id, parentId) {
   input.autocomplete = 'off';
   input.value = item?.title || '';
   confirm.type = 'submit';
-  confirm.textContent = '✓';
+  confirm.append(drawnIcon('accept'));
   confirm.setAttribute('aria-label', id ? 'Save name' : 'Create ' + kind);
   confirm.disabled = !input.value.trim();
   cancel.type = 'button';
-  cancel.textContent = '×';
+  cancel.append(drawnIcon('close'));
   cancel.setAttribute('aria-label', 'Cancel naming');
   form.append(input, confirm, cancel);
   const session = binderNameSession = { kind, id, parentId, project: projectId, form, input };
@@ -9429,7 +9433,7 @@ const overflowToolbars = Array.from(document.querySelectorAll('[data-overflow]')
   menu.className = 'command-menu toolbar-more';
   menu.hidden = true;
   const trigger = document.createElement('summary');
-  trigger.textContent = '⋯';
+  trigger.append(drawnIcon('more'));
   trigger.title = bar.dataset.overflow;
   trigger.setAttribute('aria-label', bar.dataset.overflow);
   const panel = document.createElement('div');
@@ -9670,7 +9674,7 @@ function positionFlyout(anchor, panel, parent, owner, onBack) {
     back = document.createElement('button');
     back.type = 'button';
     back.dataset.submenuBack = '';
-    back.textContent = '‹ Back';
+    back.append(drawnIcon('back'), 'Back');
     panel.prepend(back);
   }
   if (back) {
@@ -15209,11 +15213,11 @@ function newerBookmark(incoming, saved) {
   if ((incoming.removed === true) !== (saved.removed === true)) return incoming.removed === true;
   return newerWorkspace(incoming, saved);
 }
-function bookmarkButton(className, text, accessibleName, click) {
+function bookmarkButton(className, content, accessibleName, click) {
   const button = document.createElement('button');
   button.type = 'button';
   button.className = className;
-  button.textContent = text;
+  button.append(content);
   button.setAttribute('aria-label', accessibleName);
   button.title = accessibleName;
   button.onclick = click;
@@ -15233,9 +15237,9 @@ function renderBookmarkList(chapter) {
     row.dataset.bookmarkId = id;
     row.append(bookmarkButton('bookmark-jump', bookmark.name, 'Jump to ' + bookmark.name,
       () => jumpToBookmark(id)));
-    row.append(bookmarkButton('bookmark-rename', '✎', 'Rename bookmark ' + bookmark.name,
+    row.append(bookmarkButton('bookmark-rename', drawnIcon('rename'), 'Rename bookmark ' + bookmark.name,
       () => beginBookmarkRename(id)));
-    row.append(bookmarkButton('bookmark-remove', '×', 'Delete bookmark ' + bookmark.name, () => {
+    row.append(bookmarkButton('bookmark-remove', drawnIcon('close'), 'Delete bookmark ' + bookmark.name, () => {
       if (!storeBookmark(id, { chapter, removed: true })) {
         bookmarkMessage.textContent = 'The bookmark could not be deleted.';
         return;
