@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
-<meta name="application-version" content="1.2.32">
+<meta name="application-version" content="1.2.33">
 <meta name="referrer" content="no-referrer">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; font-src data:; img-src 'self' data:; connect-src https:; worker-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'none'">
 <title>Quillwright</title>
@@ -5250,7 +5250,8 @@ let pinnedPaneIndex = null;
 const workspace = { at: 0, writer: '', branches: {}, chapters: {}, positions: {}, bookmarks: {}, editorSetups: {}, ...stored.workspace,
   device: stored.workspace?.device || uuid(), splitSizes: { ...emptySplitSizes(), ...stored.workspace?.splitSizes },
   presets: stored.workspace?.presets || {}, toolPins: stored.workspace?.toolPins || {},
-  binderFilters: stored.workspace?.binderFilters || {}, dictionaries: stored.workspace?.dictionaries || {} };
+  binderFilters: stored.workspace?.binderFilters || {}, dictionaries: stored.workspace?.dictionaries || {},
+  progress: stored.workspace?.progress || {} };
 const builtInViews = new Map([
   ['needs-work', { name: 'Needs Work', settings: { statuses: ['to-do', 'draft'], colours: [] } }],
   ['ready-to-export', { name: 'Ready to Export', settings: { statuses: ['final'], colours: [] } }]
@@ -5952,11 +5953,12 @@ function updateSelectionCount() {
     selection.toString() : '';
   const unit = documentWordCount === 1 ? ' word' : ' words';
   const selected = text.trim() ? countWords(text) : null;
-  const full = selected === null ? documentWordCount + unit : selected + ' of ' + documentWordCount + ' words selected';
+  const today = ' · ' + dailyProgress().today + ' today';
+  const full = selected === null ? documentWordCount + unit + today : selected + ' of ' + documentWordCount + ' words selected';
   byId('word-count-full').textContent = full;
   const compact = byId('word-count-short');
   compact.textContent = selected === null ? documentWordCount : selected + '/' + documentWordCount;
-  compact.dataset.unit = selected === null ? unit : '';
+  compact.dataset.unit = selected === null ? today : '';
   byId('words').setAttribute('aria-label', full + ' · Writing statistics');
   byId('words').title = full + ' · Writing statistics';
 }
@@ -6061,6 +6063,7 @@ function applyWritingFields(id, fields, typedIn) {
   const draft = drafts[id];
   if (!Object.keys(fields).some(key => draft[key] !== fields[key])) return;
   const hadData = hasItemData(draft);
+  if (Object.hasOwn(fields, 'body')) recordWriting(draft.body, fields.body);
   Object.assign(draft, fields, { updated: new Date().toISOString(), dirty: true });
   if (!writingId && id === active && !hadData && (draft.title || draft.body)) {
     rememberWorkspace(false, { editorSetup: changedEditorSetup() });
@@ -7268,7 +7271,7 @@ function projectWorkspaceView(view, project, entries, organized) {
   const keyed = id => id;
   return {
     ...view,
-    ...(project ? { scope: project, projectId: project, active: '', unfiledView: false, toolPins: {} } : {}),
+    ...(project ? { scope: project, projectId: project, active: '', unfiledView: false, toolPins: {}, progress: undefined } : {}),
     branches: select(view.branches, owner),
     chapters: select(view.chapters, keyed),
     editorSetups: select(view.editorSetups, keyed),
@@ -7306,6 +7309,7 @@ function saveWorkspace(keepalive = false) {
       cloud.get(id)?.[0]?.doc?.kind === 'project' && belongsToDrive(id))),
     presets: Object.fromEntries(Object.entries(workspace.presets).filter(([, state]) => projectOnDrive([state.project]))),
     toolPins: { ...workspace.toolPins },
+    progress: { ...workspace.progress },
     splitSizes: Object.fromEntries(splitModes.map(mode =>
       [mode, Object.fromEntries(Object.entries(workspace.splitSizes[mode]).filter(projectOnDrive))])),
     positions: Object.fromEntries(Object.entries(workspace.positions)
@@ -7426,6 +7430,9 @@ function restoreWorkspace(views, follow = true) {
     if (!view.scope && (!latest || newerWorkspace(view, latest))) latest = view;
     mergeToolPins(view.toolPins);
     mergeProjectDictionaries(view.dictionaries);
+    if (view.progress && typeof view.progress === 'object') {
+      mergeWorkspaceStates(workspace.progress, view.progress, (_, state) => validProgress(state));
+    }
     mergeWorkspaceStates(workspace.branches, view.branches, (id, state) => {
       if (typeof state.project !== 'boolean' || typeof state.collapsed !== 'boolean') return false;
       const branches = state.project ? collapsedProjects : collapsedFolders;
@@ -15660,11 +15667,16 @@ function applyReplacementPlan(plan, nextUndo = replaceAllUndo) {
   const previous = plan.map(({ id }) => [id, drafts[id]]);
   const previousUndo = replaceAllUndo;
   const updated = new Date().toISOString();
+  const before = new Map();
   for (const { id, fields } of plan) {
-    drafts[id] = { ...editableRecord(id), ...fields, updated, dirty: true };
+    before.set(id, editableRecord(id).body);
+    drafts[id] = { ...drafts[id], ...fields, updated, dirty: true };
   }
   replaceAllUndo = nextUndo;
+  const progress = { ...workspace.progress };
+  for (const { id, fields } of plan) if (Object.hasOwn(fields, 'body')) recordWriting(before.get(id), fields.body);
   if (!persist()) {
+    workspace.progress = progress;
     for (const [id, draft] of previous) {
       if (draft) drafts[id] = draft;
       else delete drafts[id];
@@ -16053,7 +16065,9 @@ function writingStats() {
 }
 function openWritingStats() {
   const stats = writingStats();
+  const { today, streak } = dailyProgress();
   const values = [
+    ['Today', today + (today === 1 ? ' word' : ' words')], ['Streak', streak + (streak === 1 ? ' day' : ' days')],
     ['Words',stats.words], ['Characters',stats.characters],
     ['Characters without spaces',stats.noSpaces], ['Paragraphs',stats.paragraphs], ['Sentences',stats.sentences],
     ['Estimated reading time', stats.words ? Math.max(1,Math.round(stats.words/220)) + ' min' : '0 min']
@@ -16151,6 +16165,48 @@ byId('widen-selection').onclick = () => {
     return;
   }
 };
+// Each device keeps its own count for each day, words added minus words removed, and OneDrive shares them.
+// A day is in the list once any chapter's text has changed, which is what keeps the streak.
+function writingDay(date = new Date()) {
+  return [date.getFullYear(), date.getMonth() + 1, date.getDate()].map(part => String(part).padStart(2, '0')).join('-');
+}
+function validProgress({ days }) {
+  return Boolean(days) && typeof days === 'object' &&
+    Object.entries(days).every(([day, words]) => /^\d{4}-\d\d-\d\d$/.test(day) && Number.isSafeInteger(words));
+}
+function recordWriting(before = '', after = '') {
+  // The main window counts what is written in a separate writing window.
+  if (writingId || before === after) return;
+  const own = workspace.progress[workspace.device];
+  const day = writingDay();
+  workspace.at = Math.max(Date.now(), workspace.at + 1, (own?.at || 0) + 1);
+  workspace.writer = workspace.device;
+  workspace.pending = true;
+  workspace.progress[workspace.device] = { at: workspace.at, writer: workspace.device,
+    days: { ...own?.days, [day]: (own?.days[day] || 0) + countWords(after) - countWords(before) } };
+}
+function dailyProgress() {
+  const total = {};
+  for (const { days } of Object.values(workspace.progress)) {
+    for (const [day, words] of Object.entries(days)) total[day] = (total[day] || 0) + words;
+  }
+  const date = new Date();
+  const today = Math.max(0, total[writingDay(date)] || 0);
+  // Noon stays on the same date when the clocks change. Today only counts against the streak once it is over.
+  date.setHours(12);
+  const back = () => date.setDate(date.getDate() - 1);
+  if (!(writingDay(date) in total)) back();
+  let streak = 0;
+  for (; writingDay(date) in total; back()) streak++;
+  return { today, streak };
+}
+// A window left open past midnight starts the new day by itself.
+setInterval(updateSelectionCount, 60000);
+if (writingId) window.addEventListener('storage', event => {
+  if (event.key !== key) return;
+  workspace.progress = read(localStorage, key, {}).workspace?.progress || {};
+  updateSelectionCount();
+});
 const writingChannel = window.quillwrightDesktop?.openWritingWindow
   ? new BroadcastChannel('quillwright-desktop-writing-v1') : null;
 const writingClient = uuid();
