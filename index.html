@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
-<meta name="application-version" content="1.2.35">
+<meta name="application-version" content="1.2.36">
 <meta name="referrer" content="no-referrer">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; font-src data:; img-src 'self' data:; connect-src https:; worker-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'none'">
 <title>Quillwright</title>
@@ -5260,6 +5260,8 @@ const builtInViews = new Map([
 let unfiledBinderFilters = emptyBinderFilters;
 const changedBranches = new Map();
 let workspaceTimer;
+let retryTimer;
+let syncRetries = 0;
 let workspaceSave;
 const workspaceCache = new Map();
 let paragraphStyleSave;
@@ -6159,7 +6161,23 @@ function queueProjectSync(id = projectId) {
 function syncAfterChanges() {
   return !closingEditor && settings.mode === 'changes';
 }
+function clearRetry() {
+  clearTimeout(retryTimer);
+  retryTimer = undefined;
+  syncRetries = 0;
+}
+// A sync that failed, such as one just after the PC wakes, is tried again after 5 seconds, then less often, up to once a minute.
+function retryLater() {
+  if (syncPass) return;
+  if (!syncProblem) return clearRetry();
+  if (retryTimer || !syncAfterChanges() || !auth || !navigator.onLine) return;
+  retryTimer = setTimeout(() => {
+    retryTimer = undefined;
+    return syncPendingChanges(true);
+  }, Math.min(5000 * 2 ** syncRetries++, 60000));
+}
 function clearSyncTimers() {
+  clearRetry();
   for (const timer of pendingSyncs.values()) clearTimeout(timer);
   pendingSyncs.clear();
   clearTimeout(workspaceTimer);
@@ -6216,7 +6234,7 @@ function syncPendingChanges(checkActive = false, keepalive = false) {
       if (checkActive && !projects.size && !unfiled.length && auth && !busy) await refreshLibrary(true);
       if (!busy) await saveOneDriveSettings(keepalive);
     } catch (error) { fail(error); }
-  })().finally(() => { syncPass = undefined; });
+  })().finally(() => { syncPass = undefined; retryLater(); });
   return syncPass;
 }
 function authUI() {
@@ -6243,7 +6261,9 @@ function setBusy(value) {
   if (binderMenuId) renderBinderMenu();
   updateReplaceControls();
   refreshSyncDisplay();
-  if (!busy) scheduleWorkspaceSave();
+  if (busy) return;
+  scheduleWorkspaceSave();
+  retryLater();
 }
 function openSetup() {
   byId('setup-web').hidden = !canConnect;
@@ -7361,6 +7381,7 @@ function saveWorkspace(keepalive = false) {
   }).finally(() => {
     workspaceSave = undefined;
     refreshSyncDisplay();
+    retryLater();
     if (workspace.at !== view.at) scheduleWorkspaceSave();
   });
   return workspaceSave;
