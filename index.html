@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
-<meta name="application-version" content="1.2.33">
+<meta name="application-version" content="1.2.35">
 <meta name="referrer" content="no-referrer">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; font-src data:; img-src 'self' data:; connect-src https:; worker-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'none'">
 <title>Quillwright</title>
@@ -5165,7 +5165,8 @@ if (!writingId && window.quillwrightDesktop?.checkWindowsUpdates) {
     try {
       if (await window.quillwrightDesktop.installWindowsUpdate()) message.textContent = 'Installing and restarting Quillwright…';
     } catch (error) {
-      message.textContent = error.message || 'The Windows update could not be prepared.';
+      // Electron puts its own words before the reason.
+      message.textContent = error.message?.replace(/^Error invoking remote method .*?: (Error: )?/, '') || 'The Windows update could not be prepared.';
       install.disabled = false;
     }
   };
@@ -6984,11 +6985,12 @@ async function uploadProjectRtf(directory, name, content, payload, verify = fals
     throw new Error('OneDrive could not confirm the RTF upload.');
   }
   if (verify) {
-    const withoutSnapshotMetadata = value => value?.type === 'snapshot'
+    // A saved revision lists its details in another order than one read back, so both take the same form first.
+    const comparable = value => value?.type === 'snapshot'
       ? { ...value, snapshot: { ...value.snapshot, name: undefined, renamedAt: undefined, note: undefined, noteUpdatedAt: undefined } }
-      : value;
+      : { ...value, record: normalizeCloudDocument(value?.record) };
     const downloaded = await downloadOneDriveRtf(uploaded.id);
-    if (JSON.stringify(withoutSnapshotMetadata(downloaded)) !== JSON.stringify(withoutSnapshotMetadata(payload))) {
+    if (JSON.stringify(comparable(downloaded)) !== JSON.stringify(comparable(payload))) {
       throw new Error('OneDrive could not verify the converted RTF. The original file was kept.');
     }
   }
