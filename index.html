@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
-<meta name="application-version" content="1.2.40">
+<meta name="application-version" content="1.2.41">
 <meta name="referrer" content="no-referrer">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; font-src data:; img-src 'self' data:; connect-src https:; worker-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'none'">
 <title>Quillwright</title>
@@ -109,10 +109,7 @@ select { background: var(--paper); border-color: var(--line); min-width: 0; }
 :focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
 .row { display: flex; flex-wrap: wrap; align-items: center; gap: 0 .3rem; }
 
-:where(#connection-menu, #settings-menu, #help-menu) > .menu-items { right: 0; left: auto; min-width: 13rem; }
-#onedrive-menu > summary { gap: .3rem; white-space: nowrap; }
-#onedrive-menu > summary .menu-chevron { margin-inline-start: auto; }
-#onedrive-state { color: var(--sync-colour); border-inline-start: 1px solid var(--line); padding-inline-start: .3rem; }
+#onedrive-line { display: flex; align-items: center; gap: .4rem; margin: 0; padding: .3rem .7rem; border-bottom: 1px solid var(--line); color: var(--sync-colour); }
 .onedrive-indicator { --sync-colour: var(--muted); --sync-mark: "–"; }
 .onedrive-indicator[data-state=connected] { --sync-colour: var(--accent); --sync-mark: "•"; }
 .onedrive-indicator[data-state=synced] { --sync-colour: var(--accent); --sync-mark: "✓"; }
@@ -379,21 +376,17 @@ a { color: var(--accent); }
 .command-menu { position: relative; }
 .command-menu summary { list-style: none; cursor: pointer; min-height: calc(30px + var(--interface-row-increase)); display: flex; align-items: center; padding: 0 .5rem; font-size: var(--control-font-size); }
 .command-menu summary::-webkit-details-marker { display: none; }
-.command-menu summary:hover, .command-menu[open] > summary, #onedrive-menu[open] > summary { background: var(--active); }
+.command-menu summary:hover, .command-menu[open] > summary { background: var(--active); }
 .menu-items { position: absolute; top: 100%; left: 0; z-index: 8; background: var(--paper); border: 1px solid var(--line); min-width: 12.5rem; box-shadow: 0 5px 14px var(--menu-shadow); }
 .menu-items button { display: block; width: 100%; text-align: left; border-radius: 0; padding-inline: .7rem; }
-.menu-items :is(button, #backup-note) + .menu-section { border-top: 1px solid var(--line); }
+.menu-items :is(button, .submenu) + .menu-section { border-top: 1px solid var(--line); }
 #backup-note { max-width: 15rem; white-space: normal; margin: 0; padding: 0 .7rem .35rem; }
-:where(#edit-menu) > .menu-items {
-  width: min(16.5rem, calc(100vw - 3.5rem));
-  min-width: 0;
-  max-height: calc(100dvh - 42px);
-  overflow-y: auto;
-}
-#edit-menu .menu-items button { display: flex; align-items: center; justify-content: space-between; gap: .5rem; white-space: normal; }
-#edit-menu kbd { flex: none; color: var(--muted); font: inherit; font-size: var(--small-font-size); }
-#edit-menu .edit-submenu { border-top: 1px solid var(--line); }
-#edit-menu .edit-submenu > summary { justify-content: space-between; padding-inline: .7rem; }
+:where(.topbar-commands > .command-menu) > .menu-items { max-height: calc(100dvh - 42px); overflow-y: auto; }
+.topbar .menu-items button:has(kbd) { display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
+.topbar kbd { flex: none; color: var(--muted); font: inherit; font-size: var(--small-font-size); }
+.topbar .menu-items button[aria-pressed=true] { box-shadow: inset 2px 0 var(--accent); color: var(--accent); }
+.submenu > summary { justify-content: space-between; padding-inline: calc(.7rem + 1px); }
+.toolbar-overflow > #open-settings { padding-inline: calc(.5rem - 1px); }
 .toolbar-strip { display: flex; flex-wrap: nowrap; align-items: center; justify-content: flex-start; min-width: 0; white-space: nowrap; }
 .toolbar-strip > * { flex: none; }
 .toolbar-strip > [data-toolbar-fixed] { max-width: 50%; overflow: hidden; text-overflow: ellipsis; }
@@ -460,8 +453,8 @@ a { color: var(--accent); }
 @media (pointer: coarse) { .binder-name-form input, #purge-name { font-size: var(--mobile-input-font-size); } }
 #item-properties-error, #move-item-error { color: var(--danger); margin-block: .4rem; }
 #delete-project, button.danger { color: var(--danger); }
-#trash-list { list-style: none; padding: 0; }
-#trash-list li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .1rem .5rem; padding-block: .2rem; border-top: 1px solid var(--line); overflow-wrap: anywhere; }
+#trash-dialog ul { list-style: none; padding: 0; }
+#trash-dialog li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .1rem .5rem; padding-block: .2rem; border-top: 1px solid var(--line); overflow-wrap: anywhere; }
 @media screen and (max-width: 650px) {
   .panel-divider { display: none; }
   .command-menu summary { min-height: 36px; }
@@ -473,7 +466,7 @@ a { color: var(--accent); }
 .menu-items button { min-height: 26px; padding-block: 0; }
 .panel-bar { min-height: 23px; }
 .panel-bar button, .panel-bar select, .inspector > select, #documents .entry button { min-height: 24px; padding-block: 0; }
-#trash-list small { display: block; color: var(--muted); }
+#trash-dialog small { display: block; color: var(--muted); }
 #binder-trash { border-block-start: 1px solid var(--line); }
 #binder-trash :is(summary, .trash-row) {
   min-height: 27px;
@@ -517,7 +510,6 @@ body.writing-only #trash-undo-notice, body.phone-typing #new-version { display: 
 @media screen and (max-width: 650px) {
   .topbar-commands > button, .command-menu summary, .menu-items button, .panel-bar button, .panel-bar select, .inspector > select,
   #documents .entry button { min-height: 34px; }
-  #documents-menu > .menu-items { left: auto; right: 0; }
 }
 #find-window { width: min(34rem, calc(100% - 1rem)); max-height: calc(100dvh - 1rem); padding: 0; background: var(--panel); }
 .find-popup { display: block; height: auto; overflow: auto; background: var(--strip); }
@@ -848,7 +840,7 @@ body.writing-only .chapter-step { display: none; }
 #footer-colour-dot:not([hidden]) + select { padding-inline-start: 1.04rem; }
 .menu-chevron { width: .35rem; height: .35rem; flex: none; border: solid currentColor; border-width: 0 var(--format-stroke-width) var(--format-stroke-width) 0; transform: rotate(45deg); }
 .command-menu[open] > summary .menu-chevron { transform: rotate(225deg); }
-.edit-submenu > summary .menu-chevron, .onedrive-indicator > summary .menu-chevron,
+.submenu > summary .menu-chevron,
 #binder-item-menu [data-item-action=colour] .menu-chevron { transform: rotate(-45deg); }
 .command-menu[data-flyout-side=left] > summary .menu-chevron,
 #binder-item-menu [data-flyout-side=left] .menu-chevron { transform: rotate(135deg); }
@@ -874,8 +866,8 @@ body.writing-only .chapter-step { display: none; }
 .menu-items[data-flyout=drill] { visibility: visible; }
 .menu-items[data-submenu-replaced] { visibility: hidden; }
 .menu-items [data-submenu-back] { display: flex; align-items: center; gap: .3rem; border-bottom: 1px solid var(--line); color: var(--accent); }
-:is(#settings-dialog, #application-settings) { width: min(36rem, calc(100% - 1rem)); max-height: calc(100dvh - 1rem); padding: 0; }
-:is(#settings-title, #application-settings-title) { margin: 0; padding: .65rem .8rem; border-bottom: 1px solid var(--line); }
+#settings-dialog { width: min(36rem, calc(100% - 1rem)); max-height: calc(100dvh - 1rem); padding: 0; }
+#settings-title { margin: 0; padding: .65rem .8rem; border-bottom: 1px solid var(--line); }
 .settings-layout { display: grid; grid-template-columns: clamp(6rem, 25%, 9rem) minmax(0, 1fr); min-height: 13rem; }
 .settings-categories { padding: .3rem 0; background: var(--panel); border-inline-end: 1px solid var(--line); }
 .settings-categories button { display: block; width: 100%; border-radius: 0; padding: .36rem .54rem; text-align: start; }
@@ -890,7 +882,7 @@ body.writing-only .chapter-step { display: none; }
 #settings-dialog .check-field { margin-block: .45rem 0; }
 #settings-dialog .hint { margin-block: .35rem 0; }
 .settings-actions { padding: .5rem .8rem; border-top: 1px solid var(--line); justify-content: flex-end; }
-:is(#settings-error, #application-settings-error) { margin-inline: .8rem; color: var(--danger); }
+#settings-error { margin-inline: .8rem; color: var(--danger); }
 #custom-paragraph-styles-dialog { max-height: calc(100dvh - 1rem); }
 #custom-style-list { list-style: none; padding: 0; margin: .35rem 0; }
 .saved-style-row { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: .3rem; align-items: center; border-top: 1px solid var(--line); }
@@ -1405,12 +1397,28 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
 <header class="topbar" role="toolbar" aria-label="Writing commands">
   <div class="topbar-commands toolbar-strip" data-overflow="More commands">
   <details class="command-menu">
-    <summary>File</summary>
+    <summary>Project</summary>
     <div class="menu-items">
-      <button id="import" disabled>Import Text</button><button id="import-word" disabled>Import Word (.docx)</button>
-      <button id="download" class="menu-section">Download Text</button>
+      <button id="open-project-library" aria-haspopup="dialog">Project Library</button>
+      <button id="new-project">New Project</button><button id="rename-project" disabled>Rename Project</button>
+      <button id="open-project-one-drive" type="button" disabled>Open OneDrive Folder</button>
+      <details class="command-menu submenu menu-section">
+        <summary>Import<span class="menu-chevron" aria-hidden="true"></span></summary>
+        <div class="menu-items">
+          <button id="import" disabled>Text</button><button id="import-word" disabled>Word (.docx)</button>
+        </div>
+      </details>
       <button id="compile-project" disabled>Compile Project</button>
-      <button type="button" id="open-file-options" class="menu-section" aria-haspopup="dialog">Options…</button>
+      <button id="download">Download Text</button>
+      <details class="command-menu submenu">
+        <summary>Backups<span class="menu-chevron" aria-hidden="true"></span></summary>
+        <div class="menu-items">
+          <button id="download-backup" disabled>Download Project Backup</button><button id="restore-backup">Restore Project Backup</button>
+          <button id="open-backup-folder" type="button" aria-describedby="backup-note" hidden>Open Automatic Backups</button>
+          <p id="backup-note" class="hint" role="status" hidden></p>
+        </div>
+      </details>
+      <button id="delete-project" class="menu-section" disabled>Delete Project</button><button id="browse-trash">Recently Deleted</button>
     </div>
   </details>
   <details id="edit-menu" class="command-menu">
@@ -1424,109 +1432,81 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
       <button type="button" data-edit-action="paste-plain" disabled>Paste and Match Style</button>
       <button type="button" data-edit-action="paste-preview" aria-haspopup="dialog" disabled><span>Paste Preview…</span><kbd aria-hidden="true">Ctrl+Alt+V</kbd></button>
       <button type="button" data-edit-action="select-all" disabled><span>Select All</span><kbd aria-hidden="true">Ctrl+A</kbd></button>
-      <details class="command-menu edit-submenu">
-        <summary>Find<span class="menu-chevron" aria-hidden="true"></span></summary>
-        <div class="menu-items">
-          <button type="button" data-edit-scope="document" aria-haspopup="dialog"><span>Find and Replace…</span><kbd aria-hidden="true">Ctrl+F</kbd></button>
-          <button type="button" data-edit-scope="folder" aria-haspopup="dialog" disabled>Find in Folder…</button>
-          <button type="button" data-edit-scope="project" aria-haspopup="dialog" disabled><span>Find in Project…</span><kbd aria-hidden="true">Ctrl+Shift+F</kbd></button>
-        </div>
-      </details>
-      <details class="command-menu edit-submenu" data-edit-spelling hidden>
-        <summary>Spelling<span class="menu-chevron" aria-hidden="true"></span></summary>
-        <div class="menu-items">
-          <button type="button" data-edit-action="check-spelling" aria-haspopup="dialog">Check Chapter…</button>
-          <button type="button" data-edit-action="dictionary-add" aria-haspopup="dialog">Add Word to Project Dictionary…</button>
-        </div>
-      </details>
-      <details class="command-menu edit-submenu" data-edit-formatting hidden>
-        <summary>Text Formatting<span class="menu-chevron" aria-hidden="true"></span></summary>
-        <div class="menu-items">
-          <button type="button" data-edit-format="bold"><span>Bold</span><kbd aria-hidden="true">Ctrl+B</kbd></button>
-          <button type="button" data-edit-format="italic"><span>Italic</span><kbd aria-hidden="true">Ctrl+I</kbd></button>
-          <button type="button" data-edit-format="underline"><span>Underline</span><kbd aria-hidden="true">Ctrl+U</kbd></button>
-          <button type="button" data-edit-format="strikeThrough">Strikethrough</button>
-          <button type="button" data-edit-tool="font" class="menu-section">Font…</button>
-          <button type="button" data-edit-tool="size">Font Size…</button>
-          <button type="button" data-edit-tool="text-colour">Text Colour…</button>
-          <button type="button" data-edit-tool="highlight">Highlight…</button>
-          <button type="button" data-edit-tool="character-spacing">Character Spacing…</button>
-          <button type="button" data-edit-action="clear-formatting" class="menu-section">Clear Formatting</button>
-        </div>
-      </details>
-      <details class="command-menu edit-submenu" data-edit-formatting hidden>
-        <summary>Paragraph Formatting<span class="menu-chevron" aria-hidden="true"></span></summary>
-        <div class="menu-items">
-          <button type="button" data-edit-tool="paragraph-styles">Paragraph Styles…</button>
-          <button type="button" data-edit-tool="lists">List Styles…</button>
-          <button type="button" data-edit-tool="line-spacing">Line Spacing…</button>
-          <button type="button" data-edit-format="justifyLeft" class="menu-section">Align Left</button>
-          <button type="button" data-edit-format="justifyCenter">Centre</button>
-          <button type="button" data-edit-format="justifyRight">Align Right</button>
-          <button type="button" data-edit-format="justifyFull">Justify</button>
-          <button type="button" data-edit-action="indent" class="menu-section">Increase Indent</button>
-          <button type="button" data-edit-action="outdent">Decrease Indent</button>
-        </div>
-      </details>
+      <button type="button" class="menu-section" data-edit-scope="document" aria-haspopup="dialog"><span>Find and Replace…</span><kbd aria-hidden="true">Ctrl+F</kbd></button>
+      <button type="button" data-edit-scope="folder" aria-haspopup="dialog" disabled>Find in Folder…</button>
+      <button type="button" data-edit-scope="project" aria-haspopup="dialog" disabled><span>Find in Project…</span><kbd aria-hidden="true">Ctrl+Shift+F</kbd></button>
+      <button type="button" class="menu-section" data-edit-action="check-spelling" aria-haspopup="dialog" disabled>Check Spelling…</button>
+      <button type="button" data-edit-action="dictionary-add" aria-haspopup="dialog" disabled>Add Word to Dictionary…</button>
+      <button id="open-project-dictionary" aria-haspopup="dialog" disabled>Spelling Dictionary…</button>
+    </div>
+  </details>
+  <details id="format-menu" class="command-menu">
+    <summary>Format</summary>
+    <div class="menu-items">
+      <button type="button" data-edit-format="bold"><span>Bold</span><kbd aria-hidden="true">Ctrl+B</kbd></button>
+      <button type="button" data-edit-format="italic"><span>Italic</span><kbd aria-hidden="true">Ctrl+I</kbd></button>
+      <button type="button" data-edit-format="underline"><span>Underline</span><kbd aria-hidden="true">Ctrl+U</kbd></button>
+      <button type="button" data-edit-format="strikeThrough">Strikethrough</button>
+      <button type="button" data-edit-tool="font" class="menu-section">Font…</button>
+      <button type="button" data-edit-tool="size">Font Size…</button>
+      <button type="button" data-edit-tool="text-colour">Text Colour…</button>
+      <button type="button" data-edit-tool="highlight">Highlight…</button>
+      <button type="button" data-edit-tool="character-spacing">Character Spacing…</button>
+      <button type="button" class="menu-section" data-edit-tool="paragraph-styles">Paragraph Styles…</button>
+      <button type="button" data-edit-tool="lists">List Styles…</button>
+      <button type="button" data-edit-tool="line-spacing">Line Spacing…</button>
+      <button type="button" data-edit-format="justifyLeft" class="menu-section">Align Left</button>
+      <button type="button" data-edit-format="justifyCenter">Centre</button>
+      <button type="button" data-edit-format="justifyRight">Align Right</button>
+      <button type="button" data-edit-format="justifyFull">Justify</button>
+      <button type="button" data-edit-action="indent" class="menu-section">Increase Indent</button>
+      <button type="button" data-edit-action="outdent">Decrease Indent</button>
+      <button type="button" data-edit-action="clear-formatting" class="menu-section">Clear Formatting</button>
     </div>
   </details>
   <details class="command-menu">
-    <summary>Project</summary>
+    <summary>Chapter</summary>
     <div class="menu-items">
-      <button id="open-project-library" aria-haspopup="dialog">Project Library</button>
-      <button id="new-project">New Project</button><button id="rename-project" disabled>Rename Project</button>
-      <button id="open-project-one-drive" type="button" disabled>Open OneDrive Folder</button>
-      <button id="open-outline" class="menu-section" disabled>Project Outline</button>
-      <button id="read-manuscript" disabled>Read Manuscript</button>
-      <button id="open-project-dictionary" aria-haspopup="dialog" disabled>Spelling Dictionary…</button>
-      <button id="download-backup" class="menu-section" disabled>Download Project Backup</button><button id="restore-backup">Restore Project Backup</button>
-      <button id="open-backup-folder" type="button" aria-describedby="backup-note" hidden>Open Automatic Backups</button>
-      <p id="backup-note" class="hint" role="status" hidden></p>
-      <button id="delete-project" class="menu-section" disabled>Delete Current Project</button><button id="browse-trash">Recently Deleted</button>
-    </div>
-  </details>
-  <details id="documents-menu" class="command-menu">
-    <summary>Documents</summary>
-    <div class="menu-items">
-      <button id="new" disabled>New Document</button><button id="new-folder" hidden>New Folder</button>
-      <button id="properties-item" class="menu-section" disabled>Properties</button>
+      <button id="new" disabled>New Chapter</button><button id="new-folder" hidden>New Folder</button>
+      <button id="rename-item" class="menu-section" disabled>Rename Chapter</button><button id="properties-item" disabled>Properties</button>
       <button id="open-writing-window" hidden disabled>Open Writing Window</button>
-      <button id="rename-item" disabled>Rename Document</button><button id="delete-item" disabled>Delete Document</button>
-      <button id="open-chapter-history" class="menu-section" aria-controls="chapter-history" disabled>Snapshots</button>
-      <button id="open-snapshots" disabled>Take Snapshot</button>
+      <button id="open-snapshots" class="menu-section" disabled>Take Snapshot</button>
+      <button id="open-chapter-history" aria-controls="chapter-history" disabled>Snapshots</button>
       <button id="open-bookmarks" aria-haspopup="dialog" disabled>Bookmarks</button>
-      <button id="browse-item-trash" class="menu-section">Recently Deleted</button>
+      <button id="delete-item" class="menu-section" disabled>Delete Chapter</button>
     </div>
   </details>
-  <details id="connection-menu" class="command-menu">
-    <summary>Connection</summary>
+  <details id="view-menu" class="command-menu">
+    <summary>View</summary>
     <div class="menu-items">
-      <details id="onedrive-menu" class="command-menu onedrive-indicator">
-        <summary aria-controls="onedrive-actions">
-          <span class="onedrive-icon" aria-hidden="true"><svg class="format-icon" viewBox="0 0 20 20" fill="none" stroke="currentColor"><path d="M5.5 15.5a3.5 3.5 0 0 1-.6-6.9 5.2 5.2 0 0 1 9.8-.9 3.9 3.9 0 0 1 .3 7.8z"/></svg></span>
-          <span>OneDrive</span><span id="onedrive-state" role="status">Not connected</span>
-          <span class="menu-chevron" aria-hidden="true"></span>
-        </summary>
-        <div id="onedrive-actions" class="menu-items" role="group" aria-label="OneDrive commands">
-          <button id="connect">Connect OneDrive</button>
-          <button id="save">Save to OneDrive</button>
-          <button id="save-project" disabled>Sync Project</button>
-          <button id="refresh" hidden>Refresh OneDrive</button>
-          <button id="open-sync-details" disabled>Sync Details</button>
-          <button id="open-onedrive-revisions" aria-controls="chapter-history" disabled>OneDrive Revisions</button>
-          <button id="open-sync-conflicts" disabled>Sync Conflicts</button>
-          <button id="disconnect" class="menu-section" hidden>Disconnect OneDrive</button>
-        </div>
-      </details>
+      <button type="button" data-view="#open-chapter-picker" aria-haspopup="dialog"><span>Go to Chapter</span><kbd aria-hidden="true">Ctrl+K</kbd></button>
+      <button id="open-outline" disabled>Project Outline</button>
+      <button id="read-manuscript" disabled>Read Manuscript</button>
+      <button type="button" data-view="#words" aria-haspopup="dialog">Writing Statistics</button>
+      <button type="button" data-view="#toggle-focus" class="menu-section">Focus Mode</button>
+      <button type="button" data-view="#toggle-inspector">Details Panel</button>
+      <button type="button" data-view="#toggle-typewriter">Typewriter Scrolling</button>
+      <button type="button" data-view="#editor-layout [data-split=single]" class="menu-section">Single Pane</button>
+      <button type="button" data-view="#editor-layout [data-split=side-by-side]">Side by Side</button>
+      <button type="button" data-view="#editor-layout [data-split=stacked]">Top and Bottom</button>
     </div>
   </details>
-  <details id="settings-menu" class="command-menu">
-    <summary>Settings</summary>
+  <details id="onedrive-menu" class="command-menu onedrive-indicator">
+    <summary>OneDrive</summary>
     <div class="menu-items">
-      <button type="button" id="open-application-settings" aria-haspopup="dialog">Application Settings…</button>
+      <p id="onedrive-line"><span class="onedrive-icon" aria-hidden="true"><svg class="format-icon" viewBox="0 0 20 20" fill="none" stroke="currentColor"><path d="M5.5 15.5a3.5 3.5 0 0 1-.6-6.9 5.2 5.2 0 0 1 9.8-.9 3.9 3.9 0 0 1 .3 7.8z"/></svg></span><span id="onedrive-state" role="status">Not connected</span></p>
+      <button id="connect">Connect OneDrive</button>
+      <button id="save"><span>Save to OneDrive</span><kbd aria-hidden="true">Ctrl+S</kbd></button>
+      <button id="save-project" disabled>Sync Project</button>
+      <button id="refresh" hidden>Refresh OneDrive</button>
+      <button id="open-sync-details" disabled>Sync Details</button>
+      <button id="open-onedrive-revisions" aria-controls="chapter-history" disabled>OneDrive Revisions</button>
+      <button id="open-sync-conflicts" disabled>Sync Conflicts</button>
+      <button id="disconnect" class="menu-section" hidden>Disconnect OneDrive</button>
     </div>
   </details>
-  <details id="help-menu" class="command-menu">
+  <button type="button" id="open-settings" aria-haspopup="dialog">Settings</button>
+  <details class="command-menu">
     <summary>Help</summary>
     <div class="menu-items">
       <button type="button" id="open-about" aria-haspopup="dialog">About Quillwright</button>
@@ -1549,7 +1529,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
           <svg class="format-icon" viewBox="0 0 20 20" fill="none" stroke="currentColor" aria-hidden="true"><path d="M10 4v12M4 10h12"/></svg>
         </summary>
         <div class="menu-items">
-          <button type="button" id="binder-new-document">New Document</button>
+          <button type="button" id="binder-new-document">New Chapter</button>
           <button type="button" id="binder-new-folder">New Folder</button>
         </div>
       </details>
@@ -1730,7 +1710,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
               <button type="button" class="chapter-step" data-chapter-step="-1" aria-label="Previous chapter" disabled></button>
               <button type="button" class="chapter-step" data-chapter-step="1" aria-label="Next chapter" disabled></button>
               <button type="button" class="pane-item-icon" aria-label="Open Writing Window" hidden disabled></button>
-              <input id="title" class="writing-title" aria-label="Document title" maxlength="180" placeholder="Untitled">
+              <input id="title" class="writing-title" aria-label="Chapter title" maxlength="180" placeholder="Untitled">
               <button type="button" class="finish-typing">Done</button>
               <details id="editor-layout" class="command-menu">
                 <summary class="icon-button" aria-label="Split editor layout" title="Split editor layout"><svg class="format-icon" viewBox="0 0 20 20" fill="none" stroke="currentColor" aria-hidden="true"><rect x="3" y="4.5" width="14" height="11" rx="1.25"/><path class="split-across" d="M10 4.5v11"/><path class="split-down" d="M3 10h14"/></svg></summary>
@@ -1742,7 +1722,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
                 </div>
               </details>
             </div>
-            <div id="body" class="writing-text" role="textbox" aria-label="Document text" aria-multiline="true" contenteditable="false" autocapitalize="sentences" autocorrect="on" data-placeholder="Start writing here…"></div>
+            <div id="body" class="writing-text" role="textbox" aria-label="Chapter text" aria-multiline="true" contenteditable="false" autocapitalize="sentences" autocorrect="on" data-placeholder="Start writing here…"></div>
             <div id="folder-view" class="pane-folder" hidden>
               <ul id="folder-children" class="folder-children"></ul>
               <p id="folder-empty" class="folder-empty hint">This folder is empty.</p>
@@ -1756,10 +1736,10 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
               <button type="button" class="chapter-step" data-chapter-step="-1" aria-label="Previous chapter" disabled></button>
               <button type="button" class="chapter-step" data-chapter-step="1" aria-label="Next chapter" disabled></button>
               <button type="button" class="pane-item-icon" aria-label="Open Writing Window" hidden disabled></button>
-              <input id="split-title" class="writing-title" aria-label="Second document title" maxlength="180" placeholder="Untitled">
+              <input id="split-title" class="writing-title" aria-label="Second chapter title" maxlength="180" placeholder="Untitled">
               <button type="button" class="finish-typing">Done</button>
             </div>
-            <div id="split-body" class="writing-text" role="textbox" aria-label="Second view of document text" aria-multiline="true" contenteditable="false" autocapitalize="sentences" autocorrect="on" data-placeholder="Start writing here…"></div>
+            <div id="split-body" class="writing-text" role="textbox" aria-label="Second view of chapter text" aria-multiline="true" contenteditable="false" autocapitalize="sentences" autocorrect="on" data-placeholder="Start writing here…"></div>
             <div class="pane-folder" hidden>
               <ul class="folder-children"></ul>
               <p class="folder-empty hint">This folder is empty.</p>
@@ -1772,7 +1752,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
   </main>
   <div id="inspector-divider" class="panel-divider" role="separator" aria-label="Resize details" aria-orientation="vertical" aria-controls="inspector" aria-valuemin="155" tabindex="0"></div>
   <aside class="inspector" id="inspector" aria-label="Item details">
-    <div class="panel-bar inspector-heading"><h2 id="details-title" tabindex="-1">Document Metadata</h2></div>
+    <div class="panel-bar inspector-heading"><h2 id="details-title" tabindex="-1">Chapter Metadata</h2></div>
     <dl class="compact-metadata" id="inspector-metadata" hidden></dl>
     <div id="inspector-properties" hidden>
       <label class="item-field">Notes<textarea id="inspector-notes" rows="4" maxlength="2000"></textarea></label>
@@ -1857,15 +1837,51 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
 </section>
 <dialog id="settings-dialog" aria-labelledby="settings-title">
   <form id="settings-form" novalidate>
-    <h2 id="settings-title">Options</h2>
+    <h2 id="settings-title">Settings</h2>
     <div class="settings-layout">
       <div class="settings-categories" role="tablist" aria-label="Settings categories" aria-orientation="vertical">
-        <button id="settings-tab-sync" type="button" role="tab" aria-selected="true" aria-controls="settings-sync">OneDrive Sync</button>
-        <button id="settings-tab-documents" type="button" role="tab" aria-selected="false" aria-controls="settings-documents" tabindex="-1">New Documents</button>
-        <button id="settings-tab-editor" type="button" role="tab" aria-selected="false" aria-controls="settings-editor" tabindex="-1">Editor</button>
+        <button id="settings-tab-appearance" type="button" role="tab" aria-selected="true" aria-controls="settings-appearance">Appearance</button>
+        <button id="settings-tab-writing" type="button" role="tab" aria-selected="false" aria-controls="settings-writing" tabindex="-1">Writing</button>
+        <button id="settings-tab-chapters" type="button" role="tab" aria-selected="false" aria-controls="settings-chapters" tabindex="-1">New Chapters</button>
+        <button id="settings-tab-sync" type="button" role="tab" aria-selected="false" aria-controls="settings-sync" tabindex="-1">OneDrive Sync</button>
+        <button id="settings-tab-shortcuts" type="button" role="tab" aria-selected="false" aria-controls="settings-shortcuts" tabindex="-1">Keyboard Shortcuts</button>
       </div>
       <div class="settings-parameters">
-        <section id="settings-sync" role="tabpanel" aria-labelledby="settings-tab-sync">
+        <section id="settings-appearance" role="tabpanel" aria-labelledby="settings-tab-appearance">
+          <h3>Appearance</h3>
+          <div class="settings-fields">
+            <label>Theme <select id="application-theme"><option value="light">Light</option><option value="dark">Dark</option></select></label>
+            <label>Interface size
+              <select id="application-interface-size">
+                <option value="compact">Compact</option><option value="standard">Standard</option>
+                <option value="large">Large</option><option value="extra-large">Extra large</option>
+              </select>
+            </label>
+            <label>Start screen in compact view
+              <select id="phone-start-view"><option value="editor">Editor</option><option value="binder">Binder</option><option value="details">Details</option></select>
+            </label>
+          </div>
+        </section>
+        <section id="settings-writing" role="tabpanel" aria-labelledby="settings-tab-writing" hidden>
+          <h3>Writing</h3>
+          <label class="check-field"><input id="typewriter-setting" type="checkbox">Typewriter scrolling</label>
+          <p class="hint">Keep the line you’re writing near the middle of the editor.</p>
+          <label class="check-field"><input id="paste-preview-setting" type="checkbox">Preview formatted and multiline pastes</label>
+          <label class="check-field"><input id="device-spelling-setting" type="checkbox">Use the device’s spelling marks while typing</label>
+          <button type="button" id="settings-manage-paragraph-styles" aria-haspopup="dialog">Manage Paragraph Styles…</button>
+        </section>
+        <section id="settings-chapters" role="tabpanel" aria-labelledby="settings-tab-chapters" hidden>
+          <h3>New Chapters</h3>
+          <div class="settings-fields">
+            <label>Font <select id="default-document-font"></select></label>
+            <label>Font size in points <input id="default-document-size" type="number" min="8" max="72" step=".5" required></label>
+            <label>Line spacing <input id="default-document-line" type="number" min=".75" max="5" step=".05" required></label>
+            <label>Before paragraph in points <input id="default-document-before" type="number" min="0" max="72" step=".5" required></label>
+            <label>After paragraph in points <input id="default-document-after" type="number" min="0" max="72" step=".5" required></label>
+            <label>Character spacing in points <input id="default-document-character" type="number" min="-3" max="12" step=".1" required></label>
+          </div>
+        </section>
+        <section id="settings-sync" role="tabpanel" aria-labelledby="settings-tab-sync" hidden>
           <h3>OneDrive Sync</h3>
           <div class="settings-fields">
             <label>Automatic sync
@@ -1882,62 +1898,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
           <label class="check-field"><input id="sync-before-close" type="checkbox">Sync before closing</label>
           <p class="hint" id="sync-settings-hint"></p>
         </section>
-        <section id="settings-documents" role="tabpanel" aria-labelledby="settings-tab-documents" hidden>
-          <h3>New Documents</h3>
-          <div class="settings-fields">
-            <label>Font <select id="default-document-font"></select></label>
-            <label>Font size in points <input id="default-document-size" type="number" min="8" max="72" step=".5" required></label>
-            <label>Line spacing <input id="default-document-line" type="number" min=".75" max="5" step=".05" required></label>
-            <label>Before paragraph in points <input id="default-document-before" type="number" min="0" max="72" step=".5" required></label>
-            <label>After paragraph in points <input id="default-document-after" type="number" min="0" max="72" step=".5" required></label>
-            <label>Character spacing in points <input id="default-document-character" type="number" min="-3" max="12" step=".1" required></label>
-          </div>
-        </section>
-        <section id="settings-editor" role="tabpanel" aria-labelledby="settings-tab-editor" hidden>
-          <h3>Editor</h3>
-          <label class="check-field"><input id="typewriter-setting" type="checkbox">Typewriter scrolling</label>
-          <p class="hint">Keep the line you’re writing near the middle of the editor.</p>
-          <label class="check-field"><input id="paste-preview-setting" type="checkbox">Preview formatted and multiline pastes</label>
-          <button type="button" id="settings-manage-paragraph-styles" aria-haspopup="dialog">Manage Paragraph Styles…</button>
-        </section>
-      </div>
-    </div>
-    <p id="settings-error" role="alert" hidden></p>
-    <div class="row settings-actions"><button type="submit" class="primary">Save Options</button><button type="button" id="close-settings">Cancel</button></div>
-  </form>
-</dialog>
-<dialog id="application-settings" aria-labelledby="application-settings-title">
-  <form id="application-settings-form">
-    <h2 id="application-settings-title">Application Settings</h2>
-    <div class="settings-layout">
-      <div class="settings-categories" role="tablist" aria-label="Application settings categories" aria-orientation="vertical">
-        <button id="application-tab-appearance" type="button" role="tab" aria-selected="true" aria-controls="application-appearance">Appearance</button>
-        <button id="application-tab-workspace" type="button" role="tab" aria-selected="false" aria-controls="application-workspace" tabindex="-1">Workspace</button>
-        <button id="application-tab-shortcuts" type="button" role="tab" aria-selected="false" aria-controls="application-shortcuts" tabindex="-1">Keyboard Shortcuts</button>
-      </div>
-      <div class="settings-parameters">
-        <section id="application-appearance" role="tabpanel" aria-labelledby="application-tab-appearance">
-          <h3>Appearance</h3>
-          <div class="settings-fields">
-            <label>Theme <select id="application-theme"><option value="light">Light</option><option value="dark">Dark</option></select></label>
-            <label>Interface size
-              <select id="application-interface-size">
-                <option value="compact">Compact</option><option value="standard">Standard</option>
-                <option value="large">Large</option><option value="extra-large">Extra large</option>
-              </select>
-            </label>
-          </div>
-        </section>
-        <section id="application-workspace" role="tabpanel" aria-labelledby="application-tab-workspace" hidden>
-          <h3>Workspace</h3>
-          <div class="settings-fields">
-            <label>Start screen in compact view
-              <select id="phone-start-view"><option value="editor">Editor</option><option value="binder">Binder</option><option value="details">Details</option></select>
-            </label>
-            <label class="check-field"><input id="device-spelling-setting" type="checkbox">Use the device’s spelling marks while typing</label>
-          </div>
-        </section>
-        <section id="application-shortcuts" role="tabpanel" aria-labelledby="application-tab-shortcuts" hidden>
+        <section id="settings-shortcuts" role="tabpanel" aria-labelledby="settings-tab-shortcuts" hidden>
           <h3>Keyboard Shortcuts</h3>
           <label class="shortcut-search">Search by action or keys
             <input id="shortcut-query" type="search" enterkeyhint="search" autocomplete="off" placeholder="e.g. Find or Ctrl+F">
@@ -1947,8 +1908,8 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
         </section>
       </div>
     </div>
-    <p id="application-settings-error" role="alert" hidden></p>
-    <div class="row settings-actions"><button type="submit" class="primary">Save Settings</button><button type="button" id="close-application-settings">Cancel</button></div>
+    <p id="settings-error" role="alert" hidden></p>
+    <div class="row settings-actions"><button type="submit" class="primary">Save Settings</button><button type="button" id="close-settings">Cancel</button></div>
   </form>
 </dialog>
 <dialog id="paste-dialog" aria-labelledby="paste-title">
@@ -2127,7 +2088,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
         <div id="find-options">
           <fieldset class="find-option-group">
             <legend>Scope</legend>
-            <label class="row">Search in <select id="find-scope" aria-label="Search scope"><option value="document">Document</option><option value="folder">Folder</option><option value="project">Project</option></select></label>
+            <label class="row">Search in <select id="find-scope" aria-label="Search scope"><option value="document">Chapter</option><option value="folder">Folder</option><option value="project">Project</option></select></label>
             <div id="find-folder-row" class="row" hidden><label for="find-folder">Folder</label><select id="find-folder"></select></div>
             <label id="find-selection-row"><input id="find-selected-only" type="checkbox"><span>Replace All in selected text</span></label>
           </fieldset>
@@ -2180,7 +2141,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
   <div id="binder-colour-options" class="menu-items" role="group" aria-label="Colour labels" hidden></div>
   <button type="button" role="menuitem" tabindex="-1" data-item-action="rename">Rename</button>
   <button type="button" role="menuitem" tabindex="-1" data-item-action="move">Move to…</button>
-  <button type="button" role="menuitem" tabindex="-1" data-item-action="new-document" data-folder-action>New Document</button>
+  <button type="button" role="menuitem" tabindex="-1" data-item-action="new-document" data-folder-action>New Chapter</button>
   <button type="button" role="menuitem" tabindex="-1" data-item-action="new-folder" data-folder-action>New Folder</button>
   <button type="button" role="menuitem" tabindex="-1" data-item-action="delete" class="menu-section">Delete</button>
 </div>
@@ -2221,9 +2182,13 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
   </form>
 </dialog>
 <dialog id="trash-dialog" aria-labelledby="trash-title">
-  <h2 id="trash-title">Recently Deleted Projects</h2>
+  <h2 id="trash-title">Recently Deleted</h2>
+  <h3 id="trash-projects-title">Projects</h3>
   <p id="trash-empty" class="hint">No deleted projects.</p>
-  <ul id="trash-list"></ul>
+  <ul id="trash-list" aria-labelledby="trash-projects-title"></ul>
+  <h3 id="trash-items-title">Chapters and Folders</h3>
+  <p id="trash-items-empty" class="hint">No deleted chapters or folders.</p>
+  <ul id="trash-items" aria-labelledby="trash-items-title"></ul>
   <p id="trash-error" role="alert" hidden></p>
   <button id="close-trash">Close</button>
 </dialog>
@@ -2243,7 +2208,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
 <dialog id="unsent-dialog" aria-labelledby="unsent-title">
   <h2 id="unsent-title">Unsent Writing</h2>
   <p id="unsent-summary"></p>
-  <p>Save it as a file to keep it. You can open that file again with Project &gt; Restore Project Backup.</p>
+  <p>Save it as a file to keep it. You can open that file again with Project &gt; Backups &gt; Restore Project Backup.</p>
   <p id="unsent-saved" role="status" hidden>Check that the file was saved, then choose Delete to remove the copy kept here.</p>
   <button id="save-unsent" class="primary">Save as File…</button>
   <button id="delete-unsent" class="danger">Delete</button>
@@ -2276,7 +2241,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
   <h2 id="compile-title">Compile Project</h2>
   <h3 id="compile-project-name"></h3>
   <div class="row" id="compile-preset-controls"><select id="compile-preset" aria-label="Export preset"></select><button id="save-compile-preset">Save Preset</button><label>Chapter headings <select id="compile-headings"><option value="titles">Titles</option><option value="numbered">Numbered titles</option><option value="none">No chapter headings</option></select></label></div>
-  <p id="compile-empty" class="hint" hidden>Add a document to this project before compiling.</p>
+  <p id="compile-empty" class="hint" hidden>Add a chapter to this project before compiling.</p>
   <p id="compile-excluded" class="hint" hidden></p>
   <ol id="compile-chapters" aria-label="Chapters in binder order"></ol>
   <label id="compile-options"><input id="compile-page-breaks" type="checkbox">Start each subsequent chapter on a new page</label>
@@ -2353,7 +2318,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
 <dialog class="project-dialog" id="word-import-dialog" aria-labelledby="word-import-title">
   <h2 id="word-import-title">Import Word</h2>
   <strong id="word-import-name"></strong>
-  <label class="field">Chapter breaks <select id="word-import-split"><option value="highest">Highest heading level</option><option value="all">Every heading</option><option value="single">Keep as one document</option></select></label>
+  <label class="field">Chapter breaks <select id="word-import-split"><option value="highest">Highest heading level</option><option value="all">Every heading</option><option value="single">Keep as one chapter</option></select></label>
   <p id="word-import-preview" class="hint" role="status"></p>
   <div class="row"><button class="primary" id="confirm-word-import">Import</button><button id="cancel-word-import">Cancel</button></div>
 </dialog>
@@ -5461,7 +5426,7 @@ function renderProjects() {
   const item = entries.get(active);
   picker.replaceChildren(new Option('Choose a project', ''));
   if ([...entries.values()].some(entry => !entry.projectId && recordKind(entry) === 'document' &&
-      !entry.trashed && (entry.title || entry.body))) picker.add(new Option('Existing unfiled documents', unfiledOption));
+      !entry.trashed && (entry.title || entry.body))) picker.add(new Option('Existing unfiled chapters', unfiledOption));
   for (const [id, project] of projects) picker.add(new Option(label(project), id));
   picker.value = projectId || (unfiledView ? unfiledOption : '');
   byId('save-project').disabled = !projectId || busy;
@@ -6030,7 +5995,7 @@ function renderPaneContext(doc, entries) {
   byId('footer-zoom').hidden = byId('words').hidden = !isDocument;
   byId('footer-right').hidden = !doc || recordKind(doc) === 'project';
   byId('download').hidden = !isDocument;
-  byId('details-title').textContent = doc?.kind === 'folder' ? 'Folder Metadata' : 'Document Metadata';
+  byId('details-title').textContent = doc?.kind === 'folder' ? 'Folder Metadata' : 'Chapter Metadata';
   if (isDocument) counts();
   renderEditorFormat(doc);
   renderPinnedPane();
@@ -6055,7 +6020,7 @@ function show() {
   renderSplitSize();
   byId('editor-empty').hidden = hasEditor;
   byId('empty-project').hidden = byId('empty-library').hidden = Boolean(projectId);
-  byId('editor-empty-message').textContent = projectId ? 'Choose New Document from the Documents menu to start your draft.' : 'Create or choose a project to start writing.';
+  byId('editor-empty-message').textContent = projectId ? 'Choose New Chapter from the Chapter menu to start your draft.' : 'Create or choose a project to start writing.';
   for (const [index, pane] of editorPanes.entries()) {
     if (!pane.region.hidden) renderPaneItem(pane, documents[index], entries);
   }
@@ -6424,7 +6389,7 @@ async function completeSignIn() {
   if (params.has('error') && pending.silent) {
     if (['login_required', 'interaction_required', 'consent_required'].includes(params.get('error'))) {
       localStorage.removeItem(connectedKey);
-      status('Microsoft needs you to sign in again. Choose Connection → OneDrive → Connect OneDrive.', 'Sign in');
+      status('Microsoft needs you to sign in again. Choose OneDrive → Connect OneDrive.', 'Sign in');
     }
     return true;
   }
@@ -6913,7 +6878,7 @@ async function listCloud(workspaces, snapshots, paragraphStyles, purgeIndex) {
           indexedText.add(key);
           addVersion(document, { ...body, ...reference });
         } else {
-          if (!['project', 'folder'].includes(entry.record.kind)) throw new Error('A document revision has no RTF file.');
+          if (!['project', 'folder'].includes(entry.record.kind)) throw new Error('A chapter revision has no RTF file.');
           addVersion(document, { ...reference, doc: normalizeCloudDocument({ body: '', ...entry.record }) });
         }
       }
@@ -6977,7 +6942,7 @@ async function loadRtfRevision(revision) {
 }
 function normalizeCloudDocument(document) {
   if (typeof document?.title !== 'string' || typeof document.body !== 'string' ||
-      typeof document.updated !== 'string') throw new Error('OneDrive returned an invalid Quillwright document.');
+      typeof document.updated !== 'string') throw new Error('OneDrive returned an invalid Quillwright file.');
   return { title: document.title, body: document.body, updated: document.updated, created: validDateStamp(document.created),
     projectId: typeof document.projectId === 'string' ? document.projectId : '',
     parentId: typeof document.parentId === 'string' ? document.parentId : '',
@@ -7648,7 +7613,7 @@ function fail(error) { status(error.message || String(error), 'Details'); }
 async function refreshLibrary(pullOnly = false) {
   if (busy) return;
   setBusy(true);
-  status('Loading documents from OneDrive…', 'Loading');
+  status('Loading chapters from OneDrive…', 'Loading');
   try {
     const stylesChecked = await updateLibrary(true);
     syncProblem = '';
@@ -7787,10 +7752,10 @@ async function syncProject(id, interactive, restorePosition = interactive, follo
     const organized = await organizeProjectFolder(id).catch(() => false);
     const settingsSaved = await saveOneDriveSettings();
     const needsSync = !stylesChecked || !settingsSaved || pendingParagraphStyles();
-    status(conflicts ? 'Some edits need review. Open Connection → OneDrive → Sync Details.' :
+    status(conflicts ? 'Some edits need review. Open OneDrive → Sync Details.' :
       pendingTrashRemoval(id) ? 'Some deleted files still need to be removed from OneDrive. Open Trash to retry.' :
       !organized ? 'Writing synced. Some files are waiting to move into the project folder. Sync the project to retry.' :
-      needsSync ? 'Documents synced. Some settings are waiting to sync.' : 'Project synced with OneDrive',
+      needsSync ? 'Chapters synced. Some settings are waiting to sync.' : 'Project synced with OneDrive',
       conflicts ? 'Review edits' : needsSync || !organized || pendingTrashRemoval(id) ? 'Pending' : 'Completed');
     if (conflicts && interactive && follow && projectConflicts(id).length && !byId('sync-details').open) openSyncConflicts(id);
   } catch (error) { syncProblem = 'The last sync attempt could not finish.'; fail(error); }
@@ -7980,7 +7945,7 @@ async function checkSyncDetails(upload = false) {
   if (upload) await syncProject(project, true, true, false);
   if (!auth || busy) return;
   setBusy(true);
-  if (!upload) status('Checking documents and snapshots in OneDrive…', 'Loading');
+  if (!upload) status('Checking chapters and snapshots in OneDrive…', 'Loading');
   try {
     let stylesChecked = true;
     if (!upload) {
@@ -8733,7 +8698,7 @@ function beginBinderName(kind, id, parentId) {
   const input = document.createElement('input');
   const confirm = document.createElement('button');
   const cancel = document.createElement('button');
-  const name = kind === 'folder' ? 'Folder name' : 'Document name';
+  const name = kindName(kind) + ' name';
   form.className = 'binder-name-form';
   input.maxLength = kind === 'folder' ? 120 : 180;
   input.placeholder = name;
@@ -8743,7 +8708,7 @@ function beginBinderName(kind, id, parentId) {
   input.value = item?.title || '';
   confirm.type = 'submit';
   confirm.append(drawnIcon('accept'));
-  confirm.setAttribute('aria-label', id ? 'Save name' : 'Create ' + kind);
+  confirm.setAttribute('aria-label', id ? 'Save name' : 'Create ' + kindName(kind).toLowerCase());
   confirm.disabled = !input.value.trim();
   cancel.type = 'button';
   cancel.append(drawnIcon('close'));
@@ -9732,9 +9697,16 @@ function positionCommandSubmenu(menu) {
   if (!panel) return;
   const trigger = menu.querySelector(':scope > summary');
   const parent = menu.parentElement?.closest('.menu-items');
+  panel.style.marginInlineStart = '';
   if (menu.open && parent && trigger?.getClientRects().length) {
     positionFlyout(trigger, panel, parent, menu, () => closeCommandMenu(menu, true));
-  } else resetFlyout(panel, menu);
+    return;
+  }
+  resetFlyout(panel, menu);
+  // A menu near the right edge of a narrow window moves left until all of it shows.
+  if (menu.open && menu.matches('.topbar-commands > :not(.toolbar-more)')) {
+    panel.style.marginInlineStart = Math.min(0, document.documentElement.clientWidth - 4 - panel.getBoundingClientRect().right) + 'px';
+  }
 }
 function closeCommandMenu(menu, restoreFocus = false) {
   menu.open = false;
@@ -9958,6 +9930,7 @@ document.addEventListener('scroll', event => {
 window.addEventListener('resize', () => closeBinderMenu());
 
 function recordKind(item) { return item?.kind || 'document'; }
+function kindName(kind) { return { project: 'Project', folder: 'Folder' }[kind] || 'Chapter'; }
 function unavailableParent(entries, item) {
   return entries.get(item.projectId)?.trashed || folderTrail(entries, item).some(id => entries.get(id)?.trashed);
 }
@@ -10086,7 +10059,7 @@ function renderItemMetadata(list, id, item, entries) {
   }
   const isFolder = recordKind(item) === 'folder';
   const project = entries.get(item.projectId);
-  const path = [project ? label(project) : 'Existing unfiled documents',
+  const path = [project ? label(project) : 'Existing unfiled chapters',
     ...folderTrail(entries, item).map(parent => label(entries.get(parent)))];
   const draft = drafts[id];
   const saved = !draft?.dirty && (draft?.base || cloud.has(id));
@@ -10100,7 +10073,7 @@ function renderItemMetadata(list, id, item, entries) {
   if (isFolder) {
     const children = childrenOf(entries, id).filter(([key, child]) => isBinderItem(key, child));
     const folders = children.filter(([, child]) => child.kind === 'folder').length;
-    details.push(['Documents here', children.length - folders], ['Subfolders here', folders]);
+    details.push(['Chapters here', children.length - folders], ['Subfolders here', folders]);
   } else {
     details.push(['Words', countWords(item.body)], ['Characters', Array.from(item.body).length]);
   }
@@ -10113,7 +10086,7 @@ function openItemProperties(id, focusTarget = false) {
   const isFolder = recordKind(item) === 'folder';
   renderItemMetadata(byId('item-properties-list'), id, item, entries);
   propertiesAction = { id, original: itemProperties(item) };
-  byId('item-properties-title').textContent = isFolder ? 'Folder Properties' : 'Document Properties';
+  byId('item-properties-title').textContent = kindName(item.kind) + ' Properties';
   byId('item-properties-name').textContent = label(item);
   byId('item-writing-status').value = propertiesAction.original.writingStatus;
   byId('item-notes').value = propertiesAction.original.notes;
@@ -10181,7 +10154,7 @@ function openMoveItem(id) {
   const select = byId('move-item-destination');
   fillMoveDestinations(select, entries, id);
   moveAction = { id, original: select.value };
-  byId('move-item-title').textContent = 'Move ' + (item.kind === 'folder' ? 'Folder' : 'Document');
+  byId('move-item-title').textContent = 'Move ' + kindName(item.kind);
   byId('move-item-name').textContent = label(item);
   byId('move-item-error').hidden = true;
   byId('confirm-move-item').disabled = true;
@@ -10205,7 +10178,7 @@ byId('move-item-form').onsubmit = event => {
 function renderItemCommands(item) {
   const available = Boolean(item && !busy && visibleRecord(records(), item));
   const kind = recordKind(item);
-  const type = kind === 'folder' ? 'Folder' : 'Document';
+  const type = kindName(kind === 'folder' ? kind : 'document');
   byId('properties-item').disabled = !available;
   const writingWindow = byId('open-writing-window');
   writingWindow.hidden = !hasWritingWindow;
@@ -10247,7 +10220,7 @@ function parseTrashMove(value) {
 }
 function currentFolderPath(entries, item) {
   const project = entries.get(item.projectId);
-  return [project ? label(project) : 'Unfiled documents', ...folderTrail(entries, item).map(id => label(entries.get(id)))];
+  return [project ? label(project) : 'Unfiled chapters', ...folderTrail(entries, item).map(id => label(entries.get(id)))];
 }
 function originalTrashPath(entries, item) {
   const own = item.trashed && parseTrashMove(item.trashMove);
@@ -10788,18 +10761,18 @@ byId('purge-form').onsubmit = async event => {
   byId('cancel-purge').disabled = false;
   byId('purge-submit').textContent = 'Delete Permanently';
   if (byId('purge-dialog').open) showPurge(problem);
-  if (byId('trash-dialog').open) renderTrash(true, byId('purge-dialog').open ? undefined : problem);
+  if (byId('trash-dialog').open) renderTrash(byId('purge-dialog').open ? undefined : problem);
   else if (problem && !byId('purge-dialog').open) fail(problem);
 };
 async function retryProjectRemoval(id) {
   if (busy) return;
-  if (!auth || !navigator.onLine) return renderTrash(true, new Error('Connect to OneDrive to finish removing the project.'));
+  if (!auth || !navigator.onLine) return renderTrash(new Error('Connect to OneDrive to finish removing the project.'));
   setBusy(true);
   let problem;
   try { await finishProjectRemoval(id); }
   catch (error) { problem = error; }
   setBusy(false);
-  renderTrash(true, problem);
+  renderTrash(problem);
 }
 let unsentProject = '';
 function askAboutUnsentWriting() {
@@ -10825,12 +10798,12 @@ byId('delete-unsent').onclick = () => {
   persist();
   askAboutUnsentWriting();
 };
-function renderTrash(projects, problem) {
+function renderTrash(problem) {
   const entries = records();
-  const items = [...entries].filter(([, item]) => (item.kind === 'project') === projects && item.trashed)
-    .sort(([, a], [, b]) => b.updated.localeCompare(a.updated));
-  const list = byId('trash-list');
-  const addRow = (title, detail, ...buttons) => {
+  const items = [...entries].filter(([, item]) => item.trashed).sort(([, a], [, b]) => b.updated.localeCompare(a.updated));
+  const projects = byId('trash-list');
+  const others = byId('trash-items');
+  const addRow = (list, title, detail, ...buttons) => {
     const row = document.createElement('li');
     const name = document.createElement('span');
     name.textContent = title;
@@ -10854,26 +10827,24 @@ function renderTrash(projects, problem) {
     row.append(name, actions);
     list.append(row);
   };
-  list.replaceChildren();
-  const unfinished = projects ? [...pendingCloudPurges.values()].filter(group => group.root === group.project) : [];
-  for (const { project, title } of unfinished) {
-    addRow(title?.trim() || 'Deleted project', ['Some of its files are still in OneDrive.'], ['Finish Removing', () => retryProjectRemoval(project)]);
+  projects.replaceChildren();
+  others.replaceChildren();
+  for (const { root, project, title } of pendingCloudPurges.values()) {
+    if (root === project) addRow(projects, title?.trim() || 'Deleted project', ['Some of its files are still in OneDrive.'], ['Finish Removing', () => retryProjectRemoval(project)]);
   }
   for (const [id, item] of items) {
+    if (item.kind === 'project') {
+      addRow(projects, label(item), [], ['Restore', () => setRecordTrash(id, false)], ['Delete Permanently…', () => openPurge(id)]);
+      continue;
+    }
     const unavailable = unavailableParent(entries, item);
-    addRow(label(item), [...(projects ? [] : ['From ' + originalTrashPath(entries, item).join(' / ')]),
-      ...(unavailable ? ['Restore its project or parent folder first.'] : [])],
-    ['Restore', () => setRecordTrash(id, false), unavailable], ...(projects ? [['Delete Permanently…', () => openPurge(id)]] : []));
+    addRow(others, label(item), ['From ' + originalTrashPath(entries, item).join(' / '),
+      ...(unavailable ? ['Restore its project or parent folder first.'] : [])], ['Restore', () => setRecordTrash(id, false), unavailable]);
   }
-  byId('trash-title').textContent = projects ? 'Recently Deleted Projects' : 'Recently Deleted Documents and Folders';
-  byId('trash-empty').textContent = projects ? 'No deleted projects.' : 'No deleted documents or folders.';
-  byId('trash-empty').hidden = list.childElementCount > 0;
+  byId('trash-empty').hidden = projects.childElementCount > 0;
+  byId('trash-items-empty').hidden = others.childElementCount > 0;
   byId('trash-error').textContent = problem?.message || '';
   byId('trash-error').hidden = !problem;
-}
-function openTrash(projects) {
-  renderTrash(projects);
-  byId('trash-dialog').showModal();
 }
 async function writeTrashRecord(id, original, updated, checked) {
   if (purgedItems.has(id)) throw new Error('This item has already been permanently deleted.');
@@ -10979,7 +10950,7 @@ async function setRecordTrash(id, trashed) {
       queueProjectSync();
     }
     if (trashed || kind === 'project') rememberWorkspace();
-    const type = kind[0].toUpperCase() + kind.slice(1);
+    const type = kindName(kind);
     status((trashed ? type + ' moved to ' + destination : type + ' restored') + (waiting ? '.' + projectFolderWaiting : ''),
       waiting ? 'Pending' : trashed ? 'Deleted' : 'Restored');
   } catch (error) {
@@ -10990,9 +10961,11 @@ async function setRecordTrash(id, trashed) {
   } finally { setBusy(false); }
 }
 byId('delete-project').onclick = () => setRecordTrash(projectId, true);
-byId('browse-trash').onclick = () => openTrash(true);
+byId('browse-trash').onclick = () => {
+  renderTrash();
+  byId('trash-dialog').showModal();
+};
 byId('delete-item').onclick = () => setRecordTrash(active, true);
-byId('browse-item-trash').onclick = () => openTrash(false);
 byId('close-trash').onclick = () => byId('trash-dialog').close();
 
 function binderOrder(entries, root = '', project = projectId) {
@@ -12070,7 +12043,7 @@ function restoreHistoryCopy(scope, version, dialog) {
     conflictOf: entry.kind === 'conflict' ? source.conflictOf || scope.chapter : '' };
   const folder = entry.snapshotKind === 'folder';
   if (!restoreItemCopy(entries, source, restored, suffix,
-    folder ? 'Snapshot restored as a new folder.' : 'Version restored as a new document.', dialog, folder ? 'folder' : 'document')) {
+    folder ? 'Snapshot restored as a new folder.' : 'Version restored as a new chapter.', dialog, folder ? 'folder' : 'document')) {
     const message = 'Device storage is unavailable or full. The copy could not be saved.';
     if (dialog) byId('history-compare-message').textContent = message;
     else {
@@ -12987,13 +12960,13 @@ function renderPaneItem(pane, doc, entries) {
       icon.replaceChildren(binderItemGlyph(kind));
     }
     const action = 'Open ' + label(doc) + ' in Writing Window';
-    icon.setAttribute('aria-label', icon.disabled ? (folder ? 'Folder' : 'Document') : action);
+    icon.setAttribute('aria-label', icon.disabled ? (folder ? 'Folder' : 'Chapter') : action);
     icon.title = icon.disabled ? '' : 'Double-click to open in Writing Window';
   }
   pane.title.hidden = !doc;
   pane.title.readOnly = !projectId || doc?.trashed === true;
   pane.title.maxLength = folder ? 120 : 180;
-  pane.title.setAttribute('aria-label', folder ? 'Folder title' : 'Document title');
+  pane.title.setAttribute('aria-label', folder ? 'Folder title' : 'Chapter title');
   pane.body.hidden = !writing;
   pane.folder.hidden = !folder;
   pane.empty.hidden = Boolean(doc);
@@ -13072,6 +13045,8 @@ function updateFormatActions() {
   if (!selection.rangeCount || !selectionInEditor(selection.getRangeAt(0))) return;
   const range = selection.getRangeAt(0);
   rememberTextSelection(selection);
+  // While a window or a text box is in use, the browser answers for that box and not for the chapter.
+  if (document.activeElement?.closest('dialog, input, textarea, select')) return;
   for (const button of byId('format-actions').querySelectorAll('[data-format][aria-pressed]')) {
     button.setAttribute('aria-pressed', String(document.queryCommandState(button.dataset.format)));
   }
@@ -13711,7 +13686,11 @@ function bindSettingsTabs(dialog) {
   }
   return select;
 }
-function openSettings(tab) {
+byId('open-settings').onclick = () => {
+  applicationTheme.value = settings.theme;
+  interfaceSize.value = settings.interfaceSize;
+  byId('phone-start-view').value = settings.phoneStartView;
+  byId('device-spelling-setting').checked = settings.deviceSpelling;
   syncSchedule.value = settings.mode;
   syncMinutes.value = settings.minutes;
   byId('sync-before-close').checked = settings.syncOnClose;
@@ -13724,11 +13703,13 @@ function openSettings(tab) {
   showSettingsFonts(settings.font);
   for (const [name, field] of Object.entries(documentSettingsFields)) field.value = settings[name];
   byId('settings-error').hidden = true;
+  shortcutQuery.value = '';
+  renderKeyboardShortcuts();
+  const tab = byId('settings-tab-appearance');
   selectSettingsTab(tab);
   settingsDialog.showModal();
   tab.focus();
-}
-byId('open-file-options').onclick = () => openSettings(byId('settings-tab-sync'));
+};
 byId('close-settings').onclick = () => settingsDialog.close();
 syncSchedule.onchange = updateSettingsSchedule;
 defaultDocumentFont.onchange = async () => {
@@ -13776,6 +13757,8 @@ settingsForm.onsubmit = event => {
   }
   const next = validSettings({
     ...settings,
+    theme: applicationTheme.value, interfaceSize: interfaceSize.value, phoneStartView: byId('phone-start-view').value,
+    deviceSpelling: byId('device-spelling-setting').checked,
     mode: syncSchedule.value, minutes: syncMinutes.valueAsNumber, syncOnClose: byId('sync-before-close').checked,
     font: defaultDocumentFont.value, typewriter: byId('typewriter-setting').checked, pastePreview: byId('paste-preview-setting').checked,
     ...Object.fromEntries(Object.entries(documentSettingsFields).map(([name, field]) => [name, field.valueAsNumber]))
@@ -13790,8 +13773,6 @@ settingsForm.onsubmit = event => {
   }
   settingsDialog.close();
 };
-const applicationSettings = byId('application-settings');
-const selectApplicationTab = bindSettingsTabs(applicationSettings);
 const applicationTheme = byId('application-theme');
 const interfaceSize = byId('application-interface-size');
 const shortcutQuery = byId('shortcut-query');
@@ -13826,11 +13807,11 @@ function previewAppearance() {
   renderAppearance({ theme: applicationTheme.value, interfaceSize: interfaceSize.value });
 }
 function shortcutRows() {
-  const menu = Array.from(byId('edit-menu').querySelectorAll('button:has(kbd)'), button => {
+  const menu = Array.from(document.querySelectorAll('.topbar button:has(kbd)'), button => {
     const key = button.querySelector('kbd').textContent;
     return {
-      action: button.querySelector('span')?.textContent || button.textContent.replace(key, '').trim(),
-      location: button.dataset.editScope ? 'Edit → Find' : button.dataset.editFormat ? 'Edit → Text Formatting' : 'Edit',
+      action: button.querySelector('span').textContent,
+      location: button.closest('.command-menu').querySelector('summary').textContent,
       keys: button.dataset.editAction === 'redo' ? [key, 'Ctrl+Shift+Z'] : [key]
     };
   });
@@ -13838,10 +13819,8 @@ function shortcutRows() {
     action: style.name, location: 'Saved paragraph styles', keys: [keyboardStyleLabel(style.shortcut)]
   }));
   return [
-    { action: 'Save to OneDrive', location: 'Connection → OneDrive', keys: ['Ctrl+S'] },
-    { action: 'Go to Chapter', location: 'Workspace', keys: ['Ctrl+K'] },
-    { action: 'Binder item actions', location: 'Focused Binder item', keys: ['Shift+F10', 'Menu key'] },
     ...menu,
+    { action: 'Binder item actions', location: 'Focused Binder item', keys: ['Shift+F10', 'Menu key'] },
     { action: 'Next match', location: 'Find field', keys: ['Enter'] },
     { action: 'Previous match', location: 'Find field', keys: ['Shift+Enter'] },
     { action: 'Replace current match', location: 'Replace field', keys: ['Enter'] },
@@ -13888,19 +13867,6 @@ function renderKeyboardShortcuts() {
     return row;
   }));
 }
-byId('open-application-settings').onclick = () => {
-  applicationTheme.value = settings.theme;
-  interfaceSize.value = settings.interfaceSize;
-  byId('phone-start-view').value = settings.phoneStartView;
-  byId('device-spelling-setting').checked = settings.deviceSpelling;
-  byId('application-settings-error').hidden = true;
-  shortcutQuery.value = '';
-  renderKeyboardShortcuts();
-  const tab = byId('application-tab-appearance');
-  selectApplicationTab(tab);
-  applicationSettings.showModal();
-  tab.focus();
-};
 applicationTheme.onchange = interfaceSize.onchange = previewAppearance;
 shortcutQuery.oninput = renderKeyboardShortcuts;
 shortcutQuery.onkeydown = event => {
@@ -13911,21 +13877,7 @@ shortcutQuery.onkeydown = event => {
     renderKeyboardShortcuts();
   }
 };
-byId('close-application-settings').onclick = () => applicationSettings.close();
-applicationSettings.addEventListener('close', () => { if (!applicationSettings.open) renderAppearance(settings); });
-byId('application-settings-form').onsubmit = event => {
-  event.preventDefault();
-  try {
-    saveDeviceSettings(validSettings({ ...settings, theme: applicationTheme.value, interfaceSize: interfaceSize.value,
-      phoneStartView: byId('phone-start-view').value,
-      deviceSpelling: byId('device-spelling-setting').checked }));
-    applicationSettings.close();
-  } catch {
-    const error = byId('application-settings-error');
-    error.textContent = 'Application settings couldn’t be saved on this device.';
-    error.hidden = false;
-  }
-};
+settingsDialog.addEventListener('close', () => { if (!settingsDialog.open) renderAppearance(settings); });
 const paragraphStyleMenu = byId('editor-paragraph-styles');
 const customStyleDialog = byId('custom-paragraph-styles-dialog');
 const customStyleForm = byId('custom-style-form');
@@ -13977,7 +13929,7 @@ function customStyleError(message) {
   customStyleMessage.hidden = !message;
 }
 function updateParagraphStyleMenus() {
-  if (applicationSettings.open) renderKeyboardShortcuts();
+  if (settingsDialog.open) renderKeyboardShortcuts();
   if (paragraphStyleMenu.open) renderParagraphStyleChoices();
   if (customStyleDialog.open && customStyleForm.hidden) renderCustomStyleLibrary();
 }
@@ -15925,7 +15877,7 @@ function updateFindCount() {
   let empty = 'No matches';
   if (findScope.value === 'folder' && !findFolder.value) empty = 'Choose a folder to search.';
   else if (findScope.value === 'project' && !projectId) empty = 'Choose a project to search.';
-  else if (findScope.value === 'document' && (byId('editor').hidden || body.hidden)) empty = 'Open a document to search its text.';
+  else if (findScope.value === 'document' && (byId('editor').hidden || body.hidden)) empty = 'Open a chapter to search its text.';
   findSummary.textContent = findMatches.length ? (findIndex + 1) + ' of ' + findMatches.length +
     (findMatches.length === 1 ? ' match' : ' matches') : empty;
   const items = findGroups.length;
@@ -15945,7 +15897,7 @@ function updateReplaceControls() {
   const count = selectedScope ? selectedFindMatches().length : 0;
   findControl('find-selection-row').hidden = findScope.value !== 'document';
   findSelectedOnly.disabled = !selectionAvailable && !findSelectedOnly.checked;
-  findSelectedOnly.title = selectionAvailable ? '' : 'Select text in the document before opening Find.';
+  findSelectedOnly.title = selectionAvailable ? '' : 'Select text in the chapter before opening Find.';
   for (const id of ['replace-one', 'replace-find', 'replace-all']) {
     const button = findControl(id);
     const restricted = id === 'replace-all' && selectedScope;
@@ -16286,8 +16238,7 @@ document.addEventListener('keydown', event => {
   openFind(event.shiftKey ? 'project' : 'document', workspaceSearchText.value);
 });
 
-const editMenu = byId('edit-menu');
-const editSummary = editMenu.querySelector('summary');
+const editMenus = [byId('edit-menu'), byId('format-menu')];
 let editField;
 function editTextField(element) {
   return element === workspaceSearchText || element === inspectorNotes || element === title ? element : null;
@@ -16295,18 +16246,7 @@ function editTextField(element) {
 function activeEditField() {
   return editField?.getClientRects().length && !editField.disabled ? editField : null;
 }
-editSummary.addEventListener('pointerdown', () => {
-  editField = editTextField(document.activeElement);
-  keepChapterSelection();
-});
-editSummary.addEventListener('focusin', event => {
-  if (event.relatedTarget && !editMenu.contains(event.relatedTarget)) editField = editTextField(event.relatedTarget);
-});
-editMenu.addEventListener('toggle', () => {
-  if (!editMenu.open) {
-    for (const group of editMenu.querySelectorAll('details[open]')) group.open = false;
-    return;
-  }
+function renderEditCommands() {
   const field = activeEditField();
   const chapter = drafts[active];
   const hasDocument = Boolean(chapter && !body.hidden);
@@ -16319,17 +16259,26 @@ editMenu.addEventListener('toggle', () => {
     undo: writable && Boolean(field || history?.undo.length),
     redo: writable && Boolean(field || history?.redo.length),
     cut: writable && selected, copy: (field || hasDocument) && selected,
-    paste: writable, 'paste-plain': writable, 'paste-preview': canFormat, 'select-all': field || hasDocument
+    paste: writable, 'paste-plain': writable, 'paste-preview': canFormat, 'select-all': field || hasDocument,
+    'check-spelling': canFormat && projectId, 'dictionary-add': canFormat && projectId
   };
-  for (const [action, available] of Object.entries(enabled)) {
-    editMenu.querySelector('[data-edit-action="' + action + '"]').disabled = !available;
+  for (const menu of editMenus) for (const button of menu.querySelectorAll('button')) {
+    const { editScope, editAction, editFormat, editTool } = button.dataset;
+    if (editScope) button.disabled = editScope !== 'document' && !projectId;
+    else if (editFormat || editTool || editAction) button.disabled = !(editAction in enabled ? enabled[editAction] : canFormat);
   }
-  for (const group of editMenu.querySelectorAll('[data-edit-formatting]')) group.hidden = !canFormat;
-  editMenu.querySelector('[data-edit-spelling]').hidden = !canFormat || !projectId;
-  for (const button of editMenu.querySelectorAll('[data-edit-scope]:not([data-edit-scope=document])')) {
-    button.disabled = !projectId;
-  }
-});
+}
+for (const menu of editMenus) {
+  const summary = menu.querySelector('summary');
+  summary.addEventListener('pointerdown', () => {
+    editField = editTextField(document.activeElement);
+    keepChapterSelection();
+  });
+  summary.addEventListener('focusin', event => {
+    if (event.relatedTarget && !editMenus.some(item => item.contains(event.relatedTarget))) editField = editTextField(event.relatedTarget);
+  });
+  menu.addEventListener('toggle', () => { if (menu.open) renderEditCommands(); });
+}
 
 function revealEditTool(name) {
   const tool = editingPinTools.get(name);
@@ -16373,7 +16322,7 @@ const chapterEditActions = {
   'dictionary-add': () => openSpelling('dictionary', wordAtChapterCaret())
 };
 document.addEventListener('click', event => {
-  const button = event.target.closest('#edit-menu button');
+  const button = event.target.closest(':is(#edit-menu, #format-menu) :is([data-edit-scope], [data-edit-format], [data-edit-tool], [data-edit-action])');
   if (!button || button.disabled) return;
   const { editScope, editFormat, editTool, editAction } = button.dataset;
   if (editScope) {
@@ -16399,6 +16348,19 @@ document.addEventListener('click', event => {
     applyChapterUndo(editAction);
   } else if (!document.execCommand(editAction) && ['cut', 'copy'].includes(editAction)) {
     status('Use your device’s ' + (editAction === 'copy' ? 'Copy' : 'Cut') + ' command for the selected text.', 'Clipboard');
+  }
+});
+
+// The View menu works the buttons on the screen, so both always show and do the same.
+const viewMenu = byId('view-menu');
+const viewCommands = Array.from(viewMenu.querySelectorAll('[data-view]'), item => [item, document.querySelector(item.dataset.view)]);
+for (const [item, control] of viewCommands) item.onclick = () => control.click();
+viewMenu.addEventListener('toggle', () => {
+  if (viewMenu.open) for (const [item, control] of viewCommands) {
+    const on = control.getAttribute('aria-pressed') ?? control.getAttribute('aria-expanded');
+    if (on) item.setAttribute('aria-pressed', on);
+    item.disabled = control.disabled;
+    item.hidden = getComputedStyle(control).display === 'none';
   }
 });
 
