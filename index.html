@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
-<meta name="application-version" content="1.2.41">
+<meta name="application-version" content="1.2.42">
 <meta name="referrer" content="no-referrer">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; font-src data:; img-src 'self' data:; connect-src https:; worker-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'none'">
 <title>Quillwright</title>
@@ -109,7 +109,6 @@ select { background: var(--paper); border-color: var(--line); min-width: 0; }
 :focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
 .row { display: flex; flex-wrap: wrap; align-items: center; gap: 0 .3rem; }
 
-#onedrive-line { display: flex; align-items: center; gap: .4rem; margin: 0; padding: .3rem .7rem; border-bottom: 1px solid var(--line); color: var(--sync-colour); }
 .onedrive-indicator { --sync-colour: var(--muted); --sync-mark: "–"; }
 .onedrive-indicator[data-state=connected] { --sync-colour: var(--accent); --sync-mark: "•"; }
 .onedrive-indicator[data-state=synced] { --sync-colour: var(--accent); --sync-mark: "✓"; }
@@ -386,7 +385,7 @@ a { color: var(--accent); }
 .topbar kbd { flex: none; color: var(--muted); font: inherit; font-size: var(--small-font-size); }
 .topbar .menu-items button[aria-pressed=true] { box-shadow: inset 2px 0 var(--accent); color: var(--accent); }
 .submenu > summary { justify-content: space-between; padding-inline: calc(.7rem + 1px); }
-.toolbar-overflow > #open-settings { padding-inline: calc(.5rem - 1px); }
+.toolbar-overflow > :is(#open-onedrive, #open-settings) { padding-inline: calc(.5rem - 1px); }
 .toolbar-strip { display: flex; flex-wrap: nowrap; align-items: center; justify-content: flex-start; min-width: 0; white-space: nowrap; }
 .toolbar-strip > * { flex: none; }
 .toolbar-strip > [data-toolbar-fixed] { max-width: 50%; overflow: hidden; text-overflow: ellipsis; }
@@ -1137,13 +1136,24 @@ body.history-reader { display: block; height: auto; min-height: 100dvh; overflow
 .history-reader h1 { margin: 0; font-family: var(--writing-font); overflow-wrap: anywhere; }
 .history-reader .hint { margin: .15rem 0 .75rem; }
 #compile-preset-controls { margin-bottom: .4rem; flex-wrap: wrap; }
-#sync-summary { margin: .3rem 0; }
-#sync-summary > div { display: grid; grid-template-columns: minmax(7.5rem, .75fr) minmax(0, 1.5fr); gap: .35rem; border-bottom: 1px solid var(--line); padding: .3rem 0; }
-#sync-summary dt { font-weight: 650; }
-#sync-summary dd { margin: 0; overflow-wrap: anywhere; }
-#sync-summary dd details { margin-top: .15rem; }
-#sync-summary dd summary { width: fit-content; color: var(--accent); cursor: pointer; }
-#sync-summary dd ul { margin: .15rem 0; padding: 0 0 0 1rem; max-height: 8rem; overflow: auto; }
+.sync-rows { margin: .3rem 0; }
+.sync-rows > div { display: grid; grid-template-columns: minmax(7.5rem, .75fr) minmax(0, 1.5fr); gap: .35rem; border-bottom: 1px solid var(--line); padding: .3rem 0; }
+.sync-rows dt { font-weight: 650; }
+.sync-rows dd { margin: 0; overflow-wrap: anywhere; }
+.sync-rows dd details { margin-top: .15rem; }
+.sync-rows dd summary { width: fit-content; color: var(--accent); cursor: pointer; }
+.sync-rows dd ul { margin: .15rem 0; padding: 0 0 0 1rem; max-height: 8rem; overflow: auto; }
+#onedrive-line { display: flex; align-items: center; gap: .45rem; }
+#onedrive-line .primary { margin-inline-start: auto; }
+#onedrive-state { color: var(--sync-colour); font-size: calc(var(--control-font-size) + 2px); }
+#onedrive-window .onedrive-icon::after { background: var(--paper); }
+#onedrive-window .hint { margin-block: .25rem; }
+#onedrive-window .hint:empty { display: none; }
+#conflict-actions { margin-bottom: .6rem; }
+#onedrive-window #conflict-versions pre { max-height: 32dvh; }
+#onedrive-more > summary { width: fit-content; color: var(--accent); cursor: pointer; }
+#onedrive-window > .row { margin-top: .5rem; }
+#onedrive-window > .row > #close-onedrive { margin-inline-start: auto; }
 #sync-report { width: 100%; min-height: 8rem; }
 #conflict-versions, #history-comparison { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .45rem; }
 :is(#conflict-versions, #history-comparison) pre { white-space: pre-wrap; overflow-wrap: anywhere; max-height: 42dvh; overflow: auto; margin: .25rem 0; padding: .4rem; border: 1px solid var(--line); font: inherit; }
@@ -1171,7 +1181,7 @@ body.history-reader { display: block; height: auto; min-height: 100dvh; overflow
   #writing-panes[data-split=side-by-side] .writing-text { padding-inline: .85rem; }
   .writing-pane[data-pinned] .pane-heading::after { content: none; }
   .chapter-step { min-width: 36px; }
-  #sync-summary > div { grid-template-columns: minmax(6.25rem, .75fr) minmax(0, 1.5fr); }
+  .sync-rows > div { grid-template-columns: minmax(6.25rem, .75fr) minmax(0, 1.5fr); }
 }
 </style>
 <!--
@@ -1472,6 +1482,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
       <button id="open-writing-window" hidden disabled>Open Writing Window</button>
       <button id="open-snapshots" class="menu-section" disabled>Take Snapshot</button>
       <button id="open-chapter-history" aria-controls="chapter-history" disabled>Snapshots</button>
+      <button id="open-onedrive-revisions" aria-controls="chapter-history" disabled>OneDrive Revisions</button>
       <button id="open-bookmarks" aria-haspopup="dialog" disabled>Bookmarks</button>
       <button id="delete-item" class="menu-section" disabled>Delete Chapter</button>
     </div>
@@ -1491,20 +1502,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
       <button type="button" data-view="#editor-layout [data-split=stacked]">Top and Bottom</button>
     </div>
   </details>
-  <details id="onedrive-menu" class="command-menu onedrive-indicator">
-    <summary>OneDrive</summary>
-    <div class="menu-items">
-      <p id="onedrive-line"><span class="onedrive-icon" aria-hidden="true"><svg class="format-icon" viewBox="0 0 20 20" fill="none" stroke="currentColor"><path d="M5.5 15.5a3.5 3.5 0 0 1-.6-6.9 5.2 5.2 0 0 1 9.8-.9 3.9 3.9 0 0 1 .3 7.8z"/></svg></span><span id="onedrive-state" role="status">Not connected</span></p>
-      <button id="connect">Connect OneDrive</button>
-      <button id="save"><span>Save to OneDrive</span><kbd aria-hidden="true">Ctrl+S</kbd></button>
-      <button id="save-project" disabled>Sync Project</button>
-      <button id="refresh" hidden>Refresh OneDrive</button>
-      <button id="open-sync-details" disabled>Sync Details</button>
-      <button id="open-onedrive-revisions" aria-controls="chapter-history" disabled>OneDrive Revisions</button>
-      <button id="open-sync-conflicts" disabled>Sync Conflicts</button>
-      <button id="disconnect" class="menu-section" hidden>Disconnect OneDrive</button>
-    </div>
-  </details>
+  <button type="button" id="open-onedrive" aria-haspopup="dialog">OneDrive</button>
   <button type="button" id="open-settings" aria-haspopup="dialog">Settings</button>
   <details class="command-menu">
     <summary>Help</summary>
@@ -1797,7 +1795,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
 </div>
 <footer id="app-footer">
   <div id="footer-left">
-    <button id="footer-onedrive" class="icon-button onedrive-indicator" aria-label="OneDrive status" type="button">
+    <button id="footer-onedrive" class="icon-button onedrive-indicator" aria-label="OneDrive" aria-haspopup="dialog" type="button">
       <span class="onedrive-icon" aria-hidden="true"><svg class="format-icon" viewBox="0 0 20 20" fill="none" stroke="currentColor"><path d="M5.5 15.5a3.5 3.5 0 0 1-.6-6.9 5.2 5.2 0 0 1 9.8-.9 3.9 3.9 0 0 1 .3 7.8z"/></svg></span>
     </button>
     <details id="footer-message" class="command-menu" hidden>
@@ -2280,24 +2278,23 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
   <div class="row"><button id="outline-close">Close</button></div>
 </dialog>
 <input type="file" id="backup-file" accept=".json,application/json" hidden>
-<dialog class="project-dialog" id="sync-details" aria-labelledby="sync-details-title">
-  <h2 id="sync-details-title">Sync Details</h2>
-  <strong id="sync-details-project"></strong>
-  <p id="sync-details-state" class="hint" role="status"></p>
-  <dl id="sync-summary"></dl>
-  <p class="hint">Pending changes are on this device. Another device’s offline edits appear here after it uploads them.</p>
-  <div class="row"><button id="check-sync">Check OneDrive</button><button id="retry-sync">Retry Sync</button><button id="sync-details-conflicts" hidden>Review Conflicts</button><button id="copy-sync-report">Copy Sync Report</button><button id="close-sync-details">Close</button></div>
-  <textarea id="sync-report" aria-label="Sync report" readonly hidden></textarea><p class="hint" id="sync-report-message" role="status"></p>
-</dialog>
-<dialog class="project-dialog" id="sync-conflicts" aria-labelledby="sync-conflicts-title">
-  <h2 id="sync-conflicts-title">Sync Conflicts</h2>
-  <p id="conflict-message" class="hint" role="status"></p>
-  <div id="conflict-actions" hidden>
+<dialog class="project-dialog onedrive-indicator" id="onedrive-window" aria-labelledby="onedrive-title">
+  <h2 id="onedrive-title">OneDrive</h2>
+  <div id="onedrive-line"><span class="onedrive-icon" aria-hidden="true"><svg class="format-icon" viewBox="0 0 20 20" fill="none" stroke="currentColor"><path d="M5.5 15.5a3.5 3.5 0 0 1-.6-6.9 5.2 5.2 0 0 1 9.8-.9 3.9 3.9 0 0 1 .3 7.8z"/></svg></span><strong id="onedrive-state" role="status"></strong><button class="primary" id="connect">Connect OneDrive</button><button class="primary" id="sync-now" title="Sync Now (Ctrl+S)" hidden>Sync Now</button></div>
+  <p id="onedrive-note" class="hint"></p>
+  <section id="conflict-actions" aria-label="Changed on two devices" hidden>
     <label class="field">Chapter <select id="conflict-chapter"></select></label>
     <div id="conflict-versions"><div><strong>This Device</strong><pre id="conflict-local" tabindex="0"></pre></div><div><strong>OneDrive</strong><pre id="conflict-remote" tabindex="0"></pre></div></div>
     <div class="row"><button class="primary" id="conflict-keep-both">Keep Both</button><button id="conflict-use-local">Use This Device</button><button id="conflict-use-remote">Use OneDrive</button></div>
-  </div>
-  <div class="row"><button id="close-sync-conflicts">Close</button></div>
+  </section>
+  <p class="hint" id="onedrive-message" role="status"></p>
+  <textarea id="sync-report" aria-label="OneDrive report" readonly hidden></textarea>
+  <dl id="onedrive-summary" class="sync-rows"></dl>
+  <details id="onedrive-more"><summary>More details</summary>
+    <dl id="sync-summary" class="sync-rows"></dl>
+    <p class="hint">Pending changes are on this device. Another device’s offline edits appear here after it uploads them.</p>
+  </details>
+  <div class="row"><button id="copy-sync-report">Copy Report</button><button id="disconnect" hidden>Disconnect</button><button id="close-onedrive">Close</button></div>
 </dialog>
 <dialog class="project-dialog" id="history-compare-dialog" aria-labelledby="history-compare-title">
   <h2 id="history-compare-title">Compare Chapter Versions</h2>
@@ -5046,7 +5043,7 @@ const projectFolderDescription = new RegExp('^Quillwright project (' + uuidPatte
 const projectFolderSuffix = new RegExp(' \\[Quillwright (' + uuidPattern + ')\\]$');
 const projectSections = { files: 'Files', snapshots: 'Snapshots', data: 'Data' };
 const projectManifestFormat = 'quillwright-project-folder';
-const projectFolderWaiting = ' Sync the project to finish organizing its OneDrive files.';
+const projectFolderWaiting = ' Sync again to finish organizing its OneDrive files.';
 const uuid = () => {
   const bytes = crypto.getRandomValues(new Uint8Array(16));
   bytes[6] = (bytes[6] & 15) | 64;
@@ -5429,18 +5426,16 @@ function renderProjects() {
       !entry.trashed && (entry.title || entry.body))) picker.add(new Option('Existing unfiled chapters', unfiledOption));
   for (const [id, project] of projects) picker.add(new Option(label(project), id));
   picker.value = projectId || (unfiledView ? unfiledOption : '');
-  byId('save-project').disabled = !projectId || busy;
   byId('rename-project').disabled = !projectId || busy;
   byId('delete-project').disabled = !projectId || busy;
   byId('compile-project').disabled = !projectId || document.body.classList.contains('compiling');
   byId('open-outline').disabled = !projectId;
-  for (const id of ['open-sync-details', 'open-sync-conflicts', 'read-manuscript', 'import-word']) byId(id).disabled = !projectId;
+  for (const id of ['read-manuscript', 'import-word']) byId(id).disabled = !projectId;
   refreshSyncDisplay();
   byId('download-backup').disabled = !projectId || busy;
   byId('open-project-dictionary').disabled = !projectId;
   byId('new').disabled = !projectId;
   byId('import').disabled = !projectId;
-  byId('save').disabled = !projectId || !item || busy;
   renderItemCommands(item);
   byId('binder-root').textContent = projectId ? label(entries.get(projectId)) : '';
   byId('binder-root').setAttribute('aria-label', byId('binder-root').textContent);
@@ -6205,8 +6200,7 @@ function clearSyncTimers() {
   clearInterval(scheduledSyncTimer);
   scheduledSyncTimer = undefined;
 }
-function pendingSyncWork() {
-  const entries = records();
+function pendingSyncWork(entries = records()) {
   const projects = new Set();
   const unfiled = [];
   for (const [id, item] of Object.entries(drafts)) {
@@ -6259,17 +6253,15 @@ function syncPendingChanges(checkActive = false, keepalive = false) {
 }
 function authUI() {
   byId('connect').hidden = Boolean(auth);
-  byId('refresh').hidden = !auth;
+  byId('sync-now').hidden = !auth;
   byId('disconnect').hidden = !auth;
   refreshSyncDisplay();
 }
 function setBusy(value) {
   busy = value;
-  byId('save').disabled = value || !projectId || !active;
   byId('history-restore-copy').disabled = value || !chapterHistory?.preview;
   byId('history-restore-chapter').disabled = value || restoringHistory || !chapterHistory?.preview;
   byId('disconnect').disabled = value;
-  byId('save-project').disabled = value || !projectId;
   byId('rename-project').disabled = value || !projectId;
   byId('delete-project').disabled = value || !projectId;
   byId('download-backup').disabled = value || !projectId;
@@ -7752,17 +7744,15 @@ async function syncProject(id, interactive, restorePosition = interactive, follo
     const organized = await organizeProjectFolder(id).catch(() => false);
     const settingsSaved = await saveOneDriveSettings();
     const needsSync = !stylesChecked || !settingsSaved || pendingParagraphStyles();
-    status(conflicts ? 'Some edits need review. Open OneDrive → Sync Details.' :
+    status(conflicts ? 'A chapter was changed on two devices. Open OneDrive to choose a version.' :
       pendingTrashRemoval(id) ? 'Some deleted files still need to be removed from OneDrive. Open Trash to retry.' :
-      !organized ? 'Writing synced. Some files are waiting to move into the project folder. Sync the project to retry.' :
+      !organized ? 'Writing synced. Some files are waiting to move into the project folder. Sync again to retry.' :
       needsSync ? 'Chapters synced. Some settings are waiting to sync.' : 'Project synced with OneDrive',
       conflicts ? 'Review edits' : needsSync || !organized || pendingTrashRemoval(id) ? 'Pending' : 'Completed');
-    if (conflicts && interactive && follow && projectConflicts(id).length && !byId('sync-details').open) openSyncConflicts(id);
+    if (conflicts && interactive && follow && projectConflicts(id).length) openOneDrive();
   } catch (error) { syncProblem = 'The last sync attempt could not finish.'; fail(error); }
   finally { setBusy(false); }
 }
-let syncDetailsProject = '';
-let conflictProject = '';
 let resolvingConflict = false;
 function projectConflicts(id, entries = records()) {
   return pendingProjectRecords(id, entries).filter(([key, draft]) => {
@@ -7784,9 +7774,30 @@ function syncCount(total, pending = 0, fromWindows = 0) {
   return total + ' in OneDrive' + (fromWindows ? ' · ' + fromWindows + ' from Windows' : '') +
     (pending ? ' · ' + pending + ' pending here' : '');
 }
+function syncConflicts(entries = records()) {
+  const projects = new Set(Object.values(drafts).flatMap(draft => draft.dirty && draft.projectId ? [draft.projectId] : []));
+  return [...projects].flatMap(id => projectConflicts(id, entries));
+}
+function pendingProjectSnapshots(project, entries) {
+  return [...snapshotsOnDevice.values()].filter(snapshot => {
+    const item = entries.get(snapshot.chapter);
+    return snapshot.project === project && !snapshot.synced && (!snapshot.owner || !folder || snapshot.owner === folder.drive) &&
+      item?.projectId === project && recordKind(item) !== 'project' && visibleRecord(entries, item);
+  });
+}
+function placeName(project, entries) { return project === projectId ? '' : ' (' + label(entries.get(project) || { title: '' }) + ')'; }
+// Everything on this device that OneDrive does not have yet, in every project and not only the open one.
+function waitingToUpload(entries = records()) {
+  const { projects, unfiled } = pendingSyncWork(entries);
+  if (projectId) projects.add(projectId);
+  return [...unfiled.map(id => label(drafts[id])), ...[...projects].flatMap(project => [
+    ...pendingProjectRecords(project, entries).map(([id, doc]) => id === project ? 'Project settings' : label(doc)),
+    ...pendingProjectSnapshots(project, entries).map(snapshot => snapshot.removed ? 'A removed snapshot' : 'Snapshot “' + snapshot.name + '”')
+  ].map(name => name + placeName(project, entries))),
+  ...(workspace.pending ? ['Your place in the text and other settings'] : []), ...(pendingParagraphStyles() ? ['Paragraph styles'] : [])];
+}
 function syncDetailsFor(project) {
   const entries = records();
-  const item = entries.get(project);
   const library = [...cloud].flatMap(([id, revisions]) => {
     const doc = revisions[0]?.doc;
     return doc && (id === project || doc.projectId === project) && visibleRecord(entries, doc) ? [[id, doc]] : [];
@@ -7811,8 +7822,7 @@ function syncDetailsFor(project) {
   const remoteSnapshots = [...cloudSnapshots.values()].filter(item => !item.removed && item.project === project &&
     !snapshotsOnDevice.get(item.id)?.removed && visibleSnapshotItem(item.chapter));
   const availableSnapshots = remoteSnapshots.map(item => snapshotsOnDevice.get(item.id)).filter(item => item?.synced && item.owner === folder?.drive);
-  const pendingSnapshots = [...snapshotsOnDevice.values()].filter(item => item.project === project && !item.synced &&
-    visibleSnapshotItem(item.chapter) && (!item.owner || !folder || item.owner === folder.drive));
+  const pendingSnapshots = pendingProjectSnapshots(project, entries);
   const layout = workspace.editorSetups[project];
   const split = layout?.mode && layout.mode !== 'single';
   const layoutUploaded = didUploadState('editorSetups', project, layout);
@@ -7829,14 +7839,9 @@ function syncDetailsFor(project) {
   const settingsPending = projectSettings.reduce((count, [group, entries]) => count + entries.filter(([id, state]) => pendingViewState(group, id, state)).length, 0);
   const windowsState = item => confirmedViews.get(item.writer)?.sourceDevice === 'windows';
   const fromWindows = ([, doc]) => doc.sourceDevice === 'windows';
-  const conflicts = projectConflicts(project, entries).length;
-  const stylesPending = pendingParagraphStyles();
-  const pendingCount = pending.length + viewsPending + pendingSnapshots.length + Number(layoutPending) + settingsPending + Number(stylesPending);
   const pendingIds = new Set(pending.map(([id]) => id));
   const confirmedViewIds = new Set(uploadedViews.map(([id]) => id));
   const rows = [
-    ['Last checked', libraryCheckedAt ? itemDate(new Date(libraryCheckedAt).toISOString()) : 'Waiting for a OneDrive check'],
-    ['Last upload here', uploadedAt ? itemDate(new Date(uploadedAt).toISOString()) : 'No upload recorded'],
     ['Project folder', cloudProjectFolders.get(project)?.name || 'Created when the project syncs'],
     ['Chapters and folders', syncCount(documents.length, pending.filter(([id]) => id !== project).length, documents.filter(fromWindows).length), [
       ...pending.map(([id, doc]) => (id === project ? 'Project settings' : label(doc)) + ' · Pending here'),
@@ -7860,175 +7865,171 @@ function syncDetailsFor(project) {
     ['Split and pin', layout ? (split ? layout.mode === 'stacked' ? 'Top and bottom' : 'Side by side' : 'Single pane') +
       (split && layout.pinned != null ? ' · ' + (layout.pinned === 0 ? 'First' : 'Second') + ' pane pinned' : '') +
       (layoutPending ? ' · Pending here' : layoutUploaded ? ' · In OneDrive' + (windowsState(layout) ? ' · From Windows' : '') : ' · Saved here') : 'No saved split yet',
-      split ? layout.items.flatMap((id, index) => entries.has(id) ? [label(entries.get(id)) + (layout.pinned === index ? ' · Pinned' : '')] : []) : []],
-    ['Sync conflicts', conflicts ? conflicts + ' to review' : 'None found on this device']
+      split ? layout.items.flatMap((id, index) => entries.has(id) ? [label(entries.get(id)) + (layout.pinned === index ? ' · Pinned' : '')] : []) : []]
   ];
   if (settingsPending) rows.push(['Other workspace changes', settingsPending + ' pending here']);
-  if (stylesPending) rows.push(['Paragraph styles', 'Changes pending here']);
-  const state = !navigator.onLine ? 'Offline. Edits stay on this device until it reconnects.' :
-    !auth ? 'Connect OneDrive to verify sync for this project.' : busy ? 'Checking OneDrive…' :
-    syncProblem || (!libraryCheckedAt ? 'Check OneDrive to see the latest project state.' :
-      !viewsCheckedAt ? 'Some device settings are waiting to be checked.' :
-      pendingCount ? 'This device has changes waiting to sync.' :
-        availableSnapshots.length < remoteSnapshots.length ? 'Some snapshots are waiting to download here.' :
-          'This device is up to date with the last OneDrive check.');
-  return { label: item ? label(item) : 'Project', rows, state, conflicts };
+  return { rows, downloading: availableSnapshots.length < remoteSnapshots.length };
 }
-function oneDriveStatus() {
+function oneDriveStatus(waiting = waitingToUpload()) {
   if (!navigator.onLine) return ['offline', 'Offline'];
   if (!auth) return ['disconnected', 'Not connected'];
   if (busy) return ['syncing', 'Syncing…'];
-  if (syncProblem) return ['error', 'Check sync'];
+  if (syncConflicts().length) return ['error', 'Choose a version'];
+  if (syncProblem) return ['error', 'Could not sync'];
   if (pendingTrashRemoval(projectId)) return ['pending', 'Trash pending'];
-  if (workspace.pending || pendingParagraphStyles()) return ['pending', 'Sync pending'];
-  if (projectId) {
-    const entries = records();
-    const pendingSnapshot = [...snapshotsOnDevice.values()].some(snapshot => {
-      const chapter = entries.get(snapshot.chapter);
-      return snapshot.project === projectId && !snapshot.synced && (!snapshot.owner || !folder || snapshot.owner === folder.drive) &&
-        chapter?.projectId === projectId && visibleRecord(entries, chapter);
-    });
-    if (pendingSnapshot || pendingProjectRecords(projectId, entries).length) return ['pending', 'Sync pending'];
-  }
-  return libraryCheckedAt ? ['synced', 'Up to date'] : ['connected', 'Connected'];
+  if (waiting.length) return ['pending', 'Waiting to upload'];
+  return libraryCheckedAt ? ['synced', 'Everything is saved'] : ['connected', 'Not checked yet'];
+}
+function oneDriveReport() {
+  const entries = records();
+  const waiting = waitingToUpload(entries);
+  const conflicts = syncConflicts(entries).length;
+  const [state, title] = oneDriveStatus(waiting);
+  const details = projectId ? syncDetailsFor(projectId) : { rows: [] };
+  const automatic = settings.mode !== 'manual';
+  const day = (time, none) => time ? itemDate(new Date(time).toISOString()) : none;
+  const note = !storageOk ? localMessage() : {
+    offline: 'Your writing is safe on this device. ' + (automatic ? 'It uploads when you’re online again.' : 'Press Sync Now when you’re online again.'),
+    disconnected: 'Nothing is uploaded until you connect OneDrive.',
+    error: conflicts ? 'A chapter was changed on two devices. Both versions are safe: use one, or keep both as chapters.' :
+      syncProblem + (automatic ? ' Quillwright tries again by itself.' : ' Press Sync Now to try again.'),
+    pending: pendingTrashRemoval(projectId) ? 'Some deleted files still need to be removed from OneDrive. Open Trash to retry.' :
+      automatic ? 'It uploads by itself in a moment.' : 'Press Sync Now to upload it.',
+    connected: 'Press Sync Now to check OneDrive.',
+    synced: !viewsCheckedAt ? 'Some device settings are still being checked.' : details.downloading ? 'Some snapshots are still waiting to download here.' : ''
+  }[state] || '';
+  const rows = [
+    ['Project', projectId ? label(entries.get(projectId)) : 'None open'],
+    ['Last checked', day(libraryCheckedAt, 'Not yet')], ['Last upload', day(uploadedAt, 'None recorded')],
+    ['Waiting', waiting.length > 3 ? waiting.length + ' changes' : waiting.join(', ') || 'Nothing', waiting.length > 3 ? waiting : []],
+    ['Conflicts', conflicts ? conflicts + (conflicts === 1 ? ' chapter' : ' chapters') + ' changed on two devices' : 'None']
+  ];
+  return { state, title, note, rows, details: details.rows };
+}
+function renderSyncRows(list, rows) {
+  const shown = new Set(Array.from(list.querySelectorAll('details[open]'), detail => detail.dataset.group));
+  list.replaceChildren(...rows.map(([name, value, items]) => {
+    const row = document.createElement('div');
+    writeMetadata(row, [[name, value]]);
+    if (items?.length) {
+      const details = document.createElement('details');
+      const summary = document.createElement('summary');
+      const list = document.createElement('ul');
+      details.dataset.group = name;
+      details.open = shown.has(name);
+      summary.textContent = 'Items';
+      summary.setAttribute('aria-label', name + ' items');
+      for (const item of items) {
+        const entry = document.createElement('li');
+        entry.textContent = item;
+        list.append(entry);
+      }
+      details.append(summary, list);
+      row.lastElementChild.append(details);
+    }
+    return row;
+  }));
 }
 function refreshSyncDisplay() {
-  const [state, label] = oneDriveStatus();
   const footer = byId('footer-onedrive');
-  const stateText = byId('onedrive-state');
-  const canRefresh = !busy && navigator.onLine;
-  const action = projectId ? 'Open Sync Details' : auth ? 'Refresh OneDrive' : 'Connect OneDrive';
+  const dialog = byId('onedrive-window');
+  const [state, title] = oneDriveStatus();
   byId('open-project-one-drive').disabled = !projectFolderUrl(projectId);
-  byId('onedrive-menu').dataset.state = footer.dataset.state = state;
-  if (stateText.textContent !== label) stateText.textContent = label;
-  stateText.title = state === 'error' ? syncProblem : '';
-  byId('refresh').disabled = !canRefresh;
-  footer.disabled = Boolean(!projectId && auth && !canRefresh);
-  footer.title = 'OneDrive · ' + label + ' · ' + action;
+  footer.dataset.state = dialog.dataset.state = state;
+  footer.title = 'OneDrive · ' + title;
   footer.setAttribute('aria-label', footer.title);
-  footer.setAttribute('aria-haspopup', projectId || !auth ? 'dialog' : 'false');
-  if (byId('sync-details').open) {
-    const report = syncDetailsFor(syncDetailsProject);
-    const shown = new Set(Array.from(byId('sync-summary').querySelectorAll('details[open]'), detail => detail.dataset.group));
-    byId('sync-details-project').textContent = report.label;
-    byId('sync-details-state').textContent = report.state;
-    byId('sync-summary').replaceChildren(...report.rows.map(([name, value, items]) => {
-      const row = document.createElement('div');
-      writeMetadata(row, [[name, value]]);
-      if (items?.length) {
-        const details = document.createElement('details');
-        const summary = document.createElement('summary');
-        const list = document.createElement('ul');
-        details.dataset.group = name;
-        details.open = shown.has(name);
-        summary.textContent = 'Items';
-        summary.setAttribute('aria-label', name + ' items');
-        for (const item of items) {
-          const entry = document.createElement('li');
-          entry.textContent = item;
-          list.append(entry);
-        }
-        details.append(summary, list);
-        row.lastElementChild.append(details);
-      }
-      return row;
-    }));
-    byId('sync-details-conflicts').hidden = !report.conflicts;
-    byId('check-sync').disabled = byId('retry-sync').disabled = busy || !navigator.onLine;
-  }
-  if (byId('sync-conflicts').open && !resolvingConflict) renderSyncConflicts();
+  if (!dialog.open) return;
+  const report = oneDriveReport();
+  if (byId('onedrive-state').textContent !== title) byId('onedrive-state').textContent = title;
+  byId('onedrive-note').textContent = report.note;
+  byId('sync-now').disabled = busy || !navigator.onLine;
+  renderSyncRows(byId('onedrive-summary'), report.rows);
+  renderSyncRows(byId('sync-summary'), report.details);
+  byId('onedrive-more').hidden = !report.details.length;
+  renderSyncConflicts();
 }
-async function checkSyncDetails(upload = false) {
-  if (busy || !navigator.onLine) return;
-  if (!auth) { openSetup(); return; }
-  const project = syncDetailsProject;
-  if (upload) await syncProject(project, true, true, false);
-  if (!auth || busy) return;
+async function downloadProjectSnapshots() {
+  if (!libraryCheckedAt || !projectId) return;
+  const entries = records();
+  await projectSnapshots(projectId, new Set([...entries].filter(([, item]) => item.projectId === projectId &&
+    recordKind(item) !== 'project' && visibleRecord(entries, item)).map(([id]) => id)));
+}
+// Opening the window only looks. Sync Now also uploads.
+async function checkOneDrive() {
+  if (busy || !auth || !navigator.onLine) return;
   setBusy(true);
-  if (!upload) status('Checking chapters and snapshots in OneDrive…', 'Loading');
+  status('Checking chapters and snapshots in OneDrive…', 'Loading');
   try {
-    let stylesChecked = true;
-    if (!upload) {
-      stylesChecked = await updateLibrary(true, false);
-      syncProblem = '';
-    }
-    if (libraryCheckedAt) {
-      const entries = records();
-      const chapters = new Set([...entries].filter(([, item]) => item.projectId === project &&
-        recordKind(item) !== 'project' && visibleRecord(entries, item)).map(([id]) => id));
-      await projectSnapshots(project, chapters);
-    }
-    if (!upload) status(stylesChecked ? 'OneDrive project check completed.' : 'Saved paragraph styles are waiting to be checked.',
-      stylesChecked ? 'Completed' : 'Pending');
+    const stylesChecked = await updateLibrary(true, false);
+    syncProblem = '';
+    await downloadProjectSnapshots();
+    status(stylesChecked ? 'OneDrive check completed.' : 'Saved paragraph styles are waiting to be checked.', stylesChecked ? 'Completed' : 'Pending');
   } catch (error) { syncProblem = 'The last OneDrive check could not finish.'; fail(error); }
   finally { setBusy(false); }
 }
-function openSyncDetails() {
-  if (!projectId) return;
-  syncDetailsProject = projectId;
+async function syncNow() {
+  if (busy || !auth || !navigator.onLine) return;
+  byId('onedrive-message').textContent = '';
+  await syncPendingChanges(true);
+  if (busy || !auth || syncProblem) return;
+  setBusy(true);
+  try { await downloadProjectSnapshots(); }
+  catch (error) { fail(error); }
+  finally { setBusy(false); }
+}
+function openOneDrive() {
+  const dialog = byId('onedrive-window');
+  if (dialog.open) return;
   byId('sync-report').hidden = true;
-  byId('sync-report-message').textContent = '';
-  byId('sync-details').showModal();
+  byId('onedrive-message').textContent = '';
+  dialog.showModal();
   refreshSyncDisplay();
   snapshotIndexOnDevice().then(refreshSyncDisplay).catch(() => {});
-  if (auth && !busy) checkSyncDetails();
+  checkOneDrive();
 }
-byId('open-sync-details').onclick = openSyncDetails;
+byId('open-onedrive').onclick = byId('footer-onedrive').onclick = openOneDrive;
+byId('sync-now').onclick = syncNow;
+byId('close-onedrive').onclick = () => byId('onedrive-window').close();
 byId('open-project-one-drive').onclick = () => {
   const url = projectFolderUrl(projectId);
   if (!url) return;
   if (window.quillwrightDesktop?.openOneDriveFolder) window.quillwrightDesktop.openOneDriveFolder(url).catch(fail);
   else window.open(url, '_blank', 'noopener,noreferrer');
 };
-byId('footer-onedrive').onclick = () => {
-  if (projectId) openSyncDetails();
-  else if (auth) refreshLibrary();
-  else openSetup();
-};
-byId('check-sync').onclick = () => checkSyncDetails();
-byId('retry-sync').onclick = () => checkSyncDetails(true);
-byId('close-sync-details').onclick = () => byId('sync-details').close();
 byId('copy-sync-report').onclick = async () => {
-  const report = syncDetailsFor(syncDetailsProject);
-  const copy = ['Quillwright Project Sync Report', 'Project · ' + report.label, report.state,
-    ...report.rows.map(([name, value]) => name + ' · ' + value)].join('\n');
-  const message = byId('sync-report-message');
+  const report = oneDriveReport();
+  const copy = ['Quillwright OneDrive Report', report.title, ...(report.note ? [report.note] : []),
+    ...[...report.rows, ...report.details].map(([name, value]) => name + ' · ' + value)].join('\n');
+  const message = byId('onedrive-message');
   try {
     await navigator.clipboard.writeText(copy);
-    message.textContent = 'Sync report copied.';
+    message.textContent = 'Report copied.';
   } catch {
     const field = byId('sync-report');
     field.value = copy;
     field.hidden = false;
     field.select();
-    message.textContent = 'Copy the selected sync report.';
+    message.textContent = 'Copy the selected report.';
   }
 };
 function renderSyncConflicts() {
   const select = byId('conflict-chapter');
-  const conflicts = projectConflicts(conflictProject);
+  const entries = records();
+  const conflicts = syncConflicts(entries);
   const id = conflicts.some(([id]) => id === select.value) ? select.value : conflicts[0]?.[0];
-  setPresetOptions(select, conflicts.map(([id, doc]) => [id, label(doc)]), id || '');
+  setPresetOptions(select, conflicts.map(([id, doc]) => [id, label(doc) + placeName(doc.projectId, entries)]), id || '');
   byId('conflict-actions').hidden = !id;
-  byId('conflict-message').textContent = id ? 'Both versions are available. Choose which version to use or keep both as chapters.' :
-    !auth ? 'Connect OneDrive to check for conflicting edits.' : 'No chapters need conflict review.';
   if (!id) return;
   const local = drafts[id];
   const remote = cloud.get(id)[0].doc;
   const [left, right] = snapshotDifferences(label(local) + '\n\n' + local.body, label(remote) + '\n\n' + remote.body);
   byId('conflict-local').replaceChildren(left);
   byId('conflict-remote').replaceChildren(right);
-  for (const action of ['keep-both', 'use-local', 'use-remote']) byId('conflict-' + action).disabled = busy;
-}
-function openSyncConflicts(id) {
-  if (!id || byId('sync-conflicts').open) return;
-  conflictProject = id;
-  byId('sync-conflicts').showModal();
-  renderSyncConflicts();
+  for (const action of ['keep-both', 'use-local', 'use-remote']) byId('conflict-' + action).disabled = busy || resolvingConflict;
 }
 async function resolveSyncConflict(choice) {
   const id = byId('conflict-chapter').value;
-  if (busy || resolvingConflict || !projectConflicts(conflictProject).some(([chapter]) => chapter === id)) return;
+  if (busy || resolvingConflict || !syncConflicts().some(([chapter]) => chapter === id)) return;
   const draft = drafts[id];
   const remote = cloud.get(id)[0];
   const owner = folder.drive;
@@ -8037,7 +8038,7 @@ async function resolveSyncConflict(choice) {
   let copy;
   let feedback;
   resolvingConflict = true;
-  for (const action of ['keep-both', 'use-local', 'use-remote']) byId('conflict-' + action).disabled = true;
+  renderSyncConflicts();
   try {
     if (choice === 'remote') await writeSnapshots([{ id: uuid(), project: draft.projectId, chapter: id, owner, sourceDevice,
       name: 'Edits before conflict resolution', captured: now, content: chapterContent(original) }]);
@@ -8067,16 +8068,13 @@ async function resolveSyncConflict(choice) {
   } finally {
     resolvingConflict = false;
     refreshSyncDisplay();
-    byId('conflict-message').textContent = feedback;
+    byId('onedrive-message').textContent = feedback;
   }
 }
-byId('open-sync-conflicts').onclick = () => openSyncConflicts(projectId);
-byId('sync-details-conflicts').onclick = () => openSyncConflicts(syncDetailsProject);
 byId('conflict-chapter').onchange = renderSyncConflicts;
 byId('conflict-keep-both').onclick = () => resolveSyncConflict('both');
 byId('conflict-use-local').onclick = () => resolveSyncConflict('local');
 byId('conflict-use-remote').onclick = () => resolveSyncConflict('remote');
-byId('close-sync-conflicts').onclick = () => byId('sync-conflicts').close();
 
 function validProjectPreset(state) {
   if (!state || typeof state.project !== 'string' || !idPattern.test(state.project) ||
@@ -8810,7 +8808,6 @@ byId('project-form').onsubmit = event => {
   drafts[key] = { title: name, body: '', kind: 'project', created: updated, updated, dirty: true };
   showProject(key);
 };
-byId('save-project').onclick = () => syncProject(projectId, true);
 function moveItem(id, value) {
   if (busy || !/^[fp]:/.test(value)) return false;
   const entries = records();
@@ -8961,11 +8958,10 @@ byId('toggle-focus').onclick = () => setFocusMode(!byId('layout').classList.cont
 if (!writingId && read(localStorage, 'quillwright-focus', false)) setFocusMode(true);
 byId('connect').onclick = openSetup;
 byId('disconnect').onclick = () => {
+  if (!confirm('Disconnect OneDrive on this device? Your writing stays here, but nothing is uploaded until you connect again.')) return;
   localStorage.removeItem(connectedKey);
   disconnect();
 };
-byId('refresh').onclick = refreshLibrary;
-byId('save').onclick = saveOneDrive;
 byId('download').onclick = downloadDraft;
 byId('compile-project').onclick = openCompile;
 byId('compile-chapters').onchange = updateCompileSelection;
@@ -10067,7 +10063,7 @@ function renderItemMetadata(list, id, item, entries) {
     ['Location', path.join(' › ')],
     ['Date created', created],
     ['Last edited', modified],
-    ['OneDrive', saved ? 'Saved' : auth ? 'Sync pending' : 'On this device'],
+    ['OneDrive', saved ? 'Saved' : auth ? 'Waiting to upload' : 'On this device'],
     ['Colour label', colourNames.get(itemProperties(item).colourLabel)]
   ];
   if (isFolder) {
@@ -10557,7 +10553,7 @@ async function purgeTrashItem(id) {
     const checked = online ? await checkTrashOneDrive() : null;
     const entries = checkedTrashEntries(checked);
     if (projectId !== project || !inProjectTrash(entries, id, project)) {
-      throw new Error('This item changed. Refresh OneDrive and check Trash again.');
+      throw new Error('This item changed. Sync OneDrive and check Trash again.');
     }
     const item = entries.get(id);
     const ids = new Set([id, ...[...entries].filter(([, child]) =>
@@ -10852,7 +10848,7 @@ async function writeTrashRecord(id, original, updated, checked) {
   try {
     if (checked) {
       if (!await saveRecord(id, checked.root, checked.library)) {
-        throw new Error('This item changed on OneDrive. Refresh OneDrive and try again.');
+        throw new Error('This item changed on OneDrive. Sync OneDrive and try again.');
       }
     } else if (!persist()) {
       throw new Error('Device storage could not save the Trash change.');
@@ -10868,7 +10864,7 @@ async function writeTrashRecord(id, original, updated, checked) {
 }
 async function restoreTrashRecord(id, original, checked) {
   const revision = checked?.library.get(id)?.[0];
-  if (revision && !revision.doc.trashed) throw new Error('This item was already restored on OneDrive. Refresh OneDrive.');
+  if (revision && !revision.doc.trashed) throw new Error('This item was already restored on OneDrive. Sync OneDrive.');
   const item = revision ? { ...revision.doc, base: revision.id, owner: checked.drive } : original;
   const restored = { ...item, trashed: false, updated: new Date().toISOString(), dirty: true };
   await writeTrashRecord(id, original, restored, checked);
@@ -12530,7 +12526,7 @@ async function deleteBatch() {
     showProject(projectId, false);
     if (removed.length) rememberWorkspace();
     status(removed.length + ' moved to Trash' +
-      (failed.length ? ' · ' + failed.length + ' could not be deleted. Refresh OneDrive and try again.' : '') +
+      (failed.length ? ' · ' + failed.length + ' could not be deleted. Sync OneDrive and try again.' : '') +
       (waiting ? (failed.length ? '' : '.') + projectFolderWaiting : ''),
       failed.length ? 'Check status' : waiting ? 'Pending' : 'Deleted');
   } catch (error) { fail(error); }
@@ -13819,6 +13815,7 @@ function shortcutRows() {
     action: style.name, location: 'Saved paragraph styles', keys: [keyboardStyleLabel(style.shortcut)]
   }));
   return [
+    { action: 'Sync Now', location: 'OneDrive', keys: ['Ctrl+S'] },
     ...menu,
     { action: 'Binder item actions', location: 'Focused Binder item', keys: ['Shift+F10', 'Menu key'] },
     { action: 'Next match', location: 'Find field', keys: ['Enter'] },
@@ -15320,7 +15317,7 @@ function jumpToBookmark(id) {
   const item = entries.get(bookmark.chapter);
   if (!item || !visibleRecord(entries, item)) return;
   if (Date.parse(bookmark.updated) > Date.parse(item.updated)) {
-    bookmarkMessage.textContent = 'This bookmark is in a newer version of the chapter. Refresh OneDrive to open it.';
+    bookmarkMessage.textContent = 'This bookmark is in a newer version of the chapter. Sync OneDrive to open it.';
     return;
   }
   bookmarkMessage.textContent = '';
