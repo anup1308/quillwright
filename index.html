@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
-<meta name="application-version" content="1.2.43">
+<meta name="application-version" content="1.2.44">
 <meta name="referrer" content="no-referrer">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; font-src data:; img-src 'self' data:; connect-src https:; worker-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'none'">
 <title>Quillwright</title>
@@ -84,6 +84,7 @@ body {
   --workspace-row-height: calc(27px + var(--interface-row-increase));
   --format-row-height: calc(35px + var(--interface-row-increase));
   --editor-footer-height: calc(28px + var(--interface-row-increase));
+  --below-notices: var(--editor-footer-height);
   margin: 0;
   color: var(--ink);
   background: var(--paper);
@@ -154,7 +155,6 @@ select { background: var(--paper); border-color: var(--line); min-width: 0; }
 
 .layout {
   --font-control-width: 11rem;
-  --workspace-left-offset: calc(var(--binder-width) + var(--panel-divider-width));
   display: grid;
   min-height: calc(100dvh - 34px);
 }
@@ -188,10 +188,20 @@ select { background: var(--paper); border-color: var(--line); min-width: 0; }
   border-radius: var(--toolbar-field-radius);
 }
 .binder-tools { justify-content: flex-start; }
-.binder-heading { flex-wrap: nowrap; }
-.binder-heading .row { flex: 1; min-width: 0; justify-content: flex-end; flex-wrap: nowrap; }
-.binder-heading button { flex: none; white-space: nowrap; }
-.binder-heading .icon-button[aria-pressed=true], #toggle-binder-filters[data-filtered] { background: var(--active); color: var(--accent); }
+/* The buttons stay in view while the list below them scrolls. */
+.binder-heading { position: sticky; top: 0; z-index: 2; flex-wrap: nowrap; padding-inline-end: .1rem; }
+/* In a narrow binder the word drops to a second line, which does not show. */
+.binder .binder-heading h2 { flex: 0 99 auto; display: flex; flex-wrap: wrap; min-width: 0; height: 1.45em; overflow: hidden; }
+.binder-heading h2::before { content: ''; width: 1px; height: 1.45em; }
+#binder-quick-tools { flex: 1 1 10rem; display: flex; justify-content: flex-end; min-width: 0; }
+#binder-quick-tools > * { flex: 1 1 0; min-width: 0; max-width: 1.85rem; }
+#binder-quick-tools > .icon-button, #binder-create > summary {
+  display: grid; place-items: center; min-width: 0; min-height: calc(var(--format-row-height) - 6px); padding: 0; border-radius: var(--toolbar-field-radius);
+}
+#binder-create > .menu-items { min-width: 0; white-space: nowrap; }
+.binder-filtered { flex-wrap: nowrap; }
+.binder-filtered:not(:has(> :not([hidden]))) { display: none; }
+#binder-quick-tools .icon-button[aria-pressed=true], #toggle-binder-filters[data-filtered] { background: var(--active); color: var(--accent); }
 #binder-active-view { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--accent); }
 #binder-filter-empty { margin: 0; padding: .15rem .4rem; }
 #documents, #documents ul, .folder-children { list-style: none; margin: 0; padding: 0; }
@@ -233,36 +243,26 @@ select { background: var(--paper); border-color: var(--line); min-width: 0; }
 .workspace { display: flex; flex-direction: column; min-width: 0; }
 .editor-toolbars {
   --workspace-row-height: var(--format-row-height);
-  grid-area: 2 / 3 / 3 / -1;
+  grid-area: 1 / 3 / 2 / -1;
   min-width: 0;
   position: relative;
   z-index: 2;
   background: var(--editor-strip);
   box-shadow: inset 0 -1px var(--line);
 }
-.workspace-top {
-  --binder-create-width: 2.125rem;
-  grid-area: 1 / 1 / 2 / -1;
-  display: grid;
-  grid-template-columns: minmax(0, var(--workspace-left-offset)) minmax(0, calc(var(--font-control-width) + .12rem)) minmax(5rem, 1fr) auto;
-  gap: 0;
+/* The right end of the menu row. */
+.topbar { display: flex; align-items: center; }
+.topbar-commands { flex: 1 1 auto; }
+.topbar-tools { flex: 0 1 auto; display: flex; align-items: center; justify-content: flex-end; min-width: 0; }
+.topbar-tools > :not(#workspace-search) { flex: none; }
+#workspace-search { flex: 0 1 14rem; display: flex; min-width: 6rem; margin-inline-end: .3rem; }
+#open-search, #picker-chapter, #picker-words, #open-chapter-picker .menu-chevron, #phone-onedrive { display: none; }
+#go-back-chapter { display: flex; align-items: center; gap: .2rem; }
+@media screen and (max-width: 940px) {
+  #workspace-search { flex: none; min-width: 0; margin: 0; }
+  #workspace-search-text { display: none; }
+  #open-search { display: grid; }
 }
-#binder-quick-tools { grid-area: 1 / 1; display: flex; align-items: center; min-width: 0; }
-#binder-quick-tools > *, #binder-create > summary { width: var(--binder-create-width); }
-#binder-quick-tools > .icon-button, #binder-create > summary {
-  display: grid;
-  place-items: center;
-  min-width: 0;
-  min-height: calc(var(--workspace-row-height) - 1px);
-  padding: 0;
-  border-radius: var(--toolbar-field-radius);
-}
-#binder-create > summary { width: 100%; }
-#go-back-chapter {
-  grid-area: 1 / 2; justify-self: start; max-width: 100%; display: flex; align-items: center; gap: .2rem;
-  overflow: hidden; white-space: nowrap; text-overflow: ellipsis;
-}
-#workspace-search { grid-area: 1 / 3; display: flex; min-width: 0; max-width: 20rem; }
 #workspace-search-text {
   width: 100%;
   min-width: 0;
@@ -273,13 +273,6 @@ select { background: var(--paper); border-color: var(--line); min-width: 0; }
   border-radius: var(--toolbar-field-radius);
   background: var(--paper);
   color: var(--ink);
-}
-@media screen and (max-width: 650px) {
-  #binder-quick-tools { grid-column: 2; }
-  #binder-quick-tools > * { flex: 1 1 0; min-width: 0; max-width: var(--binder-create-width); }
-  #go-back-chapter { grid-area: 1 / 4; width: 1.5rem; padding: 0; font-size: 0; }
-  #go-back-chapter:not([hidden]) ~ .workspace-actions { margin-inline-start: 1.5rem; }
-  #workspace-search-text { font-size: 1rem; }
 }
 .sheet { display: flex; flex-direction: column; flex: 1; min-height: 0; }
 .editor-inner { display: flex; flex-direction: column; flex: 1; min-height: 0; }
@@ -365,8 +358,8 @@ a { color: var(--accent); }
 
 .layout { grid-template-columns: var(--binder-width) var(--panel-divider-width) minmax(0, 1fr) var(--panel-divider-width) var(--inspector-width); }
 .layout.no-inspector { grid-template-columns: var(--binder-width) var(--panel-divider-width) minmax(0, 1fr); }
-.binder, #binder-divider { grid-row: 2 / 4; }
-.workspace, .inspector, #inspector-divider { grid-row: 3; }
+.binder, #binder-divider { grid-row: 1 / 3; }
+.workspace, .inspector, #inspector-divider { grid-row: 2; }
 .binder { grid-column: 1; }
 .workspace { grid-column: 3; }
 .inspector { grid-column: 5; }
@@ -383,12 +376,14 @@ a { color: var(--accent); }
 .command-menu summary:hover, .command-menu[open] > summary { background: var(--active); }
 .menu-items { position: absolute; top: 100%; left: 0; z-index: 8; background: var(--paper); border: 1px solid var(--line); min-width: 12.5rem; box-shadow: 0 5px 14px var(--menu-shadow); }
 .menu-items button { display: block; width: 100%; text-align: left; border-radius: 0; padding-inline: .7rem; }
-.menu-items :is(button, .submenu) + .menu-section { border-top: 1px solid var(--line); }
+.menu-items :is(button, .submenu, .menu-field) + .menu-section { border-top: 1px solid var(--line); }
 #backup-note { max-width: 15rem; white-space: normal; margin: 0; padding: 0 .7rem .35rem; }
 :where(.topbar-commands > .command-menu) > .menu-items { max-height: calc(100dvh - 42px); overflow-y: auto; }
 .topbar .menu-items button:has(kbd) { display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
 .topbar kbd { flex: none; color: var(--muted); font: inherit; font-size: var(--small-font-size); }
 .topbar .menu-items button[aria-pressed=true] { box-shadow: inset 2px 0 var(--accent); color: var(--accent); }
+.menu-field { display: flex; align-items: center; justify-content: space-between; gap: .7rem; min-height: 28px; padding-inline: calc(.7rem + 1px) .4rem; font-size: var(--control-font-size); }
+.menu-field select { min-height: 24px; }
 .submenu > summary { justify-content: space-between; padding-inline: calc(.7rem + 1px); }
 .toolbar-overflow > :is(#open-onedrive, #open-settings) { padding-inline: calc(.5rem - 1px); }
 .toolbar-strip { display: flex; flex-wrap: nowrap; align-items: center; justify-content: flex-start; min-width: 0; white-space: nowrap; }
@@ -494,7 +489,7 @@ a { color: var(--accent); }
   position: fixed;
   z-index: 7;
   inset-inline-start: .45rem;
-  inset-block-end: calc(var(--editor-footer-height) + .45rem);
+  inset-block-end: calc(var(--below-notices) + .45rem);
   display: flex;
   align-items: center;
   gap: .4rem;
@@ -510,7 +505,7 @@ a { color: var(--accent); }
 :is(#undo-trash-move, #load-new-version) { flex: none; color: var(--accent); text-decoration: underline; text-underline-offset: .16em; }
 body.writing-only #trash-undo-notice, body.phone-typing #new-version { display: none !important; }
 #later-new-version { flex: none; }
-#new-version:has(~ #trash-undo-notice:not([hidden])) { inset-block-end: calc(var(--editor-footer-height) + 3.2rem); }
+#new-version:has(~ #trash-undo-notice:not([hidden])) { inset-block-end: calc(var(--below-notices) + 3.2rem); }
 #trash-error, #purge-error { color: var(--danger); }
 @media screen and (max-width: 650px) {
   .topbar-commands > button, .command-menu summary, .menu-items button, .panel-bar button, .panel-bar select, .inspector > select,
@@ -624,12 +619,13 @@ body.writing-only #trash-undo-notice, body.phone-typing #new-version { display: 
 }
 .writing-pane { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
 .pane-heading { display: grid; flex: none; grid-template-columns: auto auto auto minmax(0, 1fr) auto auto; align-items: center; background: var(--editor-strip); border-bottom: 1px solid var(--line); }
-.binder > .panel-bar, .workspace-top, #format-tools, .pane-heading, .inspector-heading {
+.binder > .panel-bar, #format-tools, .pane-heading, .inspector-heading {
   min-height: var(--workspace-row-height);
 }
-.workspace-top button, .pane-heading #editor-layout > summary {
+.topbar-tools button, .pane-heading #editor-layout > summary {
   min-height: calc(var(--workspace-row-height) - 1px);
 }
+.binder > .binder-heading { min-height: var(--format-row-height); }
 .chapter-step {
   display: grid; place-items: center; min-width: 28px; padding: 0; border-radius: 4px;
 }
@@ -769,7 +765,7 @@ body.writing-only .chapter-step { display: none; }
 #format-tools :is(button, select, summary) { min-height: 32px; }
 @media screen and (max-width: 650px) {
   #format-tools :is(button, select, summary) { min-height: 36px; }
-  .layout { --font-control-width: clamp(7.2rem, 31vw, 8rem); --workspace-left-offset: 0px; }
+  .layout { --font-control-width: clamp(7.2rem, 31vw, 8rem); }
   #editor-layout > summary { min-height: 34px; }
   .spacing-fields input { font-size: var(--mobile-input-font-size); }
 }
@@ -813,7 +809,7 @@ body.writing-only .chapter-step { display: none; }
   font-size: calc(.72rem + var(--app-font-increase));
   line-height: 1.17;
 }
-.workspace-actions { grid-area: 1 / 4; justify-self: end; display: flex; align-items: center; }
+.workspace-actions { display: flex; align-items: center; }
 .icon-button { display: grid; place-items: center; flex: none; min-width: 27px; min-height: 24px; padding: 0; }
 #toggle-inspector .details-side { fill: none; }
 #toggle-inspector[aria-expanded=true] .details-side { fill: var(--active); }
@@ -843,6 +839,7 @@ body.writing-only .chapter-step { display: none; }
 #footer-right select:hover:not(:disabled) { background: var(--active); }
 #footer-colour-dot { position: absolute; inset: 50% auto auto .32rem; width: .5rem; height: .5rem; transform: translateY(-50%); pointer-events: none; }
 #footer-colour-dot:not([hidden]) + select { padding-inline-start: 1.04rem; }
+.topbar-commands > .toolbar-more > summary > :first-child, #phone-message { display: none; }
 .menu-chevron { width: .35rem; height: .35rem; flex: none; border: solid currentColor; border-width: 0 var(--format-stroke-width) var(--format-stroke-width) 0; transform: rotate(45deg); }
 .command-menu[open] > summary .menu-chevron { transform: rotate(225deg); }
 .submenu > summary .menu-chevron,
@@ -927,7 +924,7 @@ body.writing-only .chapter-step { display: none; }
 }
 
 body.writing-only .topbar, body.writing-only #phone-workspace, body.writing-only .binder, body.writing-only .inspector,
-body.writing-only .panel-divider, body.writing-only .workspace-top { display: none !important; }
+body.writing-only .panel-divider { display: none !important; }
 body.writing-only .layout { display: flex; flex-direction: column; }
 body.writing-only .workspace { flex: 1; }
 body.writing-only .writing-text { --writing-gutter: .85rem; }
@@ -938,14 +935,14 @@ body.writing-only #writing-footer { grid-column: 1; border-inline-end: 0; }
 @media screen {
   body { display: flex; flex-direction: column; height: 100dvh; overflow: hidden; }
   .topbar { flex: none; }
-  .layout { flex: 1; min-height: 0; grid-template-rows: auto var(--format-row-height) minmax(0, 1fr); }
+  .layout { flex: 1; min-height: 0; grid-template-rows: var(--format-row-height) minmax(0, 1fr); }
   .workspace { min-height: 0; overflow: hidden; }
-  .workspace-top, .editor-toolbars { flex: none; }
+  .editor-toolbars { flex: none; }
   .binder, .inspector, #editor-empty { min-height: 0; overflow: auto; }
 }
 @media screen and (max-width: 650px) {
   .icon-button { min-width: 34px; min-height: 34px; }
-  body { --editor-footer-height: calc(35px + max(0px, var(--interface-row-increase))); --workspace-row-height: calc(32px + max(0px, var(--interface-row-increase))); --format-row-height: var(--workspace-row-height); }
+  body { --phone-row-height: calc(44px + max(0px, var(--interface-row-increase))); --below-notices: var(--phone-row-height); --editor-footer-height: calc(35px + max(0px, var(--interface-row-increase))); --workspace-row-height: calc(32px + max(0px, var(--interface-row-increase))); --format-row-height: var(--workspace-row-height); }
   #app-footer {
     --footer-left-width: clamp(2.25rem, 23.5%, 8rem);
     --footer-label-width: clamp(2rem, 34%, 13rem);
@@ -971,15 +968,47 @@ body.writing-only #writing-footer { grid-column: 1; border-inline-end: 0; }
   #footer-colour-dot { inset-inline-start: .22rem; width: .42rem; height: .42rem; }
   #footer-colour-dot:not([hidden]) + select { padding-inline-start: .72rem; }
   .layout, .layout:not(.no-inspector), .layout.no-inspector { position: relative; display: flex; flex-direction: column; }
-  #phone-workspace { display: grid; flex: none; grid-template-columns: repeat(3, 1fr); gap: 0; padding: 0; }
-  #phone-workspace button { min-width: 0; border-radius: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  #phone-workspace button[aria-pressed=true] { background: var(--active); box-shadow: inset 0 -2px var(--accent); }
+  /* One row above the text and the tabs below it. The tools for editing come between them while the text is in use. */
+  .topbar { height: var(--phone-row-height); padding: 0; }
+  .topbar-commands { flex: none; width: 2.75rem; }
+  .topbar-commands > .toolbar-more > summary { width: 2.75rem; }
+  .topbar-commands > .toolbar-more > summary > :first-child { display: block; }
+  .topbar-commands > .toolbar-more > summary > :last-child { display: none; }
+  .topbar-tools { flex: 1; }
+  .topbar-tools > :not(#open-chapter-picker), .topbar-tools button { height: 100%; }
+  .topbar-tools, .topbar-commands > .toolbar-more > summary { height: calc(var(--phone-row-height) - 1px); }
+  .topbar-tools .icon-button { min-width: 2.6rem; }
+  #workspace-search { order: 1; }
+  .topbar-tools > #open-chapter-picker {
+    flex: 1 1 0; min-width: 0; display: grid; grid-template-columns: minmax(0, max-content) auto 1fr; align-content: center; align-items: center; column-gap: .45rem;
+    padding-inline: .3rem; text-align: left; line-height: 1.25;
+  }
+  #picker-word, .workspace-actions, #toggle-inspector { display: none; }
+  #picker-chapter { display: block; overflow: hidden; text-overflow: ellipsis; font-weight: 680; }
+  #open-chapter-picker .menu-chevron { display: block; margin-block-end: .2rem; }
+  #picker-words { display: block; grid-column: 1 / -1; overflow: hidden; text-overflow: ellipsis; color: var(--muted); font-size: calc(.72rem + min(1px, var(--app-font-increase))); }
+  #go-back-chapter { justify-content: center; width: 2.4rem; padding: 0; font-size: 0; }
+  #phone-onedrive { display: grid; padding-block-end: .25rem; }
+  #binder-quick-tools > * { max-width: 2.75rem; }
+  #binder-quick-tools > .icon-button, #binder-create > summary { min-height: 40px; }
+  #phone-workspace { display: grid; flex: none; grid-template-columns: repeat(3, 1fr); gap: 0; padding: 0; border-block: 1px solid var(--line); border-block-end: 0; }
+  #phone-workspace button { min-width: 0; min-height: calc(var(--phone-row-height) - 1px); border-radius: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  #phone-workspace button[aria-pressed=true] { background: var(--active); box-shadow: inset 0 2px var(--accent); }
+  body:has(#layout.focus-mode) #phone-workspace { display: none; }
+  /* The footer still warns when this device cannot save. */
+  body:not(.writing-only, [data-storage-problem]) #app-footer,
+  body:not(.writing-only, .phone-typing) .pane-heading,
+  body:not(.writing-only, .phone-typing, .editing-text) .editor-toolbars { display: none; }
+  body:not(.writing-only) .editor-toolbars { order: 1; box-shadow: inset 0 1px var(--line); }
+  body:not(.writing-only) #format-actions > .editor-tool-menu > .menu-items { top: auto; bottom: 100%; max-height: min(var(--menu-height), 100dvh - 9rem); }
+  #phone-message:not([hidden]) {
+    display: block; inset-block: calc(var(--phone-row-height) + .45rem) auto; padding: .4rem .6rem; pointer-events: none;
+  }
+  :is(body:has(#trash-undo-notice:not([hidden])), body[data-storage-problem]) #phone-message { display: none; }
   #layout > :is(.binder, .workspace, .inspector) { flex: 1 1 0; border: 0; max-height: none; }
   #layout:not([data-phone-view=binder]) > .binder,
   #layout:not([data-phone-view=editor]) > .workspace,
-  #layout:not([data-phone-view=details]) > .inspector,
-  #layout:not([data-phone-view=editor]) :is(#format-tools, #toggle-focus),
-  #toggle-inspector { display: none; }
+  #layout:not([data-phone-view=details]) > .inspector { display: none; }
 }
 @media screen and (max-width: 350px) {
   #app-footer { --footer-left-width: min(5.25rem, 29%); --footer-label-width: 39%; }
@@ -1010,10 +1039,9 @@ body.writing-only #format-tools { border-block-start: 1px solid var(--line); }
 #compile-chapters { margin-block-start: .3rem; }
 #compile-chapters ol { list-style: none; margin: 0 0 0 .65rem; padding: 0 0 0 .65rem; border-inline-start: 1px solid var(--line); }
 #compile-chapters .compile-folder > span { display: flex; align-items: center; font-weight: 650; padding: .3rem .15rem; }
-#layout.focus-mode { --workspace-left-offset: 0px; display: flex; flex-direction: column; }
+#layout.focus-mode { display: flex; flex-direction: column; }
 #layout.focus-mode .workspace { flex: 1; min-width: 0; }
-#layout.focus-mode :is(.binder, .inspector, .panel-divider, #binder-quick-tools, #toggle-inspector) { display: none; }
-body.writing-only #toggle-focus { display: none; }
+#layout.focus-mode :is(.binder, .inspector, .panel-divider), body:has(#layout.focus-mode) #toggle-inspector { display: none; }
 #toggle-focus[aria-pressed="true"] { color: var(--accent); box-shadow: inset 0 -2px; }
 #binder-filter-dialog { width: min(22rem, calc(100% - 1rem)); padding: 0; }
 body:not(.phone-typing) :is(.slim-only, .finish-typing) { display: none; }
@@ -1024,7 +1052,7 @@ body.phone-typing {
   inset-inline: 0;
   height: var(--typing-height);
 }
-body.phone-typing :is(.topbar, #phone-workspace, .workspace-top, #pane-tabs, .chapter-step, .pane-item-icon, #editor-layout) { display: none; }
+body.phone-typing :is(.topbar, #phone-workspace, #pane-tabs, .chapter-step, .pane-item-icon, #editor-layout) { display: none; }
 /* The footer warns when this device cannot save, so it stays for that. */
 body.phone-typing:not([data-storage-problem]) #app-footer { display: none; }
 body.phone-typing .editor-toolbars { --workspace-row-height: calc(var(--slim-bar-height) + 2px); order: 1; box-shadow: inset 0 1px var(--line); }
@@ -1412,7 +1440,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
 </head>
 <body>
 <header class="topbar" role="toolbar" aria-label="Writing commands">
-  <div class="topbar-commands toolbar-strip" data-overflow="More commands">
+  <div class="topbar-commands toolbar-strip" data-overflow="Menus">
   <details class="command-menu">
     <summary>Project</summary>
     <div class="menu-items">
@@ -1497,15 +1525,19 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
     <summary>View</summary>
     <div class="menu-items">
       <button type="button" data-view="#open-chapter-picker" aria-haspopup="dialog"><span>Go to Chapter</span><kbd aria-hidden="true">Ctrl+K</kbd></button>
+      <button type="button" data-view=".writing-pane[data-active] [data-chapter-step='-1']">Previous Chapter</button>
+      <button type="button" data-view=".writing-pane[data-active] [data-chapter-step='1']">Next Chapter</button>
       <button id="open-outline" disabled>Project Outline</button>
       <button id="read-manuscript" disabled>Read Manuscript</button>
       <button type="button" data-view="#words" aria-haspopup="dialog">Writing Statistics</button>
       <button type="button" data-view="#toggle-focus" class="menu-section">Focus Mode</button>
       <button type="button" data-view="#toggle-inspector">Details Panel</button>
       <button type="button" data-view="#toggle-typewriter">Typewriter Scrolling</button>
+      <label class="menu-field">Zoom<select id="view-zoom"></select></label>
       <button type="button" data-view="#editor-layout [data-split=single]" class="menu-section">Single Pane</button>
       <button type="button" data-view="#editor-layout [data-split=side-by-side]">Side by Side</button>
       <button type="button" data-view="#editor-layout [data-split=stacked]">Top and Bottom</button>
+      <button type="button" data-view="#pin-editor-pane">Pin this pane</button>
     </div>
   </details>
   <button type="button" id="open-onedrive" aria-haspopup="dialog">OneDrive</button>
@@ -1519,44 +1551,18 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
     </div>
   </details>
   </div>
-</header>
-<nav id="phone-workspace" class="panel-bar" aria-label="Workspace">
-  <button type="button" data-phone-view="binder" aria-controls="binder" aria-pressed="false">Binder</button>
-  <button type="button" data-phone-view="editor" aria-controls="writing-workspace" aria-pressed="true">Editor</button>
-  <button type="button" data-phone-view="details" aria-controls="inspector" aria-pressed="false">Details</button>
-</nav>
-<div class="layout" id="layout" data-phone-view="editor">
-  <div class="panel-bar workspace-top">
-    <div id="binder-quick-tools" role="group" aria-label="Binder actions" hidden>
-      <details id="binder-create" class="command-menu" hidden>
-        <summary aria-label="Add to Binder" title="Add to Binder">
-          <svg class="format-icon" viewBox="0 0 20 20" fill="none" stroke="currentColor" aria-hidden="true"><path d="M10 4v12M4 10h12"/></svg>
-        </summary>
-        <div class="menu-items">
-          <button type="button" id="binder-new-document">New Chapter</button>
-          <button type="button" id="binder-new-folder">New Folder</button>
-        </div>
-      </details>
-      <button type="button" id="toggle-binder-filters" class="icon-button" aria-label="Filter binder" title="Filter binder" aria-haspopup="dialog" aria-describedby="binder-active-view" hidden>
-        <svg class="format-icon" viewBox="0 0 20 20" fill="none" stroke="currentColor" aria-hidden="true"><path d="M3 4h14l-5.25 6.25v4.5L8.25 17v-6.75z"/></svg>
-      </button>
-      <button type="button" id="binder-search" class="icon-button" aria-label="Search project" title="Search project" aria-haspopup="dialog" hidden>
-        <svg class="format-icon" viewBox="0 0 20 20" fill="none" stroke="currentColor" aria-hidden="true"><circle cx="8.75" cy="8.75" r="5.25"/><path d="M12.6 12.6 17 17"/></svg>
-      </button>
-      <button type="button" id="binder-delete" class="icon-button" aria-label="Move selected items to Trash" title="Move selected items to Trash" hidden disabled>
-        <svg class="format-icon" viewBox="0 0 20 20" fill="none" stroke="currentColor" aria-hidden="true"><path d="M3.5 5.5h13M7.5 5.5V3h5v2.5M5 5.5 5.75 17h8.5L15 5.5M8.4 8.75v5M11.6 8.75v5"/></svg>
-      </button>
-      <button type="button" id="open-active-writing-window" class="icon-button" aria-label="Open Writing Window" title="Open Writing Window" hidden disabled>
-        <svg class="format-icon" viewBox="0 0 20 20" fill="none" stroke="currentColor" aria-hidden="true"><path d="M10 4H4.5a1 1 0 0 0-1 1v10.5a1 1 0 0 0 1 1H15a1 1 0 0 0 1-1V10M12.5 3.5h4v4M16.5 3.5 9.75 10.25"/></svg>
-      </button>
-    </div>
-    <button type="button" id="go-back-chapter" hidden><svg class="format-icon" viewBox="0 0 20 20" fill="none" stroke="currentColor" aria-hidden="true"><path d="m12 5-5 5 5 5"/></svg>Go Back</button>
+  <div class="topbar-tools">
     <form id="workspace-search" role="search">
       <input id="workspace-search-text" type="search" aria-label="Search writing" placeholder="Search writing"
         title="Press Enter to search" enterkeyhint="search" autocomplete="off">
+      <button type="submit" id="open-search" class="icon-button" aria-label="Search writing" title="Search writing"><svg class="format-icon" viewBox="0 0 20 20" fill="none" stroke="currentColor" aria-hidden="true"><circle cx="8.75" cy="8.75" r="5.25"/><path d="M12.6 12.6 17 17"/></svg></button>
     </form>
+    <button type="button" id="go-back-chapter" hidden><svg class="format-icon" viewBox="0 0 20 20" fill="none" stroke="currentColor" aria-hidden="true"><path d="m12 5-5 5 5 5"/></svg>Go Back</button>
+    <button type="button" id="open-chapter-picker" aria-haspopup="dialog" title="Go to Chapter (Ctrl+K)" disabled>
+      <span id="picker-word">Chapters</span><span id="picker-chapter"></span><span class="menu-chevron" aria-hidden="true"></span><small id="picker-words"></small>
+    </button>
+    <button type="button" id="phone-onedrive" class="icon-button onedrive-indicator" aria-label="OneDrive" aria-haspopup="dialog"><span class="onedrive-icon" aria-hidden="true"><svg class="format-icon" viewBox="0 0 20 20" fill="none" stroke="currentColor"><path d="M5.5 15.5a3.5 3.5 0 0 1-.6-6.9 5.2 5.2 0 0 1 9.8-.9 3.9 3.9 0 0 1 .3 7.8z"/></svg></span></button>
     <div class="workspace-actions">
-      <button type="button" id="open-chapter-picker" aria-label="Go to Chapter" aria-haspopup="dialog" title="Go to Chapter (Ctrl+K)" disabled>Chapters</button>
       <button id="toggle-focus" class="icon-button" aria-label="Focus mode" aria-pressed="false" title="Enter Focus mode">
         <svg class="format-icon" viewBox="0 0 20 20" fill="none" stroke="currentColor" aria-hidden="true"><path d="M3.5 7.5v-4h4M12.5 3.5h4v4M16.5 12.5v4h-4M7.5 16.5h-4v-4"/></svg>
       </button>
@@ -1565,6 +1571,8 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
       </button>
     </div>
   </div>
+</header>
+<div class="layout" id="layout" data-phone-view="editor">
   <div class="editor-toolbars" role="group" aria-label="Workspace tools">
     <div id="format-tools" class="panel-bar" role="group" aria-label="Text editing" hidden>
       <div id="format-actions" class="toolbar-strip" data-overflow="More editing tools">
@@ -1674,13 +1682,36 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
   <aside class="binder" id="binder" aria-label="Project binder">
     <div class="panel-bar binder-heading">
       <h2>Binder</h2>
-      <div class="row">
-        <button type="button" id="clear-binder-filters" aria-label="Clear binder filters" hidden>Clear</button>
-        <span id="binder-active-view" class="hint" aria-live="polite" hidden></span>
+      <div id="binder-quick-tools" role="group" aria-label="Binder actions" hidden>
+        <details id="binder-create" class="command-menu" hidden>
+          <summary aria-label="Add to Binder" title="Add to Binder">
+            <svg class="format-icon" viewBox="0 0 20 20" fill="none" stroke="currentColor" aria-hidden="true"><path d="M10 4v12M4 10h12"/></svg>
+          </summary>
+          <div class="menu-items">
+            <button type="button" id="binder-new-document">New Chapter</button>
+            <button type="button" id="binder-new-folder">New Folder</button>
+          </div>
+        </details>
+        <button type="button" id="toggle-binder-filters" class="icon-button" aria-label="Filter binder" title="Filter binder" aria-haspopup="dialog" aria-describedby="binder-active-view" hidden>
+          <svg class="format-icon" viewBox="0 0 20 20" fill="none" stroke="currentColor" aria-hidden="true"><path d="M3 4h14l-5.25 6.25v4.5L8.25 17v-6.75z"/></svg>
+        </button>
+        <button type="button" id="binder-search" class="icon-button" aria-label="Search project" title="Search project" aria-haspopup="dialog" hidden>
+          <svg class="format-icon" viewBox="0 0 20 20" fill="none" stroke="currentColor" aria-hidden="true"><circle cx="8.75" cy="8.75" r="5.25"/><path d="M12.6 12.6 17 17"/></svg>
+        </button>
+        <button type="button" id="binder-delete" class="icon-button" aria-label="Move selected items to Trash" title="Move selected items to Trash" hidden disabled>
+          <svg class="format-icon" viewBox="0 0 20 20" fill="none" stroke="currentColor" aria-hidden="true"><path d="M3.5 5.5h13M7.5 5.5V3h5v2.5M5 5.5 5.75 17h8.5L15 5.5M8.4 8.75v5M11.6 8.75v5"/></svg>
+        </button>
+        <button type="button" id="open-active-writing-window" class="icon-button" aria-label="Open Writing Window" title="Open Writing Window" hidden disabled>
+          <svg class="format-icon" viewBox="0 0 20 20" fill="none" stroke="currentColor" aria-hidden="true"><path d="M10 4H4.5a1 1 0 0 0-1 1v10.5a1 1 0 0 0 1 1H15a1 1 0 0 0 1-1V10M12.5 3.5h4v4M16.5 3.5 9.75 10.25"/></svg>
+        </button>
         <button type="button" id="select-items" class="icon-button" aria-label="Select multiple items" title="Select multiple items" aria-pressed="false" hidden>
           <svg class="format-icon" viewBox="0 0 20 20" fill="none" stroke="currentColor" aria-hidden="true"><path d="M7.5 7.5H4a1 1 0 0 0-1 1V16a1 1 0 0 0 1 1h7.5a1 1 0 0 0 1-1v-3.5"/><rect x="7.5" y="3" width="9.5" height="9.5" rx="1"/><path d="m10 7.75 1.5 1.5 3-3"/></svg>
         </button>
       </div>
+    </div>
+    <div class="panel-bar binder-filtered">
+      <span id="binder-active-view" class="hint" aria-live="polite" hidden></span>
+      <button type="button" id="clear-binder-filters" aria-label="Clear binder filters" hidden>Clear</button>
     </div>
     <div class="panel-bar project-tools">
       <label for="project">Project</label><select id="project"></select>
@@ -1848,6 +1879,12 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
     </div>
   </div>
 </footer>
+<nav id="phone-workspace" class="panel-bar" aria-label="Workspace">
+  <button type="button" data-phone-view="binder" aria-controls="binder" aria-pressed="false">Binder</button>
+  <button type="button" data-phone-view="editor" aria-controls="writing-workspace" aria-pressed="true">Editor</button>
+  <button type="button" data-phone-view="details" aria-controls="inspector" aria-pressed="false">Details</button>
+</nav>
+<p id="phone-message" class="corner-notice" role="status" hidden></p>
 <section id="new-version" class="corner-notice" aria-label="New version" hidden>
   <span id="new-version-message" role="status" aria-live="polite"></span>
   <button type="button" id="load-new-version">Load Now</button>
@@ -5033,7 +5070,20 @@ const inspectorColour = byId('inspector-colour');
 const inspectorWordTarget = byId('inspector-word-target');
 for (const field of [footerStatus, inspectorStatus]) field.replaceChildren(...Array.from(propertyStatuses, ([value, label]) => new Option(value ? label : 'No Status', value)));
 for (const field of [footerColour, inspectorColour]) field.replaceChildren(...Array.from(colourNames, ([value, label]) => new Option(value ? label : 'No Label', value)));
+const phoneMessage = byId('phone-message');
+const quietMessages = new Set(['Syncing', 'Loading', 'Completed', 'Pending', 'On device', 'Saved', '']);
+let phoneMessageTimer;
+// A phone has no footer, so a message shows there for a few seconds. The cloud icon already tells how syncing goes,
+// and a sync that keeps running into the same problem says so once.
+function showPhoneMessage(message, shortMessage) {
+  if (!compactEditor.matches || !message || quietMessages.has(shortMessage) || (busy && message === phoneMessage.textContent)) return;
+  phoneMessage.textContent = message;
+  phoneMessage.hidden = false;
+  clearTimeout(phoneMessageTimer);
+  phoneMessageTimer = setTimeout(() => { phoneMessage.hidden = true; }, 6000);
+}
 const status = (message, shortMessage) => {
+  showPhoneMessage(message, shortMessage);
   const menu = byId('footer-message');
   menu.hidden = !message;
   if (!message) menu.open = false;
@@ -5648,7 +5698,8 @@ const iconLines = {
   close: 'm5 5 10 10M15 5 5 15',
   accept: 'm4 10.5 4 4 8-9',
   back: 'm12 5-5 5 5 5',
-  more: 'M4.5 10h.01M10 10h.01M15.5 10h.01'
+  more: 'M4.5 10h.01M10 10h.01M15.5 10h.01',
+  menus: 'M3.5 5.5h13M3.5 10h13M3.5 14.5h13'
 };
 function drawnIcon(name) {
   const namespace = 'http://www.w3.org/2000/svg';
@@ -6001,7 +6052,7 @@ function updateSelectionCount() {
   const selected = text.trim() ? countWords(text) : null;
   const today = ' · ' + dailyProgress().today + ' today';
   const full = selected === null ? documentWordCount + unit + today : selected + ' of ' + documentWordCount + ' words selected';
-  byId('word-count-full').textContent = full;
+  byId('word-count-full').textContent = byId('picker-words').textContent = full;
   const compact = byId('word-count-short');
   compact.textContent = selected === null ? documentWordCount : selected + '/' + documentWordCount;
   compact.dataset.unit = selected === null ? today : '';
@@ -6015,7 +6066,8 @@ function counts() {
 function renderPaneContext(doc, entries) {
   const isDocument = doc && recordKind(doc) === 'document';
   byId('app-footer').hidden = Boolean(writingId) && !isDocument;
-  byId('footer-zoom').hidden = byId('words').hidden = !isDocument;
+  byId('footer-zoom').hidden = byId('words').hidden = byId('picker-words').hidden = !isDocument;
+  byId('picker-chapter').textContent = doc ? label(doc) : projectId ? label(entries.get(projectId)) : 'Quillwright';
   byId('footer-right').hidden = !doc || recordKind(doc) === 'project';
   byId('download').hidden = !isDocument;
   if (isDocument) counts();
@@ -7958,13 +8010,15 @@ function renderSyncRows(list, rows) {
   }));
 }
 function refreshSyncDisplay() {
-  const footer = byId('footer-onedrive');
   const dialog = byId('onedrive-window');
   const [state, title] = oneDriveStatus();
   byId('open-project-one-drive').disabled = !projectFolderUrl(projectId);
-  footer.dataset.state = dialog.dataset.state = state;
-  footer.title = 'OneDrive · ' + title;
-  footer.setAttribute('aria-label', footer.title);
+  dialog.dataset.state = state;
+  for (const cloud of [byId('footer-onedrive'), byId('phone-onedrive')]) {
+    cloud.dataset.state = state;
+    cloud.title = 'OneDrive · ' + title;
+    cloud.setAttribute('aria-label', cloud.title);
+  }
   if (!dialog.open) return;
   const report = oneDriveReport();
   if (byId('onedrive-state').textContent !== title) byId('onedrive-state').textContent = title;
@@ -8014,7 +8068,7 @@ function openOneDrive() {
   snapshotIndexOnDevice().then(refreshSyncDisplay).catch(() => {});
   checkOneDrive();
 }
-byId('open-onedrive').onclick = byId('footer-onedrive').onclick = openOneDrive;
+byId('open-onedrive').onclick = byId('footer-onedrive').onclick = byId('phone-onedrive').onclick = openOneDrive;
 byId('sync-now').onclick = syncNow;
 byId('close-onedrive').onclick = () => byId('onedrive-window').close();
 byId('open-project-one-drive').onclick = () => {
@@ -8974,6 +9028,7 @@ function setInspectorHidden(hidden) {
 byId('toggle-inspector').addEventListener('mousedown', event => event.preventDefault());
 byId('toggle-inspector').addEventListener('click', () => setInspectorHidden(!byId('inspector').hidden));
 function setFocusMode(enabled) {
+  if (enabled) showPhoneWorkspace('editor');
   byId('layout').classList.toggle('focus-mode', enabled);
   const toggle = byId('toggle-focus');
   toggle.setAttribute('aria-pressed', String(enabled));
@@ -8982,7 +9037,8 @@ function setFocusMode(enabled) {
   catch { /* Focus remains active for this session. */ }
 }
 byId('toggle-focus').onclick = () => setFocusMode(!byId('layout').classList.contains('focus-mode'));
-if (!writingId && read(localStorage, 'quillwright-focus', false)) setFocusMode(true);
+// On a phone Focus mode hides the tabs, so it starts with them showing.
+if (!writingId && !compactEditor.matches && read(localStorage, 'quillwright-focus', false)) setFocusMode(true);
 byId('connect').onclick = openSetup;
 byId('disconnect').onclick = () => {
   if (!confirm('Disconnect OneDrive on this device? Your writing stays here, but nothing is uploaded until you connect again.')) return;
@@ -9454,6 +9510,8 @@ const overflowToolbars = Array.from(document.querySelectorAll('[data-overflow]')
   menu.className = 'command-menu toolbar-more';
   menu.hidden = true;
   const trigger = document.createElement('summary');
+  // A phone keeps all the menus behind this button, so it looks like one there.
+  if (bar.matches('.topbar-commands')) trigger.append(drawnIcon('menus'));
   trigger.append(drawnIcon('more'));
   trigger.title = bar.dataset.overflow;
   trigger.setAttribute('aria-label', bar.dataset.overflow);
@@ -16390,10 +16448,21 @@ document.addEventListener('click', event => {
 
 // The View menu works the buttons on the screen, so both always show and do the same.
 const viewMenu = byId('view-menu');
-const viewCommands = Array.from(viewMenu.querySelectorAll('[data-view]'), item => [item, document.querySelector(item.dataset.view)]);
-for (const [item, control] of viewCommands) item.onclick = () => control.click();
+const viewCommands = viewMenu.querySelectorAll('[data-view]');
+const viewZoom = byId('view-zoom');
+for (const item of viewCommands) item.onclick = () => document.querySelector(item.dataset.view).click();
+viewZoom.onchange = () => {
+  textZoomPicker.value = viewZoom.value;
+  textZoomPicker.onchange();
+  closeCommandMenu(viewMenu, true);
+};
 viewMenu.addEventListener('toggle', () => {
-  if (viewMenu.open) for (const [item, control] of viewCommands) {
+  if (!viewMenu.open) return;
+  viewZoom.replaceChildren(...Array.from(textZoomPicker.options, option => new Option(option.text, option.value)));
+  viewZoom.value = textZoomPicker.value;
+  for (const item of viewCommands) {
+    const control = document.querySelector(item.dataset.view);
+    if (control.id === 'pin-editor-pane') item.textContent = control.textContent;
     const on = control.getAttribute('aria-pressed') ?? control.getAttribute('aria-expanded');
     if (on) item.setAttribute('aria-pressed', on);
     item.disabled = control.disabled;
@@ -16487,6 +16556,14 @@ function updatePhoneTyping() {
   if (next && (!typing || phoneView.height < phoneTypingHeight)) revealCaret();
   phoneTypingHeight = phoneView.height;
 }
+// On a phone the editing tools show only while the text is in use. They wait for the cursor to settle, because it
+// is briefly nowhere on its way from the text to one of them.
+function showEditingTools() {
+  const focused = document.activeElement;
+  document.body.classList.toggle('editing-text', activePane.region.contains(focused) || byId('format-tools').contains(focused));
+}
+document.addEventListener('focusin', showEditingTools);
+document.addEventListener('focusout', () => setTimeout(showEditingTools));
 if (phoneView && !writingId) {
   phoneView.addEventListener('resize', () => {
     updatePhoneTyping();
