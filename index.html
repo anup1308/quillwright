@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
-<meta name="application-version" content="1.2.42">
+<meta name="application-version" content="1.2.43">
 <meta name="referrer" content="no-referrer">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; font-src data:; img-src 'self' data:; connect-src https:; worker-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'none'">
 <title>Quillwright</title>
@@ -160,7 +160,12 @@ select { background: var(--paper); border-color: var(--line); min-width: 0; }
 }
 .binder, .inspector { min-width: 0; margin: 0; padding: 0; background: var(--panel); }
 .inspector { display: flex; flex-direction: column; }
-.inspector > :not(#chapter-history) { flex: none; }
+.inspector > .inspector-heading { display: grid; grid-template-columns: repeat(3, minmax(max-content, 1fr)); flex: none; padding: 0; gap: 0; }
+.inspector-heading button { min-width: 0; padding-inline: .2rem; border-radius: 0; white-space: nowrap; }
+.inspector-heading [aria-selected=true] { background: var(--active); box-shadow: inset 0 -2px var(--accent); }
+.details-panel { flex: 1 1 0; min-height: 0; display: flex; flex-direction: column; overflow: auto; }
+.details-panel > :not([hidden]) + .hint { display: none; }
+.details-panel > .hint { margin: 0; padding: .4rem; }
 .binder h2, .inspector h2 { margin: 0; font-size: var(--small-font-size); font-weight: 680; }
 .panel-bar {
   display: flex;
@@ -428,20 +433,21 @@ a { color: var(--accent); }
 #item-properties-list dt, #inspector-metadata dt, #item-properties-name, #move-item-name { color: var(--muted); }
 #item-properties-name, #move-item-name { margin: 0 0 .45rem; }
 #item-properties-list dd { margin: 0; overflow-wrap: anywhere; }
-#details-title { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .compact-metadata { display: grid; gap: .15rem; padding: 0 .4rem .35rem; margin: .25rem 0 0; border-bottom: 1px solid var(--line); font-size: var(--small-font-size); }
 .compact-metadata > div { display: flex; align-items: baseline; justify-content: space-between; min-width: 0; }
 .compact-metadata :is(dt, dd) { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .compact-metadata dt::after { content: ''; display: inline-block; width: .35rem; }
 .compact-metadata dd { flex: none; max-width: 100%; margin: 0; }
 #revision-origin { margin: 0; padding-block: .15rem; }
+#inspector-info > :not(.compact-metadata) { margin-inline: .4rem; }
 .item-field { display: grid; gap: .15rem; margin-block: .4rem; }
-.item-field select, .item-field textarea { width: 100%; }
-.item-field textarea { border: 1px solid var(--line); border-radius: 3px; padding: .35rem; background: var(--paper); color: var(--ink); resize: vertical; }
+.item-field :is(select, textarea, input) { width: 100%; min-width: 0; margin: 0; }
+.item-field :is(textarea, input) { border: 1px solid var(--line); border-radius: 3px; padding: .35rem; background: var(--paper); color: var(--ink); }
+.item-field textarea { resize: vertical; }
 #inspector-notes, #item-notes { background: var(--notes-paper); }
+#inspector-notes { flex: 1; min-height: 6rem; width: 100%; margin: 0; padding: .5rem; border: 0; border-radius: 0; color: var(--ink); resize: none; }
 .check-field { display: flex; align-items: center; gap: .35rem; min-height: 24px; }
 .check-field input { width: auto; margin: 0; accent-color: var(--accent); }
-#inspector-properties { padding: 0 .4rem .35rem; border-bottom: 1px solid var(--line); }
 #binder-colour-options { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
 #binder-colour-options button { display: flex; gap: .32rem; align-items: center; padding-inline: .38rem; }
 #binder-colour-options button[aria-checked=true] { background: var(--active); }
@@ -554,7 +560,7 @@ body.writing-only #trash-undo-notice, body.phone-typing #new-version { display: 
 @media screen and (max-width: 650px) {
   #editor-font { max-width: 8rem; }
   #find-window #find-text, #find-window #replace-text { min-height: 31px; }
-  #find-text, #replace-text, #inspector-notes { font-size: var(--mobile-input-font-size); }
+  #find-text, #replace-text, #inspector-notes, #details-info :is(select, input) { font-size: var(--mobile-input-font-size); }
   #find-window #find-grid { grid-template-columns: minmax(0, 1fr); }
   #find-window #find-actions { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   #find-window #find-actions button { min-height: 32px; }
@@ -1088,12 +1094,13 @@ body.phone-typing .finish-typing { grid-area: 1 / 6; min-height: 36px; padding-i
 #outline-project-form label { display: grid; gap: .2rem; }
 #outline-project-form input { width: min(12rem, 100%); }
 #chapter-history { flex: 1 0 17rem; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: auto auto minmax(3.5rem, .75fr) auto minmax(9.5rem, 1fr); }
-#chapter-history > .panel-bar { grid-row: 1; justify-content: space-between; flex-wrap: nowrap; }
-#chapter-history-heading { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-#history-toolbar { display: flex; flex: none; align-items: center; }
+#history-views { grid-row: 1; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); margin: .3rem .4rem 0; border: 1px solid var(--line); border-radius: var(--toolbar-field-radius); overflow: hidden; }
+#history-views button { min-width: 0; padding: 0 .2rem; border-radius: 0; white-space: nowrap; }
+#history-views [aria-pressed=true] { background: var(--active); font-weight: 650; }
+#history-toolbar { grid-row: 2; display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 0; padding: .2rem .4rem; border: 0; background: none; }
 #history-toolbar button { display: grid; place-items: center; min-width: 25px; padding-inline: .3rem; }
 #history-toolbar button[aria-pressed=true] { background: var(--active); }
-#snapshot-search { grid-row: 2; min-width: 0; margin: .2rem .4rem; }
+#snapshot-search, #history-about { flex: 1 1 4rem; min-width: 0; margin: 0; }
 #snapshot-search, #snapshot-note { border: 1px solid var(--line); border-radius: var(--toolbar-field-radius); background: var(--paper); color: var(--ink); font-size: var(--control-font-size); padding: .22rem .4rem; }
 #history-list { grid-row: 3; min-height: 0; overflow: auto; background: var(--paper); }
 .history-table { width: 100%; table-layout: fixed; border-collapse: collapse; font-size: var(--small-font-size); }
@@ -1482,7 +1489,6 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
       <button id="open-writing-window" hidden disabled>Open Writing Window</button>
       <button id="open-snapshots" class="menu-section" disabled>Take Snapshot</button>
       <button id="open-chapter-history" aria-controls="chapter-history" disabled>Snapshots</button>
-      <button id="open-onedrive-revisions" aria-controls="chapter-history" disabled>OneDrive Revisions</button>
       <button id="open-bookmarks" aria-haspopup="dialog" disabled>Bookmarks</button>
       <button id="delete-item" class="menu-section" disabled>Delete Chapter</button>
     </div>
@@ -1750,44 +1756,63 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
   </main>
   <div id="inspector-divider" class="panel-divider" role="separator" aria-label="Resize details" aria-orientation="vertical" aria-controls="inspector" aria-valuemin="155" tabindex="0"></div>
   <aside class="inspector" id="inspector" aria-label="Item details">
-    <div class="panel-bar inspector-heading"><h2 id="details-title" tabindex="-1">Chapter Metadata</h2></div>
-    <dl class="compact-metadata" id="inspector-metadata" hidden></dl>
-    <div id="inspector-properties" hidden>
-      <label class="item-field">Notes<textarea id="inspector-notes" rows="4" maxlength="2000"></textarea></label>
-      <label class="check-field" id="inspector-compile-field" hidden><input id="inspector-exclude-compile" type="checkbox">Exclude from Compile</label>
+    <div class="panel-bar inspector-heading" role="tablist" aria-label="Details">
+      <button id="details-tab-notes" type="button" role="tab" aria-selected="true" aria-controls="details-notes">Notes</button>
+      <button id="details-tab-snapshots" type="button" role="tab" aria-selected="false" aria-controls="details-snapshots" tabindex="-1">Snapshots</button>
+      <button id="details-tab-info" type="button" role="tab" aria-selected="false" aria-controls="details-info" tabindex="-1">Info</button>
     </div>
-    <dl class="compact-metadata" id="revision-origin" hidden></dl>
-    <section id="chapter-history" data-view="snapshots" aria-labelledby="chapter-history-heading" hidden>
-      <div class="panel-bar">
-        <h2 id="chapter-history-heading" tabindex="-1">Snapshots</h2>
-        <div id="history-toolbar">
-          <button type="button" id="open-history-filter" aria-haspopup="dialog" aria-pressed="false" title="Filter by date or device">Filter</button>
+    <section class="details-panel" id="details-notes" role="tabpanel" aria-labelledby="details-tab-notes">
+      <textarea id="inspector-notes" aria-label="Notes" placeholder="Write notes here" maxlength="2000" hidden></textarea>
+      <p class="hint">Open a chapter or folder to see its notes.</p>
+    </section>
+    <section class="details-panel" id="details-snapshots" role="tabpanel" aria-labelledby="details-tab-snapshots" hidden>
+      <section id="chapter-history" data-view="snapshots" aria-label="Snapshots and older versions" hidden>
+        <div id="history-views" role="group" aria-label="Versions to show">
+          <button type="button" id="history-show-snapshots" aria-pressed="true" title="Snapshots you took">Snapshots</button>
+          <button type="button" id="history-show-onedrive" aria-pressed="false" title="Older versions saved to OneDrive">OneDrive</button>
+        </div>
+        <div id="history-toolbar" class="panel-bar">
+          <input id="snapshot-search" type="search" aria-label="Search snapshots by name" placeholder="Search" autocomplete="off" enterkeyhint="search" aria-controls="history-list">
+          <span id="history-about" class="hint" hidden>Saved to OneDrive</span>
+          <button type="button" id="open-history-filter" aria-haspopup="dialog" aria-pressed="false" aria-label="Filter by date or device" title="Filter by date or device"><svg class="format-icon" viewBox="0 0 20 20" fill="none" stroke="currentColor" aria-hidden="true"><path d="M3 4h14l-5.25 6.25v4.5L8.25 17v-6.75z"/></svg></button>
           <button type="button" id="save-panel-snapshot" aria-label="Take Snapshot" title="Take Snapshot"><svg class="format-icon" viewBox="0 0 20 20" fill="none" stroke="currentColor" aria-hidden="true"><path d="M10 4v12M4 10h12"/></svg></button>
           <button type="button" id="rename-panel-snapshot" aria-label="Rename Snapshot" title="Rename Snapshot" disabled><svg class="format-icon" viewBox="0 0 20 20" fill="none" stroke="currentColor" aria-hidden="true"><path d="m4 13 9-9 3 3-9 9H4v-3Zm7-7 3 3"/></svg></button>
           <button type="button" id="delete-panel-snapshot" aria-haspopup="dialog" aria-label="Delete selected snapshot" title="Delete selected snapshot" disabled><svg class="format-icon" viewBox="0 0 20 20" fill="none" stroke="currentColor" aria-hidden="true"><path d="M4 10h12"/></svg></button>
-          <button type="button" id="close-chapter-history" aria-label="Back to Snapshots" title="Back to Snapshots" hidden><svg class="format-icon" viewBox="0 0 20 20" fill="none" stroke="currentColor" aria-hidden="true"><path d="m12 5-5 5 5 5"/></svg></button>
+        </div>
+        <div id="history-list"></div>
+        <p id="history-message" class="hint" role="status"></p>
+        <section id="history-preview" aria-labelledby="history-preview-heading">
+          <h3 id="history-preview-heading">Preview</h3>
+          <div id="snapshot-note-editor" hidden>
+            <div id="snapshot-note-heading">
+              <label for="snapshot-note">Snapshot note</label><span id="snapshot-note-status" role="status"></span>
+            </div>
+            <textarea id="snapshot-note" rows="2" maxlength="240" placeholder="Add a note"></textarea>
+          </div>
+          <p id="history-preview-empty" class="hint">Select a version to preview.</p>
+          <article id="history-preview-content" class="history-reading" aria-label="Read-only preview" tabindex="0" hidden></article>
+          <div class="row toolbar-strip" data-overflow="More version actions">
+            <button type="button" id="history-compare" aria-haspopup="dialog" disabled>Compare</button>
+            <button type="button" id="history-open-reader" disabled>Open Reader</button>
+            <button type="button" id="history-restore-copy" disabled>Restore as Copy</button>
+            <button type="button" id="history-restore-chapter" hidden>Restore to Chapter</button>
+          </div>
+        </section>
+      </section>
+      <p class="hint">Open a chapter or folder to see its snapshots.</p>
+    </section>
+    <section class="details-panel" id="details-info" role="tabpanel" aria-labelledby="details-tab-info" hidden>
+      <div id="inspector-info" hidden>
+        <dl class="compact-metadata" id="inspector-metadata"></dl>
+        <dl class="compact-metadata" id="revision-origin" hidden></dl>
+        <label class="item-field">Label<select id="inspector-colour"></select></label>
+        <label class="item-field">Status<select id="inspector-status"></select></label>
+        <div id="inspector-chapter-fields">
+          <label class="item-field">Word target<input id="inspector-word-target" type="number" min="0" max="100000000" step="1" inputmode="numeric" placeholder="Not set"></label>
+          <label class="check-field"><input id="inspector-exclude-compile" type="checkbox">Exclude from Compile</label>
         </div>
       </div>
-      <input id="snapshot-search" type="search" aria-label="Search snapshots by name" placeholder="Search snapshots" autocomplete="off" enterkeyhint="search" aria-controls="history-list">
-      <div id="history-list"></div>
-      <p id="history-message" class="hint" role="status"></p>
-      <section id="history-preview" aria-labelledby="history-preview-heading">
-        <h3 id="history-preview-heading">Preview</h3>
-        <div id="snapshot-note-editor" hidden>
-          <div id="snapshot-note-heading">
-            <label for="snapshot-note">Snapshot note</label><span id="snapshot-note-status" role="status"></span>
-          </div>
-          <textarea id="snapshot-note" rows="2" maxlength="240" placeholder="Add a note"></textarea>
-        </div>
-        <p id="history-preview-empty" class="hint">Select a version to preview.</p>
-        <article id="history-preview-content" class="history-reading" aria-label="Read-only preview" tabindex="0" hidden></article>
-        <div class="row toolbar-strip" data-overflow="More version actions">
-          <button type="button" id="history-compare" aria-haspopup="dialog" disabled>Compare</button>
-          <button type="button" id="history-open-reader" disabled>Open Reader</button>
-          <button type="button" id="history-restore-copy" disabled>Restore as Copy</button>
-          <button type="button" id="history-restore-chapter" hidden>Restore to Chapter</button>
-        </div>
-      </section>
+      <p class="hint">Open a chapter or folder to see its details.</p>
     </section>
     <input type="file" id="file" accept=".txt,.md,text/plain,text/markdown" hidden>
     <input type="file" id="word-file" accept=".docx,application/vnd.openxmlformats-officedocument.wordprocessingml.document" hidden>
@@ -5003,8 +5028,11 @@ const inspectorNotes = byId('inspector-notes');
 const inspectorCompileExclusion = byId('inspector-exclude-compile');
 const footerStatus = byId('footer-writing-status');
 const footerColour = byId('footer-colour-label');
-footerStatus.replaceChildren(...Array.from(propertyStatuses, ([value, label]) => new Option(value ? label : 'No Status', value)));
-footerColour.replaceChildren(...Array.from(colourNames, ([value, label]) => new Option(value ? label : 'No Label', value)));
+const inspectorStatus = byId('inspector-status');
+const inspectorColour = byId('inspector-colour');
+const inspectorWordTarget = byId('inspector-word-target');
+for (const field of [footerStatus, inspectorStatus]) field.replaceChildren(...Array.from(propertyStatuses, ([value, label]) => new Option(value ? label : 'No Status', value)));
+for (const field of [footerColour, inspectorColour]) field.replaceChildren(...Array.from(colourNames, ([value, label]) => new Option(value ? label : 'No Label', value)));
 const status = (message, shortMessage) => {
   const menu = byId('footer-message');
   menu.hidden = !message;
@@ -5990,7 +6018,6 @@ function renderPaneContext(doc, entries) {
   byId('footer-zoom').hidden = byId('words').hidden = !isDocument;
   byId('footer-right').hidden = !doc || recordKind(doc) === 'project';
   byId('download').hidden = !isDocument;
-  byId('details-title').textContent = doc?.kind === 'folder' ? 'Folder Metadata' : 'Chapter Metadata';
   if (isDocument) counts();
   renderEditorFormat(doc);
   renderPinnedPane();
@@ -8062,7 +8089,7 @@ async function resolveSyncConflict(choice) {
     queueProjectSync(draft.projectId);
     feedback = choice === 'both' ? 'Both chapters saved on this device. The copy will sync to OneDrive.' :
       choice === 'remote' ? 'The OneDrive version is current. Your edits were saved as a chapter snapshot.' :
-      'This device’s version is ready to upload. The earlier version is in OneDrive revisions.';
+      'This device’s version is ready to upload. The earlier version is in Details, under Snapshots and OneDrive.';
   } catch (error) {
     feedback = error.message || 'The conflict could not be resolved.';
   } finally {
@@ -9953,13 +9980,13 @@ function itemProperties(item = {}) {
   };
 }
 function renderInspectorProperties(doc, entries = records()) {
-  byId('inspector-properties').hidden = !doc;
+  inspectorNotes.hidden = byId('inspector-info').hidden = !doc;
   renderItemMetadata(byId('inspector-metadata'), active, doc, entries);
   const values = itemProperties(doc);
   const readOnly = !doc;
   const isChapter = Boolean(doc && recordKind(doc) === 'document');
   inspectorNotes.readOnly = readOnly;
-  byId('inspector-compile-field').hidden = !isChapter;
+  byId('inspector-chapter-fields').hidden = !isChapter;
   inspectorCompileExclusion.disabled = readOnly;
   inspectorCompileExclusion.checked = values.excludeFromCompile;
   const origin = byId('revision-origin');
@@ -9969,21 +9996,31 @@ function renderInspectorProperties(doc, entries = records()) {
       ['Source device', deviceNames.get(values.restoredFromDevice) || 'Unknown device']]);
   }
   if (inspectorNotes.value !== values.notes) inspectorNotes.value = values.notes;
+  if (Number(inspectorWordTarget.value) !== values.wordTarget) inspectorWordTarget.value = values.wordTarget || '';
   footerStatus.disabled = footerColour.disabled = readOnly;
-  footerStatus.value = values.writingStatus;
-  footerColour.value = values.colourLabel;
+  footerStatus.value = inspectorStatus.value = values.writingStatus;
+  footerColour.value = inspectorColour.value = values.colourLabel;
   footerStatus.title = footerStatus.selectedOptions[0].text;
   footerColour.title = footerColour.selectedOptions[0].text;
   const dot = byId('footer-colour-dot');
   dot.hidden = !values.colourLabel;
   dot.dataset.colour = values.colourLabel;
 }
-footerStatus.onchange = () => {
-  if (!footerStatus.disabled) applyItemProperties(active, { writingStatus: footerStatus.value });
+footerStatus.onchange = inspectorStatus.onchange = event => applyItemProperties(active, { writingStatus: event.target.value });
+footerColour.onchange = inspectorColour.onchange = event => applyItemProperties(active, { colourLabel: event.target.value });
+inspectorWordTarget.oninput = () => {
+  if (inspectorWordTarget.validity.valid) applyItemProperties(active, { wordTarget: Number(inspectorWordTarget.value) });
 };
-footerColour.onchange = () => {
-  if (!footerColour.disabled) applyItemProperties(active, { colourLabel: footerColour.value });
-};
+const detailsTabKey = 'quillwright-details-tab';
+const selectDetailsTab = bindTabs(byId('inspector'), tab => {
+  try { localStorage.setItem(detailsTabKey, JSON.stringify(tab.id)); }
+  catch { /* The tab stays chosen for this session. */ }
+});
+{
+  const last = read(localStorage, detailsTabKey, '');
+  const tab = Array.from(byId('inspector').querySelectorAll('[role=tab]')).find(item => item.id === last);
+  if (tab) selectDetailsTab(tab);
+}
 inspectorNotes.addEventListener('input', () => {
   applyItemProperties(active, { notes: inspectorNotes.value });
 });
@@ -10183,8 +10220,7 @@ function renderItemCommands(item) {
   activeWritingWindow.hidden = !hasWritingWindow || Boolean(writingId);
   activeWritingWindow.disabled = writingWindow.disabled;
   byId('open-chapter-history').disabled = !available || !projectId || item?.projectId !== projectId || kind === 'project';
-  byId('open-onedrive-revisions').disabled = byId('open-bookmarks').disabled =
-    byId('open-chapter-history').disabled || kind !== 'document';
+  byId('open-bookmarks').disabled = byId('open-chapter-history').disabled || kind !== 'document';
   byId('save-panel-snapshot').disabled = byId('open-snapshots').disabled =
     byId('open-chapter-history').disabled || kind !== 'folder' && !hasItemData(item) || takingSnapshot;
   byId('rename-item').textContent = 'Rename ' + type;
@@ -11446,7 +11482,7 @@ function snapshotDifferences(first, second) {
   return [markChanges(left, leftEnd, matchesLeft), markChanges(right, rightEnd, matchesRight)];
 }
 const historyKinds = new Map([
-  ['snapshot', 'Snapshots'], ['revision', 'OneDrive Revisions'], ['conflict', 'Conflicts and Copies']
+  ['snapshot', 'Snapshots'], ['revision', 'OneDrive Versions'], ['conflict', 'Conflicts and Copies']
 ]);
 const historyList = byId('history-list');
 const snapshotSearch = byId('snapshot-search');
@@ -11499,7 +11535,7 @@ function historyEntries(scope, entries) {
   }
   for (const [index, revision] of (cloud.get(chapter) || []).entries()) {
     if (revision.doc?.trashed) continue;
-    versions.push({ id: 'revision:' + revision.id, kind: 'revision', name: index ? 'Earlier revision' : 'Latest revision',
+    versions.push({ id: 'revision:' + revision.id, kind: 'revision', name: index ? 'Earlier version' : 'Latest version',
       date: revision.created, device: revision.doc?.sourceDevice, revision });
   }
   const local = drafts[chapter];
@@ -11568,7 +11604,7 @@ function historyTable(title, entries) {
   const table = document.createElement('table');
   table.className = 'history-table';
   if (title) table.createCaption().textContent = title;
-  else table.setAttribute('aria-label', 'Snapshots');
+  else table.setAttribute('aria-label', historyKinds.get(entries[0].kind));
   const heading = table.createTHead().insertRow();
   for (const label of ['Date', 'Name', 'Source']) {
     const column = document.createElement('th');
@@ -11741,11 +11777,13 @@ function renderChapterHistory(entries = records(), requestedView) {
   if (panel.dataset.view !== view) {
     panel.dataset.view = view;
     historyFilters = { from: '', to: '', device: '' };
-    byId('chapter-history-heading').textContent = snapshots ? 'Snapshots' : 'OneDrive Revisions';
-    byId('history-filter-heading').textContent = snapshots ? 'Filter Snapshots' : 'Filter Revisions';
-    byId('close-chapter-history').hidden = snapshots;
+    byId('history-filter-heading').textContent = snapshots ? 'Filter Snapshots' : 'Filter OneDrive Versions';
+    byId('history-show-snapshots').setAttribute('aria-pressed', String(snapshots));
+    byId('history-show-onedrive').setAttribute('aria-pressed', String(!snapshots));
   }
+  byId('history-views').hidden = recordKind(item) !== 'document';
   snapshotSearch.hidden = !snapshots;
+  byId('history-about').hidden = snapshots;
   if (!sameItem || chapterHistory.view !== view) {
     chapterHistory = { project: projectId, chapter: active, owner, view, selected: '', loading: false,
       revisionSources: new Map(), revisionAttempts: new WeakSet() };
@@ -11774,7 +11812,7 @@ function renderChapterHistory(entries = records(), requestedView) {
     historyList.replaceChildren();
     for (const [kind, title] of historyKinds) {
       const group = versions.filter(entry => entry.kind === kind);
-      if (group.length) historyList.append(historyTable(snapshots ? '' : title, group));
+      if (group.length) historyList.append(historyTable(kind === 'conflict' ? title : '', group));
     }
     historyList.scrollTop = scroll;
     if (focused) historyList.querySelector('[data-history-id="' + CSS.escape(focused) + '"]')?.focus({ preventScroll: true });
@@ -11817,18 +11855,18 @@ function renderChapterHistory(entries = records(), requestedView) {
     });
   }
   byId('history-message').textContent = scope.previewMessage || scope.loadError ||
-    (scope.loading ? 'Loading snapshots…' : checkingDevices ? 'Checking revision devices…' :
+    (scope.loading ? 'Loading snapshots…' : checkingDevices ? 'Checking which device saved each version…' :
       versions.length ? '' : query ? 'No snapshots match your search.' :
-        filtersActive ? 'No versions match these filters.' : snapshots ? 'No snapshots yet.' : 'No saved revisions yet.');
+        filtersActive ? 'No versions match these filters.' : snapshots ? 'No snapshots yet.' : 'No OneDrive versions yet.');
 }
-function openChapterHistoryPanel(view = 'snapshots') {
+function openChapterHistoryPanel() {
   if (writingId) return;
-  renderChapterHistory(records(), view);
+  renderChapterHistory(records(), 'snapshots');
   if (byId('chapter-history').hidden) return;
   if (byId('layout').classList.contains('focus-mode')) setFocusMode(false);
   if (compactEditor.matches) showPhoneWorkspace('details');
   else setInspectorHidden(false);
-  byId('chapter-history-heading').focus();
+  selectDetailsTab(byId('details-tab-snapshots'), true);
 }
 function historyContent(entry) {
   return entry.revision ? loadRevision(entry.revision) : Promise.resolve(entry.content);
@@ -11855,8 +11893,8 @@ async function previewHistoryEntry(id, scroll = false) {
   }
 }
 byId('open-chapter-history').onclick = () => openChapterHistoryPanel();
-byId('open-onedrive-revisions').onclick = () => openChapterHistoryPanel('revisions');
-byId('close-chapter-history').onclick = () => openChapterHistoryPanel();
+byId('history-show-snapshots').onclick = () => renderChapterHistory(records(), 'snapshots');
+byId('history-show-onedrive').onclick = () => renderChapterHistory(records(), 'revisions');
 snapshotSearch.oninput = () => renderChapterHistory();
 snapshotSearch.onkeydown = event => {
   if (event.key !== 'Escape' || !snapshotSearch.value) return;
@@ -13634,7 +13672,7 @@ byId('editor-size').onchange = event => {
 };
 const settingsDialog = byId('settings-dialog');
 const settingsForm = byId('settings-form');
-const selectSettingsTab = bindSettingsTabs(settingsDialog);
+const selectSettingsTab = bindTabs(settingsDialog);
 const syncSchedule = byId('sync-schedule');
 const syncMinutes = byId('sync-minutes');
 const defaultDocumentFont = byId('default-document-font');
@@ -13655,23 +13693,25 @@ function updateSettingsSchedule() {
   const interval = syncSchedule.value === 'interval';
   byId('sync-minutes-field').hidden = syncMinutes.disabled = !interval;
 }
-function bindSettingsTabs(dialog) {
-  const tabs = Array.from(dialog.querySelectorAll('[role=tab]'));
+function bindTabs(root, selected = () => {}) {
+  const tabs = Array.from(root.querySelectorAll('[role=tab]'));
+  const vertical = root.querySelector('[role=tablist]').ariaOrientation === 'vertical';
   function select(tab, focus = false) {
     for (const item of tabs) {
-      const selected = item === tab;
-      item.setAttribute('aria-selected', String(selected));
-      item.tabIndex = selected ? 0 : -1;
-      byId(item.getAttribute('aria-controls')).hidden = !selected;
+      const current = item === tab;
+      item.setAttribute('aria-selected', String(current));
+      item.tabIndex = current ? 0 : -1;
+      byId(item.getAttribute('aria-controls')).hidden = !current;
     }
+    selected(tab);
     if (focus) tab.focus();
   }
   for (const [index, tab] of tabs.entries()) {
     tab.onclick = () => select(tab);
     tab.onkeydown = event => {
       const next = {
-        ArrowUp: (index + tabs.length - 1) % tabs.length,
-        ArrowDown: (index + 1) % tabs.length,
+        [vertical ? 'ArrowUp' : 'ArrowLeft']: (index + tabs.length - 1) % tabs.length,
+        [vertical ? 'ArrowDown' : 'ArrowRight']: (index + 1) % tabs.length,
         Home: 0,
         End: tabs.length - 1
       }[event.key];
