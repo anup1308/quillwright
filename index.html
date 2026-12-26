@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
-<meta name="application-version" content="1.2.44">
+<meta name="application-version" content="1.2.45">
 <meta name="referrer" content="no-referrer">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; font-src data:; img-src 'self' data:; connect-src https:; worker-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'none'">
 <title>Quillwright</title>
@@ -5121,6 +5121,7 @@ const projectFolderDescription = new RegExp('^Quillwright project (' + uuidPatte
 const projectFolderSuffix = new RegExp(' \\[Quillwright (' + uuidPattern + ')\\]$');
 const projectSections = { files: 'Files', snapshots: 'Snapshots', data: 'Data' };
 const projectManifestFormat = 'quillwright-project-folder';
+const settingsFolderName = 'Quillwright Settings (keep)';
 const projectFolderWaiting = ' Sync again to finish organizing its OneDrive files.';
 const uuid = () => {
   const bytes = crypto.getRandomValues(new Uint8Array(16));
@@ -6550,7 +6551,7 @@ function projectFolderName(title) {
   const name = title.replace(/["*:<>?/\\|\u0000-\u001f]/g, '-').replace(/_vti_/gi, '-vti-')
     .replace(/^~\$\s*/, '').replace(/^[.\s]+|[.\s]+$/g, '');
   const safe = Array.from(name).slice(0, 120).join('').replace(/[.\s]+$/, '') || 'Untitled Project';
-  return /^(?:con|prn|aux|nul|com[0-9]|lpt[0-9]|desktop\.ini|forms)(?:\.|$)/i.test(safe) ? 'Project - ' + safe : safe;
+  return /^(?:con|prn|aux|nul|com[0-9]|lpt[0-9]|desktop\.ini|forms|quillwright settings \(keep\))(?:\.|$)/i.test(safe) ? 'Project - ' + safe : safe;
 }
 function projectFolderUrl(id) {
   if (!auth || !folder) return '';
@@ -6683,6 +6684,31 @@ async function getNamedProjectFolder(directory, name, sections, key) {
   });
   projectSectionRequests.set(requestKey, pending);
   return pending;
+}
+// Quillwright's own small files share one named folder. Earlier versions left them loose beside the projects, so both places are read.
+async function listSettingsFiles(top) {
+  if (!folder) throw new Error('Connect OneDrive to continue.');
+  const kept = top.find(item => item.folder && !item.remoteItem && !storedProjectId(item) &&
+    item.name.toLowerCase() === settingsFolderName.toLowerCase());
+  folder.sections = kept ? { settings: kept } : {};
+  return kept ? listDriveChildren(driveItemPath(folder.drive, kept.id)) : [];
+}
+async function saveSettingsFile(name, body, keepalive) {
+  const root = folder;
+  const save = async () => {
+    const { id } = await getNamedProjectFolder(root, settingsFolderName, root.sections ||= {}, 'settings');
+    return request(driveItemPath(root.drive, id) + ':/' + name + ':/content', {
+      method: 'PUT', headers: { 'Content-Type': 'application/json' }, body,
+      keepalive: keepalive && new TextEncoder().encode(body).length < 60000
+    });
+  };
+  try { await save(); }
+  catch (error) {
+    if (error.status !== 404) throw error;
+    // The folder was deleted by hand since it was last seen.
+    root.sections = {};
+    await save();
+  }
 }
 function newProjectManifest(project) {
   return { format: projectManifestFormat, version: 1, project, records: {}, workspaces: {}, snapshots: {}, purges: {} };
@@ -6819,6 +6845,7 @@ async function listCloud(workspaces, snapshots, paragraphStyles, purgeIndex) {
     for (const item of items) if (item.file && !item.remoteItem) files.set(item.id, { item, parent, scope, area });
   };
   add(top, rootId, '');
+  add(await listSettingsFiles(top), undefined, '', 'settings');
   for (let offset = 0; offset < managed.length; offset += 4) {
     await Promise.all(managed.slice(offset, offset + 4).map(async directory => {
       const path = driveItemPath(drive, directory.id);
@@ -6897,11 +6924,11 @@ async function listCloud(workspaces, snapshots, paragraphStyles, purgeIndex) {
     const view = workspaceName.exec(item.name);
     if (view) {
       if (scope) projectFiles.set(file.item, { ...file, project: scope, type: 'workspace', writer: view[1] });
-      workspaces?.push({ ...file, writer: view[1], scope });
+      workspaces?.push({ ...file, writer: view[1], scope, kept: area === 'settings' });
       continue;
     }
     if (paragraphStyles && !scope && paragraphStylesName.test(item.name)) {
-      paragraphStyles.push(file);
+      paragraphStyles.push({ ...file, kept: area === 'settings' });
       continue;
     }
     const snapshot = snapshotName.exec(item.name);
@@ -7438,9 +7465,7 @@ function saveWorkspace(keepalive = false) {
   const upload = async state => {
     if (!auth || folder?.drive !== drive) throw new Error('OneDrive account changed. Try again.');
     const body = JSON.stringify(state);
-    await request(driveItemPath(drive, folder.id) + ':/' + filename + ':/content', {
-      method: 'PUT', headers: { 'Content-Type': 'application/json' },
-      body, keepalive: keepalive && new TextEncoder().encode(body).length < 60000 });
+    await saveSettingsFile(filename, body, keepalive);
     if (folder?.drive !== drive) throw new Error('OneDrive account changed. Try again.');
     confirmedViews.set(workspaceViewKey(workspace.device, state.scope), { ...state, writer: workspace.device });
   };
@@ -7626,7 +7651,9 @@ async function updateLibrary(restorePosition, follow = true) {
     styleFiles ? readOneDriveParagraphStyles(styleFiles, drive) : []
   ]);
   if (!auth || folder?.drive !== drive) throw new Error('Connect OneDrive to continue.');
-  const stylesStored = restoreParagraphStyleLibrary(drive, styles);
+  // Each device keeps its own full copy in the settings folder. One that is only loose, or was deleted by hand, is saved there again.
+  const stylesStored = restoreParagraphStyleLibrary(drive, styles,
+    styleFiles && !styleFiles.some(file => file.kept && file.name === paragraphStylesFile()));
   if (workspace.drive && workspace.drive !== drive) {
     confirmedViews.clear();
     viewsCheckedAt = uploadedAt = 0;
@@ -7674,6 +7701,7 @@ async function updateLibrary(restorePosition, follow = true) {
   showProject(restoreWorkspace(view, follow && !binderNameSession && !editingTitle && !chapterHistory?.rename &&
     document.activeElement !== snapshotSearch && document.activeElement !== snapshotNote &&
     !pasteDialog.open && !spellingDialog.open), false);
+  if (workspaces && workspace.at && !workspaces.some(file => file.kept && file.writer === workspace.device)) workspace.pending = true;
   if (spellingDialog.open) renderSpelling();
   if (legacySetup && !workspace.editorSetups[legacySetup.id] && cloud.has(legacySetup.id)) {
     rememberWorkspace(false, { editorSetup: legacySetup });
@@ -10718,7 +10746,8 @@ async function moveChaptersOut(project) {
 }
 // Every device keeps its own settings file, and any of them can name this project's bookmarks.
 async function removeFromSharedSettings(ids, drive) {
-  for (const file of await listDriveChildren(await getFolder())) {
+  const top = await listDriveChildren(await getFolder());
+  for (const file of [...top, ...await listSettingsFiles(top)]) {
     if (!file.file || file.remoteItem || !workspaceName.test(file.name)) continue;
     const view = await downloadOneDriveItem(file.id);
     if (!manifestObject(view)) continue;
@@ -10783,8 +10812,8 @@ async function purgeProject(id, shown) {
   if (shared) {
     if (!auth || folder?.drive !== drive) throw new Error('OneDrive account changed. Try again.');
     // This note, with no title or writing in it, tells every device the project is gone. It goes first, so a removal cut off here can be finished later.
-    await request(driveItemPath(drive, folder.id) + ':/quillwright-purged-' + id + '--' + id + '.json:/content', {
-      method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ schema: 1, project: id, root: id, ids: contents.ids }) });
+    await saveSettingsFile('quillwright-purged-' + id + '--' + id + '.json',
+      JSON.stringify({ schema: 1, project: id, root: id, ids: contents.ids }));
   }
   await forgetPurgedItems([{ project: id, root: id, ids: contents.ids }], true);
   byId('purge-dialog').close();
@@ -13438,7 +13467,8 @@ async function readOneDriveParagraphStyles(files, drive) {
     } catch { return null; }
   }));
 }
-function restoreParagraphStyleLibrary(drive, downloads) {
+function paragraphStylesFile() { return 'quillwright-paragraph-styles-' + workspace.device + '.json'; }
+function restoreParagraphStyleLibrary(drive, downloads, missing) {
   const state = readParagraphStyleState();
   const library = paragraphStyleLibrary(state, drive);
   let changed = state.drive !== drive;
@@ -13448,6 +13478,10 @@ function restoreParagraphStyleLibrary(drive, downloads) {
   }
   for (const incoming of downloads) {
     if (mergeParagraphStyles(library.styles, incoming)) changed = true;
+  }
+  if (missing && !library.pending && Object.keys(library.styles).length) {
+    library.pending = uuid();
+    changed = true;
   }
   if (!changed) return true;
   state.drive = drive;
@@ -13467,13 +13501,7 @@ function uploadParagraphStyles(keepalive) {
     const library = paragraphStyleLibrary(state, drive);
     if (!auth || folder?.drive !== drive || state.drive !== drive || !library.pending) return;
     uploadedChange = library.pending;
-    const root = await getFolder();
-    const filename = 'quillwright-paragraph-styles-' + workspace.device + '.json';
-    const payload = JSON.stringify({ schema: 1, styles: library.styles });
-    await request(root + ':/' + filename + ':/content', {
-      method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: payload,
-      keepalive: keepalive && new TextEncoder().encode(payload).length < 60000
-    });
+    await saveSettingsFile(paragraphStylesFile(), JSON.stringify({ schema: 1, styles: library.styles }), keepalive);
     if (!auth || folder?.drive !== drive) return;
     rememberUpload();
     persist();
