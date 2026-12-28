@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
-<meta name="application-version" content="1.2.47">
+<meta name="application-version" content="1.2.48">
 <meta name="referrer" content="no-referrer">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; font-src data:; img-src 'self' data:; connect-src https:; worker-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'none'">
 <title>Quillwright</title>
@@ -836,6 +836,14 @@ body.writing-only .chapter-step { display: none; }
 }
 #footer-zoom { grid-area: 1 / 1; justify-self: start; width: var(--footer-zoom-width); max-width: 100%; }
 #words { grid-area: 1 / 2; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* The bar takes the place of the dot between the chapter's words and today's. */
+.goal-bar { flex: none; width: 5.6rem; height: 5px; border-radius: 3px; background: linear-gradient(90deg, var(--accent) var(--done), var(--line) 0); }
+.goal-bar[hidden] { display: none; }
+#writing-footer { container: writing-footer / inline-size; }
+#word-count-full { display: inline-flex; align-items: center; white-space: pre; }
+#word-count-full > .goal-bar { order: 1; margin-inline: .55rem; }
+#word-count-full > .goal-dot + span { order: 2; }
+#word-count-full:has(> .goal-bar:not([hidden])) > .goal-dot { display: none; }
 #word-count-short { display: none; }
 #word-count-short::after { content: attr(data-unit); }
 #footer-right { grid-column: 3; }
@@ -935,8 +943,45 @@ body.writing-only .chapter-step { display: none; }
 .spelling-list li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: .35rem; align-items: center; border-top: 1px solid var(--line); }
 .spelling-list li > :first-child { min-width: 0; text-align: start; overflow-wrap: anywhere; }
 #spelling-message, #paste-status { margin-block: .38rem; }
-#stats-list { display: grid; grid-template-columns: 1fr auto; gap: .4rem 1rem; }
-#stats-list dd { margin: 0; font-variant-numeric: tabular-nums; }
+#stats-dialog { width: min(44rem, calc(100% - 1.25rem)); max-height: calc(100dvh - 1.25rem); overflow: hidden; }
+#stats-dialog[open] { display: flex; flex-direction: column; }
+#stats-close { flex: none; align-self: end; margin-top: .4rem; }
+#stats-body { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 20rem); gap: 1rem 2rem; min-height: 0; overflow: auto; }
+#daily-goal-field { display: flex; align-items: center; justify-content: space-between; gap: 1rem; font-weight: 650; }
+#daily-goal-field > span { font-weight: 400; }
+#daily-goal { width: 5.6rem; margin: 0; text-align: end; }
+#stats-list { display: grid; grid-template-columns: 1fr auto; gap: .4rem 1rem; margin: .6rem 0 0; }
+#stats-list dd { margin: 0; text-align: end; font-variant-numeric: tabular-nums; }
+#month-heading { display: grid; grid-template-columns: auto 1fr auto; align-items: center; text-align: center; }
+#stats-month p { margin: .15rem 0 .35rem; }
+#month-summary, #month-day { text-align: center; text-wrap: balance; color: var(--muted); }
+#month-days { width: 100%; table-layout: fixed; border-collapse: separate; border-spacing: 3px; font-variant-numeric: tabular-nums; }
+#month-days th { padding: 0; font-weight: 400; color: var(--muted); }
+#month-days td { height: calc(1.5rem + var(--app-font-increase) * 2); padding: 0; border-radius: 4px; text-align: center; font-size: var(--small-font-size); }
+#month-days td[data-level] { cursor: pointer; }
+#month-days .later { cursor: default; }
+#month-days [aria-current=date] { outline: 2px solid var(--ink); outline-offset: -1px; }
+/* One green, darker the closer a day came to its goal. The dark theme goes from dim to bright instead. */
+#stats-month { --day-0: #e9edeb; --day-1: #8cbfad; --day-2: #6aa590; --day-3: #377562; --day-4: #183f34; --day-ink: #26323a; --full-day-ink: #fff; }
+:root[data-theme=dark] #stats-month { --day-0: #222f35; --day-1: #2f544b; --day-2: #397262; --day-3: #5fae95; --day-4: #a9efd8; --day-ink: #e5edef; --full-day-ink: #142a24; }
+#stats-month [data-level] { color: var(--day-ink); }
+#stats-month [data-level="0"] { background: var(--day-0); }
+#stats-month [data-level="1"] { background: var(--day-1); }
+#stats-month [data-level="2"] { background: var(--day-2); }
+#stats-month [data-level="3"] { background: var(--day-3); color: var(--full-day-ink); }
+#stats-month [data-level="4"] { background: var(--day-4); color: var(--full-day-ink); }
+#stats-month #month-days .later { background: none; color: var(--muted); }
+#month-legend { display: flex; align-items: center; justify-content: end; gap: 3px; color: var(--muted); font-size: var(--small-font-size); }
+#month-legend i { width: .8rem; height: .8rem; border-radius: 3px; }
+#month-legend :first-of-type { margin-inline-start: .3rem; }
+#month-legend span { margin-inline-start: .3rem; }
+@media screen and (max-width: 650px) {
+  #stats-dialog { padding: .8rem; }
+  #stats-body { grid-template-columns: minmax(0, 1fr); gap: .8rem; }
+  #daily-goal { font-size: var(--mobile-input-font-size); }
+  #month-days td { height: calc(1.9rem + var(--app-font-increase)); }
+  #month-heading .icon-button { min-width: 44px; min-height: 38px; }
+}
 @media print {
   #compiled-pages p, #compiled-pages div, #compiled-pages li { white-space: pre-wrap; overflow-wrap: anywhere; }
   #compiled-pages ul, #compiled-pages ol { margin-block: 0 6pt; }
@@ -982,6 +1027,8 @@ body.writing-only #writing-footer { grid-column: 1; border-inline-end: 0; }
   #words { padding-inline: .12rem; }
   #word-count-full { display: none; }
   #word-count-short { display: inline; }
+  #picker-words .goal-bar { display: block; width: min(8.5rem, 100%); height: 3px; margin-top: 2px; }
+  #picker-words .goal-bar[hidden] { display: none; }
   .footer-choice::after { inset-inline-end: .28rem; width: .29rem; height: .29rem; }
   #text-zoom, #footer-right select { padding-inline: .22rem .69rem; }
   #footer-colour-dot { inset-inline-start: .22rem; width: .42rem; height: .42rem; }
@@ -1063,6 +1110,8 @@ body.writing-only #format-tools { border-block-start: 1px solid var(--line); }
 body.focus-mode :is(#toggle-inspector, #phone-workspace), body:not(.focus-mode) #show-menus { display: none; }
 #toggle-focus[aria-pressed="true"] { color: var(--accent); box-shadow: inset 0 -2px; }
 body.focus-mode { --menu-row-height: var(--workspace-row-height); }
+#layout.focus-mode + #app-footer .goal-bar { display: none; }
+#layout.focus-mode + #app-footer #word-count-full > .goal-dot { display: inline; }
 @media screen { body.focus-mode { background: var(--page); } }
 body.focus-mode :is(.topbar, .editor-toolbars) { position: absolute; inset: 0 0 auto; z-index: 8; background: var(--strip); }
 body.focus-mode .editor-toolbars { top: var(--menu-row-height); z-index: 7; background: var(--editor-strip); box-shadow: 0 3px 10px var(--menu-shadow); }
@@ -1099,6 +1148,15 @@ body.focus-mode #show-menus { pointer-events: none; position: absolute; inset: 0
   #show-menus .for-touch { display: block; }
 }
 #binder-filter-dialog { width: min(22rem, calc(100% - 1rem)); padding: 0; }
+/* A narrow footer keeps the dot, then only the numbers. */
+@container writing-footer (max-width: 25rem) {
+  #word-count-full > .goal-bar { display: none; }
+  #word-count-full:has(> .goal-bar) > .goal-dot { display: inline; }
+}
+@container writing-footer (max-width: 18rem) {
+  #layout:not(.focus-mode) + #app-footer #word-count-full { display: none; }
+  #layout:not(.focus-mode) + #app-footer #word-count-short { display: inline; }
+}
 body:not(.phone-typing) :is(.slim-only, .finish-typing) { display: none; }
 body.phone-typing {
   --slim-bar-height: 44px;
@@ -1664,7 +1722,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
     </form>
     <button type="button" id="go-back-chapter" hidden><svg class="format-icon" viewBox="0 0 20 20" fill="none" stroke="currentColor" aria-hidden="true"><path d="m12 5-5 5 5 5"/></svg>Go Back</button>
     <button type="button" id="open-chapter-picker" aria-haspopup="dialog" title="Go to Chapter (Ctrl+K)" disabled>
-      <span id="picker-word">Chapters</span><span id="picker-chapter"></span><span class="menu-chevron" aria-hidden="true"></span><small id="picker-words"></small>
+      <span id="picker-word">Chapters</span><span id="picker-chapter"></span><span class="menu-chevron" aria-hidden="true"></span><small id="picker-words"><span></span><span class="goal-dot"></span><span></span><span class="goal-bar" aria-hidden="true" hidden></span></small>
     </button>
     <button type="button" id="phone-onedrive" class="icon-button onedrive-indicator" aria-label="OneDrive" aria-haspopup="dialog"><span class="onedrive-icon" aria-hidden="true"><svg class="format-icon" viewBox="0 0 20 20" fill="none" stroke="currentColor"><path d="M5.5 15.5a3.5 3.5 0 0 1-.6-6.9 5.2 5.2 0 0 1 9.8-.9 3.9 3.9 0 0 1 .3 7.8z"/></svg></span></button>
     <div class="workspace-actions">
@@ -1972,7 +2030,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
         <option value="1.75">175%</option><option value="2">200%</option>
       </select>
     </div>
-    <button id="words" type="button" title="Writing statistics"><span id="word-count-full">0 words</span><span id="word-count-short" data-unit=" words" aria-hidden="true">0</span></button>
+    <button id="words" type="button" title="Writing statistics"><span id="word-count-full"><span></span><span class="goal-dot"></span><span></span><span class="goal-bar" aria-hidden="true" hidden></span></span><span id="word-count-short" data-unit=" words" aria-hidden="true">0</span></button>
   </div>
   <div id="footer-right" class="toolbar-strip" role="group" aria-label="Item labels" data-overflow="More labels" hidden>
     <div class="footer-choice">
@@ -2347,7 +2405,28 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
   </form>
 </dialog>
 <dialog id="stats-dialog" aria-labelledby="stats-title">
-  <h2 id="stats-title">Writing Statistics</h2><dl id="stats-list"></dl><button id="stats-close">Close</button>
+  <h2 id="stats-title">Writing Statistics</h2>
+  <div id="stats-body">
+    <div>
+      <label id="daily-goal-field">Daily goal <span><input id="daily-goal" type="number" inputmode="numeric" min="0" max="100000" step="1" placeholder="None"> words</span></label>
+      <dl id="stats-list"></dl>
+    </div>
+    <section id="stats-month" aria-labelledby="month-title">
+      <div id="month-heading">
+        <button type="button" id="month-back" class="icon-button" aria-label="Earlier month" title="Earlier month"><svg class="format-icon" viewBox="0 0 20 20" fill="none" stroke="currentColor" aria-hidden="true"><path d="m12 5-5 5 5 5"/></svg></button>
+        <strong id="month-title" aria-live="polite"></strong>
+        <button type="button" id="month-next" class="icon-button" aria-label="Later month" title="Later month"><svg class="format-icon" viewBox="0 0 20 20" fill="none" stroke="currentColor" aria-hidden="true"><path d="m8 5 5 5-5 5"/></svg></button>
+      </div>
+      <p id="month-summary"></p>
+      <p id="month-day" class="hint" role="status"></p>
+      <table id="month-days" aria-labelledby="month-title">
+        <thead><tr><th abbr="Monday">M</th><th abbr="Tuesday">T</th><th abbr="Wednesday">W</th><th abbr="Thursday">T</th><th abbr="Friday">F</th><th abbr="Saturday">S</th><th abbr="Sunday">S</th></tr></thead>
+        <tbody></tbody>
+      </table>
+      <p id="month-legend" aria-hidden="true">Less <i data-level="1"></i><i data-level="2"></i><i data-level="3"></i><i data-level="4"></i> <span></span></p>
+    </section>
+  </div>
+  <button id="stats-close" autofocus>Close</button>
 </dialog>
 <dialog id="batch-move-dialog" aria-labelledby="batch-move-title">
   <form id="batch-move-form">
@@ -5444,7 +5523,7 @@ const workspace = { at: 0, writer: '', branches: {}, chapters: {}, positions: {}
   device: stored.workspace?.device || uuid(), splitSizes: { ...emptySplitSizes(), ...stored.workspace?.splitSizes },
   presets: stored.workspace?.presets || {}, toolPins: stored.workspace?.toolPins || {},
   binderFilters: stored.workspace?.binderFilters || {}, dictionaries: stored.workspace?.dictionaries || {},
-  progress: stored.workspace?.progress || {} };
+  progress: stored.workspace?.progress || {}, goal: stored.workspace?.goal };
 const builtInViews = new Map([
   ['needs-work', { name: 'Needs Work', settings: { statuses: ['to-do', 'draft'], colours: [] } }],
   ['ready-to-export', { name: 'Ready to Export', settings: { statuses: ['final'], colours: [] } }]
@@ -6196,14 +6275,23 @@ function updateSelectionCount() {
   const selection = window.getSelection();
   const text = !body.hidden && !byId('editor').hidden && selection.rangeCount && selectionInEditor(selection.getRangeAt(0)) && !selection.isCollapsed ?
     selection.toString() : '';
-  const unit = documentWordCount === 1 ? ' word' : ' words';
+  const total = documentWordCount.toLocaleString();
   const selected = text.trim() ? countWords(text) : null;
-  const today = ' · ' + dailyProgress().today + ' today';
-  const full = selected === null ? documentWordCount + unit + today : selected + ' of ' + documentWordCount + ' words selected';
-  byId('word-count-full').textContent = byId('picker-words').textContent = full;
+  const { today, goal } = dailyProgress();
+  const count = selected === null ? total + (documentWordCount === 1 ? ' word' : ' words') : selected.toLocaleString() + ' of ' + total + ' words selected';
+  const day = selected === null ? today.toLocaleString() + (goal ? ' of ' + goal.toLocaleString() : '') + ' today' : '';
+  for (const place of [byId('word-count-full'), byId('picker-words')]) {
+    const [words, dot, written, bar] = place.children;
+    words.textContent = count;
+    dot.textContent = day && ' · ';
+    written.textContent = day;
+    bar.hidden = !day || !goal;
+    bar.style.setProperty('--done', (goal ? Math.min(100, today / goal * 100) : 0) + '%');
+  }
+  const full = [count, day].filter(Boolean).join(' · ');
   const compact = byId('word-count-short');
-  compact.textContent = selected === null ? documentWordCount : selected + '/' + documentWordCount;
-  compact.dataset.unit = selected === null ? today : '';
+  compact.textContent = selected === null ? total : selected.toLocaleString() + '/' + total;
+  compact.dataset.unit = selected === null ? ' · ' + today.toLocaleString() + ' today' : '';
   byId('words').setAttribute('aria-label', full + ' · Writing statistics');
   byId('words').title = full + ' · Writing statistics';
 }
@@ -7494,14 +7582,14 @@ async function organizeProjectFolder(project, library = cloud) {
   if (complete) rememberUpload();
   return complete;
 }
-function rememberWorkspace(seed = false, { position, bookmark, editorSetup, splitSize, preset, toolPins, binderFilter, dictionary } = {}) {
+function rememberWorkspace(seed = false, { position, bookmark, editorSetup, splitSize, preset, toolPins, binderFilter, dictionary, goal } = {}) {
   if (writingId) return;
   const sizes = splitSize && workspace.splitSizes[splitSize.mode];
   const words = dictionary && (workspace.dictionaries[dictionary.project] ||= {});
   const lastChange = Math.max(workspace.positions[position?.id]?.at || 0,
     workspace.bookmarks[bookmark?.id]?.at || 0, workspace.editorSetups[editorSetup?.id]?.at || 0,
     sizes?.[splitSize.id]?.at || 0, workspace.presets[preset?.id]?.at || 0, workspace.binderFilters[binderFilter?.id]?.at || 0,
-    words?.[dictionary.key]?.at || 0,
+    words?.[dictionary.key]?.at || 0, goal && workspace.goal?.at || 0,
     ...Object.keys(toolPins || {}).map(id => workspace.toolPins[id]?.at || 0));
   workspace.at = Math.max(Date.now(), workspace.at + 1, lastChange + 1);
   workspace.writer = workspace.device;
@@ -7514,6 +7602,7 @@ function rememberWorkspace(seed = false, { position, bookmark, editorSetup, spli
   if (dictionary) words[dictionary.key] = { ...dictionary.value, ...stamp };
   if (editorSetup) workspace.editorSetups[editorSetup.id] = { ...editorSetup.value, ...stamp };
   if (splitSize) sizes[splitSize.id] = { ratio: splitSize.ratio, ...stamp };
+  if (goal) workspace.goal = { ...goal, ...stamp };
   if (toolPins) for (const [id, pinned] of Object.entries(toolPins)) workspace.toolPins[id] = { pinned, ...stamp };
   if (seed) {
     for (const id of collapsedFolders) changedBranches.set(id, { collapsed: true, project: false });
@@ -7561,7 +7650,7 @@ function projectWorkspaceView(view, project, entries, organized) {
   const keyed = id => id;
   return {
     ...view,
-    ...(project ? { scope: project, projectId: project, active: '', unfiledView: false, toolPins: {}, progress: undefined } : {}),
+    ...(project ? { scope: project, projectId: project, active: '', unfiledView: false, toolPins: {}, progress: undefined, goal: undefined } : {}),
     branches: select(view.branches, owner),
     chapters: select(view.chapters, keyed),
     editorSetups: select(view.editorSetups, keyed),
@@ -7600,6 +7689,7 @@ function saveWorkspace(keepalive = false) {
     presets: Object.fromEntries(Object.entries(workspace.presets).filter(([, state]) => projectOnDrive([state.project]))),
     toolPins: { ...workspace.toolPins },
     progress: { ...workspace.progress },
+    goal: workspace.goal,
     splitSizes: Object.fromEntries(splitModes.map(mode =>
       [mode, Object.fromEntries(Object.entries(workspace.splitSizes[mode]).filter(projectOnDrive))])),
     positions: Object.fromEntries(Object.entries(workspace.positions)
@@ -7722,6 +7812,7 @@ function restoreWorkspace(views, follow = true) {
     if (view.progress && typeof view.progress === 'object') {
       mergeWorkspaceStates(workspace.progress, view.progress, (_, state) => validProgress(state));
     }
+    if (validGoal(view.goal) && (!workspace.goal || newerWorkspace(view.goal, workspace.goal))) workspace.goal = view.goal;
     mergeWorkspaceStates(workspace.branches, view.branches, (id, state) => {
       if (typeof state.project !== 'boolean' || typeof state.collapsed !== 'boolean') return false;
       const branches = state.project ? collapsedProjects : collapsedFolders;
@@ -16775,7 +16866,7 @@ function openWritingStats() {
   const stats = writingStats();
   const { today, streak } = dailyProgress();
   const values = [
-    ['Today', today + (today === 1 ? ' word' : ' words')], ['Streak', streak + (streak === 1 ? ' day' : ' days')],
+    ['Today', wordAmount(today)], ['Streak', streak + (streak === 1 ? ' day' : ' days')],
     ['Words',stats.words], ['Characters',stats.characters],
     ['Characters without spaces',stats.noSpaces], ['Paragraphs',stats.paragraphs], ['Sentences',stats.sentences],
     ['Estimated reading time', stats.words ? Math.max(1,Math.round(stats.words/220)) + ' min' : '0 min']
@@ -16784,12 +16875,87 @@ function openWritingStats() {
     const label = document.createElement('dt');
     const count = document.createElement('dd');
     label.textContent = name;
-    count.textContent = String(value);
+    count.textContent = value.toLocaleString();
     return [label,count];
   }));
+  const goal = byId('daily-goal');
+  goal.value = goalOn(writingDay()) || '';
+  goal.disabled = Boolean(writingId);
+  goal.title = writingId ? 'Change the goal in the main window.' : '';
+  showMonth(new Date());
+  statsCaret = editorFormatRange();
   byId('stats-dialog').showModal();
 }
+function wordAmount(words) {
+  return words.toLocaleString() + (words === 1 ? ' word' : ' words');
+}
+let shownMonth;
+let statsCaret;
+function showMonth(date) {
+  const { days } = dailyProgress();
+  const now = writingDay();
+  const year = date.getFullYear();
+  const month = date.getMonth();
+  shownMonth = date;
+  const dates = Array.from({ length: new Date(year, month + 1, 0).getDate() }, (_, i) => writingDay(new Date(year, month, i + 1)));
+  const written = dates.filter(day => day in days);
+  const best = Math.max(0, ...written.map(day => days[day]));
+  const met = day => goalOn(day) > 0 && days[day] >= goalOn(day);
+  // 0 is a day without writing, 4 a day that met its goal. Without a goal, the best day of the month takes its place.
+  const level = day => {
+    if (!(day in days)) return 0;
+    const share = days[day] / (goalOn(day) || best || 1);
+    return share >= 1 ? 4 : share >= 2 / 3 ? 3 : share >= 1 / 3 ? 2 : 1;
+  };
+  const cells = dates.map((day, i) => {
+    const cell = document.createElement('td');
+    const words = days[day];
+    cell.textContent = i + 1;
+    cell.dataset.level = level(day);
+    cell.classList.toggle('later', day > now);
+    if (day === now) cell.setAttribute('aria-current', 'date');
+    if (day > now) return cell;
+    cell.title = new Date(year, month, i + 1).toLocaleDateString('en-GB', { day: 'numeric', month: 'long' }) + ': ' +
+      (words === undefined ? 'no writing' : words < 0 ? (-words).toLocaleString() + ' more ' + (words === -1 ? 'word' : 'words') + ' removed than added' : wordAmount(words) + (met(day) ? ', goal met' : ''));
+    cell.setAttribute('aria-label', cell.title);
+    cell.onclick = () => { byId('month-day').textContent = cell.title; };
+    return cell;
+  });
+  // The week starts on Monday.
+  cells.unshift(...Array.from({ length: (new Date(year, month, 1).getDay() + 6) % 7 }, () => document.createElement('td')));
+  while (cells.length % 7) cells.push(document.createElement('td'));
+  byId('month-days').tBodies[0].replaceChildren(...Array.from({ length: cells.length / 7 }, (_, week) => {
+    const row = document.createElement('tr');
+    row.append(...cells.slice(week * 7, week * 7 + 7));
+    return row;
+  }));
+  const times = written.filter(met).length;
+  byId('month-title').textContent = date.toLocaleDateString('en-GB', { month: 'long', year: 'numeric' });
+  byId('month-summary').textContent = written.length ? [written.length + (written.length === 1 ? ' writing day' : ' writing days'),
+    best && 'best day ' + wordAmount(best), times && 'goal met ' + (times === 1 ? 'once' : times + ' times')].filter(Boolean).join(' · ') : 'No writing yet this month.';
+  byId('month-legend').lastElementChild.textContent = dates.some(goalOn) ? 'Goal met' : 'More';
+  byId('month-day').textContent = 'Press a day to see its words.';
+  byId('month-back').disabled = !Object.keys(days).some(day => day < dates[0]);
+  byId('month-next').disabled = dates.at(-1) >= now;
+}
+function changeDailyGoal() {
+  const goal = byId('daily-goal');
+  if (goal.disabled) return;
+  if (goal.validity.valid) setDailyGoal(Number(goal.value));
+  goal.value = goalOn(writingDay()) || '';
+  showMonth(shownMonth);
+}
+byId('daily-goal').onchange = changeDailyGoal;
+byId('month-back').onclick = () => showMonth(new Date(shownMonth.getFullYear(), shownMonth.getMonth() - 1, 1));
+byId('month-next').onclick = () => showMonth(new Date(shownMonth.getFullYear(), shownMonth.getMonth() + 1, 1));
 byId('words').onclick = openWritingStats;
+byId('stats-dialog').onclose = () => {
+  changeDailyGoal();
+  // Typing a goal takes the cursor out of the text.
+  if (document.activeElement !== body || !selectionInEditor(statsCaret)) return;
+  getSelection().removeAllRanges();
+  getSelection().addRange(statsCaret);
+};
 byId('stats-close').onclick = () => byId('stats-dialog').close();
 
 // While a phone's keyboard is open, only the text and one slim bar above the keyboard stay on screen.
@@ -16901,6 +17067,24 @@ function recordWriting(before = '', after = '') {
   workspace.progress[workspace.device] = { at: workspace.at, writer: workspace.device,
     days: { ...own?.days, [day]: (own?.days[day] || 0) + countWords(after) - countWords(before) } };
 }
+// The goal is the same on both devices. Each day keeps the goal it had, so a day that met it stays met when the goal is raised.
+const startingGoal = 250;
+const largestGoal = 100000;
+function validGoal(goal) {
+  return validProgress({ days: goal?.since }) && Object.values(goal.since).every(words => words >= 0 && words <= largestGoal) &&
+    Number.isSafeInteger(goal.at) && goal.at > 0 && validArchiveId(goal.writer);
+}
+function goalOn(day) {
+  const since = workspace.goal?.since || {};
+  const start = Object.keys(since).filter(from => from <= day).sort().at(-1);
+  return start ? since[start] : startingGoal;
+}
+function setDailyGoal(words) {
+  const today = writingDay();
+  if (words === goalOn(today)) return;
+  rememberWorkspace(false, { goal: { since: { ...workspace.goal?.since, [today]: words } } });
+  updateSelectionCount();
+}
 function dailyProgress() {
   const total = {};
   for (const { days } of Object.values(workspace.progress)) {
@@ -16914,13 +17098,15 @@ function dailyProgress() {
   if (!(writingDay(date) in total)) back();
   let streak = 0;
   for (; writingDay(date) in total; back()) streak++;
-  return { today, streak };
+  return { today, streak, days: total, goal: goalOn(writingDay()) };
 }
 // A window left open past midnight starts the new day by itself.
 setInterval(updateSelectionCount, 60000);
 if (writingId) window.addEventListener('storage', event => {
   if (event.key !== key) return;
-  workspace.progress = read(localStorage, key, {}).workspace?.progress || {};
+  const saved = read(localStorage, key, {}).workspace;
+  workspace.progress = saved?.progress || {};
+  workspace.goal = saved?.goal;
   updateSelectionCount();
 });
 const writingChannel = window.quillwrightDesktop?.openWritingWindow
