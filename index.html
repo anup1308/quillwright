@@ -3,10 +3,11 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
-<meta name="application-version" content="1.2.50">
+<meta name="application-version" content="1.2.51">
 <meta name="referrer" content="no-referrer">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; font-src data:; img-src 'self' data:; connect-src https:; worker-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'none'">
 <title>Quillwright</title>
+<meta name="apple-mobile-web-app-title" content="Quillwright">
 <link rel="apple-touch-icon" sizes="180x180" href="quillwright-touch.png">
 <link rel="manifest" href="manifest.webmanifest">
 <link id="quillwright-favicon" rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2064%2064%22%3E%3Crect%20width%3D%2264%22%20height%3D%2264%22%20rx%3D%2214%22%20fill%3D%22%23245f50%22%2F%3E%3Ccircle%20cx%3D%2230%22%20cy%3D%2229%22%20r%3D%2216%22%20fill%3D%22none%22%20stroke%3D%22%23fffbe5%22%20stroke-width%3D%226.5%22%2F%3E%3Cg%20transform%3D%22translate(32.5%2031.5)%20rotate(-45)%22%3E%3Cpath%20fill%3D%22%23e9b44c%22%20stroke%3D%22%23245f50%22%20stroke-width%3D%225%22%20stroke-linejoin%3D%22round%22%20paint-order%3D%22stroke%22%20d%3D%22M-5%200H5v11c0%206-3%2010-5%2016-2-6-5-10-5-16Z%22%2F%3E%3Cpath%20d%3D%22M0%2012v9%22%20stroke%3D%22%23245f50%22%20stroke-width%3D%221.8%22%20stroke-linecap%3D%22round%22%2F%3E%3Ccircle%20cy%3D%2210%22%20r%3D%221.9%22%20fill%3D%22%23245f50%22%2F%3E%3C%2Fg%3E%3C%2Fsvg%3E">
@@ -172,12 +173,12 @@ select { background: var(--paper); border-color: var(--line); min-width: 0; }
 .binder, .inspector { min-width: 0; margin: 0; padding: 0; background: var(--panel); }
 .inspector { display: flex; flex-direction: column; }
 .inspector > .inspector-heading { display: grid; grid-template-columns: repeat(3, minmax(max-content, 1fr)); flex: none; padding: 0; gap: 0; }
-.inspector-heading button { min-width: 0; padding-inline: .2rem; border-radius: 0; white-space: nowrap; }
+.inspector-heading button { display: grid; place-items: center; min-width: 0; padding-inline: .2rem; border-radius: 0; }
 .inspector-heading [aria-selected=true] { background: var(--active); box-shadow: inset 0 -2px var(--accent); }
 .details-panel { flex: 1 1 0; min-height: 0; display: flex; flex-direction: column; overflow: auto; }
 .details-panel > :not([hidden]) + .hint { display: none; }
 .details-panel > .hint { margin: 0; padding: .4rem; }
-.binder h2, .inspector h2 { margin: 0; font-size: var(--small-font-size); font-weight: 680; }
+.inspector h2 { margin: 0; font-size: var(--small-font-size); font-weight: 680; }
 .panel-bar {
   display: flex;
   flex-wrap: wrap;
@@ -190,21 +191,13 @@ select { background: var(--paper); border-color: var(--line); min-width: 0; }
   border-bottom: 1px solid var(--line);
   background: var(--strip);
 }
-.project-tools { flex-wrap: nowrap; }
-.project-tools label { font-size: var(--control-font-size); white-space: nowrap; }
 .panel-bar select { min-height: 25px; }
-.project-tools select {
-  flex: 1; min-width: 0; min-height: 0;
-  height: calc(var(--workspace-row-height) - 4px);
-  border-radius: var(--toolbar-field-radius);
-}
 .binder-tools { justify-content: flex-start; }
 /* The buttons stay in view while the list below them scrolls. */
 .binder-heading { position: sticky; top: 0; z-index: 2; flex-wrap: nowrap; padding-inline-end: .1rem; }
-/* In a narrow binder the word drops to a second line, which does not show. */
-.binder .binder-heading h2 { flex: 0 99 auto; display: flex; flex-wrap: wrap; min-width: 0; height: 1.45em; overflow: hidden; }
-.binder-heading h2::before { content: ''; width: 1px; height: 1.45em; }
-#binder-quick-tools { flex: 1 1 10rem; display: flex; justify-content: flex-end; min-width: 0; }
+/* The PC names the project in its title bar. */
+#binder-project { display: none; }
+#binder-quick-tools { flex: 1 1 10rem; display: flex; min-width: 0; margin-inline-start: -.2rem; }
 #binder-quick-tools > * { flex: 1 1 0; min-width: 0; max-width: 1.85rem; }
 #binder-quick-tools > .icon-button, #binder-create > summary {
   display: grid; place-items: center; min-width: 0; min-height: calc(var(--format-row-height) - 6px); padding: 0; border-radius: var(--toolbar-field-radius);
@@ -216,10 +209,10 @@ select { background: var(--paper); border-color: var(--line); min-width: 0; }
 #binder-active-view { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--accent); }
 #binder-filter-empty { margin: 0; padding: .15rem .4rem; }
 #documents, #documents ul, .folder-children { list-style: none; margin: 0; padding: 0; }
-#documents ul { margin-left: .9rem; border-left: 1px solid var(--line); }
+#documents ul { margin-left: .9rem; }
 #documents .entry { display: flex; align-items: stretch; min-width: 0; }
 #documents .entry button { min-height: 27px; text-align: left; }
-#documents .entry .item { display: flex; align-items: center; flex: 1 1 3.5rem; min-width: 0; padding: .18rem .25rem; overflow: hidden; user-select: none; -webkit-touch-callout: none; }
+#documents .entry .item { display: flex; align-items: center; flex: 1 1 3.5rem; min-width: 0; padding: .18rem .25rem; overflow: hidden; user-select: none; -webkit-touch-callout: none; touch-action: manipulation; }
 #documents .item-name { flex: 1; min-width: 0; }
 #documents .glyph { flex: none; }
 #documents .item-words { flex: none; padding-inline-start: .4rem; color: var(--muted); font-size: calc(.72rem + var(--app-font-increase) * .8); font-variant-numeric: tabular-nums; }
@@ -227,18 +220,18 @@ select { background: var(--paper); border-color: var(--line); min-width: 0; }
 #documents .entry > .colour-dot { align-self: center; margin-inline-end: .15rem; }
 #documents .entry .expand, #documents .entry .indent { flex: 0 0 1.55rem; padding: 0; text-align: center; color: var(--muted); }
 /* One arrow for everything that folds open in the binder. */
-:is(#documents .expand, #binder-root, #binder-trash summary)::before {
+:is(.binder .expand, #binder-trash summary)::before {
   content: ''; display: inline-block; flex: none; width: .36rem; height: .36rem; margin-inline: .22rem .5rem;
   border: solid var(--muted); border-width: 0 var(--format-stroke-width) var(--format-stroke-width) 0;
   transform: translateY(-25%) rotate(45deg);
 }
-#documents .expand::before { margin-inline: 0; }
-:is(#documents .expand, #binder-root)[aria-expanded=false]::before, #binder-trash details:not([open]) > summary::before, #binder-trash:not([open]) > summary::before { transform: rotate(-45deg); }
+.binder .expand::before { margin-inline: 0; }
+.binder .expand[aria-expanded=false]::before, #binder-trash details:not([open]) > summary::before, #binder-trash:not([open]) > summary::before { transform: rotate(-45deg); }
 #binder-trash summary { list-style: none; }
 #binder-trash summary::-webkit-details-marker { display: none; }
 #documents .entry .indent { display: flex; align-items: center; justify-content: flex-end; padding-inline-end: .15rem; }
 #documents .entry .item[aria-expanded=true] { background: var(--active); }
-#documents .item-name, #binder-root { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#documents .item-name, #open-manuscript { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .colour-dot { display: inline-block; width: .65rem; height: .65rem; flex: none; border: 1px solid #26413450; border-radius: 50%; background: var(--label-colour, transparent); }
 .colour-dot[data-colour=red] { --label-colour: #c74153; }
 .colour-dot[data-colour=orange] { --label-colour: #c9672e; }
@@ -266,10 +259,14 @@ select { background: var(--paper); border-color: var(--line); min-width: 0; }
 /* The right end of the menu row. */
 .topbar { display: flex; align-items: center; }
 .topbar-commands { flex: 1 1 auto; }
-.topbar-tools { flex: 0 1 auto; display: flex; align-items: center; justify-content: flex-end; min-width: 0; }
-.topbar-tools > :not(#workspace-search) { flex: none; }
-#workspace-search { flex: 0 1 14rem; display: flex; min-width: 6rem; margin-inline-end: .3rem; }
-#open-search, #picker-chapter, #picker-words, #open-chapter-picker .menu-chevron, #phone-onedrive { display: none; }
+.topbar-tools { flex: none; display: flex; align-items: center; justify-content: flex-end; min-width: 0; }
+.topbar-tools > * { flex: none; }
+#workspace-search { flex: 0 1 19rem; display: flex; min-width: 9.5rem; margin-inline: .5rem; }
+/* The menus and the tools take equal room, so the search between them stands in the middle of the window. */
+@media screen and (min-width: 940.02px) {
+  .topbar > :is(.topbar-commands, .topbar-tools) { flex: 1 1 0; min-width: auto; }
+}
+#open-search, #open-chapter-picker, #phone-onedrive { display: none; }
 #go-back-chapter { display: flex; align-items: center; gap: .2rem; }
 @media screen and (max-width: 940px) {
   #workspace-search { flex: none; min-width: 0; margin: 0; }
@@ -325,7 +322,9 @@ select { background: var(--paper); border-color: var(--line); min-width: 0; }
 }
 .pane-item-icon > .glyph { margin: 0; }
 .pane-item-icon:disabled { pointer-events: none; opacity: 1; }
-.folder-children button { width: 100%; text-align: left; overflow-wrap: anywhere; }
+.folder-children button { display: flex; align-items: center; width: 100%; text-align: left; overflow-wrap: anywhere; }
+.folder-children .glyph { flex: none; }
+.folder-children .item-name { min-width: 0; }
 .folder-empty, .pane-empty { margin: 0; padding: 0 .45rem; }
 .inspector .panel-bar { justify-content: flex-start; }
 .inspector .row { justify-content: flex-start; }
@@ -398,6 +397,7 @@ a { color: var(--accent); }
 .topbar .menu-items button[aria-pressed=true] { box-shadow: inset 2px 0 var(--accent); color: var(--accent); }
 .menu-field { display: flex; align-items: center; justify-content: space-between; gap: .7rem; min-height: 28px; padding-inline: calc(.7rem + 1px) .4rem; font-size: var(--control-font-size); }
 .menu-field select { min-height: 24px; }
+#switch-project-list button { max-width: 20rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .submenu > summary { justify-content: space-between; padding-inline: calc(.7rem + 1px); }
 .toolbar-overflow > :is(#open-onedrive, #open-settings) { padding-inline: calc(.5rem - 1px); }
 .toolbar-strip { display: flex; flex-wrap: nowrap; align-items: center; justify-content: flex-start; min-width: 0; white-space: nowrap; }
@@ -439,7 +439,7 @@ a { color: var(--accent); }
 #binder-item-menu { position: fixed; z-index: 9; max-height: calc(100dvh - 8px); overflow: auto; }
 #binder-item-menu [data-item-action=delete] { color: var(--danger); }
 #item-properties-list { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: .15rem .65rem; margin: .35rem 0 .6rem; }
-#item-properties-list dt, #inspector-metadata dt, #item-properties-name, #move-item-name { color: var(--muted); }
+#item-properties-list dt, #inspector-info dt, #item-properties-name, #move-item-name { color: var(--muted); }
 #item-properties-name, #move-item-name { margin: 0 0 .45rem; }
 #item-properties-list dd { margin: 0; overflow-wrap: anywhere; }
 .compact-metadata { display: grid; gap: .15rem; padding: 0 .4rem .35rem; margin: .25rem 0 0; border-bottom: 1px solid var(--line); font-size: var(--small-font-size); }
@@ -449,12 +449,21 @@ a { color: var(--accent); }
 .compact-metadata dd { flex: none; max-width: 100%; margin: 0; }
 #revision-origin { margin: 0; padding-block: .15rem; }
 #inspector-info > :not(.compact-metadata) { margin-inline: .4rem; }
+#inspector-info :is(select, input[type=number]) { border-radius: var(--toolbar-field-radius); }
+#inspector-info > .check-field { margin-block: .45rem .1rem; }
+#inspector-target:not([hidden]) { display: grid; gap: .2rem; margin-block: -.1rem .5rem; }
+#inspector-target > .goal-bar { width: auto; }
+#inspector-facts { margin-block: .6rem 0; padding-block: .35rem; border-block: 1px solid var(--line); border-block-end: 0; }
 .item-field { display: grid; gap: .15rem; margin-block: .4rem; }
 .item-field :is(select, textarea, input) { width: 100%; min-width: 0; margin: 0; }
 .item-field :is(textarea, input) { border: 1px solid var(--line); border-radius: 3px; padding: .35rem; background: var(--paper); color: var(--ink); }
 .item-field textarea { resize: vertical; }
 #inspector-notes, #item-notes { background: var(--notes-paper); }
-#inspector-notes { flex: 1; min-height: 6rem; width: 100%; margin: 0; padding: .5rem; border: 0; border-radius: 0; color: var(--ink); resize: none; }
+#inspector-texts:not([hidden]) { flex: 1; min-height: 14rem; display: grid; grid-template-rows: auto minmax(0, 1fr) auto minmax(0, 1fr); }
+#inspector-texts label { padding: .25rem .5rem; border-block-end: 1px solid var(--line); font-size: var(--small-font-size); font-weight: 680; }
+#inspector-texts textarea + label { border-block-start: 1px solid var(--line); }
+#inspector-texts textarea { width: 100%; min-height: 0; margin: 0; padding: .5rem; border: 0; border-radius: 0; color: var(--ink); resize: none; }
+#inspector-summary { background: var(--paper); }
 .check-field { display: flex; align-items: center; gap: .35rem; min-height: 24px; }
 .check-field input { width: auto; margin: 0; accent-color: var(--accent); }
 #binder-colour-options { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -481,7 +490,6 @@ a { color: var(--accent); }
 .panel-bar { min-height: 23px; }
 .panel-bar button, .panel-bar select, .inspector > select, #documents .entry button { min-height: 24px; padding-block: 0; }
 #trash-dialog small { display: block; color: var(--muted); }
-#binder-trash { border-block-start: 1px solid var(--line); }
 #binder-trash :is(summary, .trash-row) {
   min-height: 27px;
   padding: .18rem .4rem;
@@ -489,7 +497,7 @@ a { color: var(--accent); }
 }
 #binder-trash summary { cursor: pointer; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 #binder-trash > summary { font-weight: 680; }
-#binder-trash ul { margin: 0 0 0 .55rem; padding: 0; list-style: none; border-inline-start: 1px solid var(--line); }
+#binder-trash ul { margin: 0 0 0 .55rem; padding: 0; list-style: none; }
 #binder-trash .trash-row, #binder-trash .trash-actions { display: flex; align-items: center; min-width: 0; }
 .trash-item-label { display: inline-grid; min-width: 0; max-width: 100%; vertical-align: top; }
 .trash-row .trash-item-label { flex: 1; }
@@ -569,7 +577,7 @@ body.writing-only #trash-undo-notice, body.phone-typing #new-version { display: 
 @media screen and (max-width: 650px) {
   #editor-font { max-width: 8rem; }
   #find-window #find-text, #find-window #replace-text { min-height: 31px; }
-  #find-text, #replace-text, #inspector-notes, #details-info :is(select, input) { font-size: var(--mobile-input-font-size); }
+  #find-text, #replace-text, #inspector-texts textarea, #details-info :is(select, input) { font-size: var(--mobile-input-font-size); }
   #find-window #find-grid { grid-template-columns: minmax(0, 1fr); }
   #find-window #find-actions { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   #find-window #find-actions button { min-height: 32px; }
@@ -1043,20 +1051,24 @@ body.writing-only #writing-footer { grid-column: 1; border-inline-end: 0; }
   .topbar-commands > .toolbar-more > summary > :first-child { display: block; }
   .topbar-commands > .toolbar-more > summary > :last-child { display: none; }
   .topbar-tools { flex: 1; }
-  .topbar-tools > :not(#open-chapter-picker), .topbar-tools button { height: 100%; }
-  .topbar-tools, .topbar-commands > .toolbar-more > summary { height: calc(var(--phone-row-height) - 1px); }
-  .topbar-tools .icon-button { min-width: 2.6rem; }
+  .topbar-tools > :not(#open-chapter-picker), .topbar-tools button, #open-search { height: 100%; }
+  .topbar-tools, #workspace-search, .topbar-commands > .toolbar-more > summary { height: calc(var(--phone-row-height) - 1px); }
+  :is(.topbar-tools, #workspace-search) .icon-button { min-width: 2.6rem; }
   #workspace-search { order: 1; }
   .topbar-tools > #open-chapter-picker {
     flex: 1 1 0; min-width: 0; display: grid; grid-template-columns: minmax(0, max-content) auto 1fr; align-content: center; align-items: center; column-gap: .45rem;
     padding-inline: .3rem; text-align: left; line-height: 1.25;
   }
-  #picker-word, .workspace-actions, #toggle-inspector { display: none; }
+  .workspace-actions, #toggle-inspector { display: none; }
   #picker-chapter { display: block; overflow: hidden; text-overflow: ellipsis; font-weight: 680; }
   #open-chapter-picker .menu-chevron { display: block; margin-block-end: .2rem; }
   #picker-words { display: block; grid-column: 1 / -1; overflow: hidden; text-overflow: ellipsis; color: var(--muted); font-size: calc(.72rem + min(1px, var(--app-font-increase))); }
   #go-back-chapter { justify-content: center; width: 2.4rem; padding: 0; font-size: 0; }
   #phone-onedrive { display: grid; padding-block-end: .25rem; }
+  #binder-project { flex: 1 1 0; display: flex; align-items: center; gap: .4rem; min-width: 0; min-height: 40px; padding-inline: .2rem; font-weight: 680; }
+  #binder-project > :first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  #binder-project > .menu-chevron { flex: none; margin-block-end: .2rem; }
+  #binder-quick-tools { flex: none; justify-content: flex-end; width: min(13.75rem, 68%); }
   #binder-quick-tools > * { max-width: 2.75rem; }
   #binder-quick-tools > .icon-button, #binder-create > summary { min-height: 40px; }
   #phone-workspace { display: grid; flex: none; grid-template-columns: repeat(3, 1fr); gap: 0; padding: 0; border-block: 1px solid var(--line); border-block-end: 0; }
@@ -1083,8 +1095,12 @@ body.writing-only #writing-footer { grid-column: 1; border-inline-end: 0; }
   #words { padding-inline: 0; }
   #word-count-short::after { content: none; }
 }
-#binder-root { display: block; width: 100%; text-align: left; font-weight: 680; padding-inline: .4rem; }
-#binder-root:not([hidden]) + #documents { margin-inline-start: .9rem; border-inline-start: 1px solid var(--line); }
+#binder-root:not([hidden]) { display: flex; align-items: stretch; }
+/* The arrow and the word stand exactly above those of Trash. */
+#binder-root .expand { flex: none; width: 1.48rem; padding: 0 0 0 .62rem; border-inline: 0; text-align: left; }
+#open-manuscript { flex: 1; min-width: 0; min-height: 27px; padding-inline: 0 .25rem; border-inline-start: 0; text-align: left; font-weight: 680; touch-action: manipulation; }
+#open-manuscript[aria-current=true] { background: var(--active); }
+#binder-root:not([hidden]) + #documents { margin-inline-start: .9rem; }
 #format-tools { margin: 0; padding-block: 0; background: var(--editor-strip); }
 body.writing-only #format-tools { border-block-start: 1px solid var(--line); }
 #alignment-tools button[aria-pressed=true], .chapter-step:active:not(:disabled) { background: var(--pressed); border-color: var(--pressed-line); }
@@ -1289,8 +1305,8 @@ body.phone-typing .finish-typing { grid-area: 1 / 6; min-height: 36px; padding-i
 #history-views { grid-row: 1; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); margin: .3rem .4rem 0; border: 1px solid var(--line); border-radius: var(--toolbar-field-radius); overflow: hidden; }
 #history-views button { min-width: 0; padding: 0 .2rem; border-radius: 0; white-space: nowrap; }
 #history-views [aria-pressed=true] { background: var(--active); font-weight: 650; }
-#history-toolbar { grid-row: 2; display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 0; padding: .2rem .4rem; border: 0; background: none; }
-#history-toolbar button { display: grid; place-items: center; min-width: 25px; padding-inline: .3rem; }
+#history-toolbar { grid-row: 2; display: flex; flex-wrap: nowrap; align-items: center; justify-content: flex-end; gap: 0; padding: .2rem .4rem; border: 0; background: none; }
+#history-toolbar button { flex: none; display: grid; place-items: center; min-width: 25px; padding-inline: .3rem; }
 #history-toolbar button[aria-pressed=true] { background: var(--active); }
 #snapshot-search, #history-about { flex: 1 1 4rem; min-width: 0; margin: 0; }
 #snapshot-search, #snapshot-note { border: 1px solid var(--line); border-radius: var(--toolbar-field-radius); background: var(--paper); color: var(--ink); font-size: var(--control-font-size); padding: .22rem .4rem; }
@@ -1811,6 +1827,10 @@ async function startQuillwright() {
     <summary>Project</summary>
     <div class="menu-items">
       <button id="open-project-library" aria-haspopup="dialog">Project Library</button>
+      <details id="switch-project" class="command-menu submenu">
+        <summary>Switch Project<span class="menu-chevron" aria-hidden="true"></span></summary>
+        <div id="switch-project-list" class="menu-items"></div>
+      </details>
       <button id="new-project">New Project</button><button id="rename-project" disabled>Rename Project</button>
       <button id="open-project-one-drive" type="button" disabled>Open OneDrive Folder</button>
       <details class="command-menu submenu menu-section">
@@ -1890,7 +1910,7 @@ async function startQuillwright() {
   <details id="view-menu" class="command-menu">
     <summary>View</summary>
     <div class="menu-items">
-      <button type="button" data-view="#open-chapter-picker" aria-haspopup="dialog"><span>Go to Chapter</span><kbd aria-hidden="true">Ctrl+K</kbd></button>
+      <button type="button" id="go-to-chapter" aria-haspopup="dialog"><span>Go to Chapter</span><kbd aria-hidden="true">Ctrl+K</kbd></button>
       <button type="button" data-view=".writing-pane[data-active] [data-chapter-step='-1']">Previous Chapter</button>
       <button type="button" data-view=".writing-pane[data-active] [data-chapter-step='1']">Next Chapter</button>
       <button id="open-outline" disabled>Project Outline</button>
@@ -1917,15 +1937,15 @@ async function startQuillwright() {
     </div>
   </details>
   </div>
+  <form id="workspace-search" role="search">
+    <input id="workspace-search-text" type="search" aria-label="Search writing" placeholder="Search writing"
+      title="Press Enter to search" enterkeyhint="search" autocomplete="off">
+    <button type="submit" id="open-search" class="icon-button" aria-label="Search writing" title="Search writing"><svg class="format-icon" viewBox="0 0 20 20" fill="none" stroke="currentColor" aria-hidden="true"><circle cx="8.75" cy="8.75" r="5.25"/><path d="M12.6 12.6 17 17"/></svg></button>
+  </form>
   <div class="topbar-tools">
-    <form id="workspace-search" role="search">
-      <input id="workspace-search-text" type="search" aria-label="Search writing" placeholder="Search writing"
-        title="Press Enter to search" enterkeyhint="search" autocomplete="off">
-      <button type="submit" id="open-search" class="icon-button" aria-label="Search writing" title="Search writing"><svg class="format-icon" viewBox="0 0 20 20" fill="none" stroke="currentColor" aria-hidden="true"><circle cx="8.75" cy="8.75" r="5.25"/><path d="M12.6 12.6 17 17"/></svg></button>
-    </form>
     <button type="button" id="go-back-chapter" hidden><svg class="format-icon" viewBox="0 0 20 20" fill="none" stroke="currentColor" aria-hidden="true"><path d="m12 5-5 5 5 5"/></svg>Go Back</button>
     <button type="button" id="open-chapter-picker" aria-haspopup="dialog" title="Go to Chapter (Ctrl+K)" disabled>
-      <span id="picker-word">Chapters</span><span id="picker-chapter"></span><span class="menu-chevron" aria-hidden="true"></span><small id="picker-words"><span></span><span class="goal-dot"></span><span></span><span class="goal-bar" aria-hidden="true" hidden></span></small>
+      <span id="picker-chapter"></span><span class="menu-chevron" aria-hidden="true"></span><small id="picker-words"><span></span><span class="goal-dot"></span><span></span><span class="goal-bar" aria-hidden="true" hidden></span></small>
     </button>
     <button type="button" id="phone-onedrive" class="icon-button onedrive-indicator" aria-label="OneDrive" aria-haspopup="dialog"><span class="onedrive-icon" aria-hidden="true"><svg class="format-icon" viewBox="0 0 20 20" fill="none" stroke="currentColor"><path d="M5.5 15.5a3.5 3.5 0 0 1-.6-6.9 5.2 5.2 0 0 1 9.8-.9 3.9 3.9 0 0 1 .3 7.8z"/></svg></span></button>
     <div class="workspace-actions">
@@ -2047,7 +2067,7 @@ async function startQuillwright() {
   </div>
   <aside class="binder" id="binder" aria-label="Project binder">
     <div class="panel-bar binder-heading">
-      <h2>Binder</h2>
+      <button type="button" id="binder-project" aria-haspopup="dialog"><span></span><span class="menu-chevron" aria-hidden="true"></span></button>
       <div id="binder-quick-tools" role="group" aria-label="Binder actions" hidden>
         <details id="binder-create" class="command-menu" hidden>
           <summary aria-label="Add to Binder" title="Add to Binder">
@@ -2079,13 +2099,13 @@ async function startQuillwright() {
       <span id="binder-active-view" class="hint" aria-live="polite" hidden></span>
       <button type="button" id="clear-binder-filters" aria-label="Clear binder filters" hidden>Clear</button>
     </div>
-    <div class="panel-bar project-tools">
-      <label for="project">Project</label><select id="project"></select>
-    </div>
     <div class="panel-bar toolbar-strip" id="selection-tools" data-overflow="More selection actions" hidden>
       <span id="selection-count" aria-live="polite" data-toolbar-fixed></span><button id="move-selected">Move Selected</button><button id="delete-selected">Delete Selected</button>
     </div>
-    <button id="binder-root" aria-expanded="true" aria-controls="documents" title="Expand or collapse the project. You can also drop items here." hidden></button>
+    <div id="binder-root" hidden>
+      <button type="button" class="expand" aria-expanded="true" aria-controls="documents"></button>
+      <button type="button" id="open-manuscript" title="What the novel holds. You can also drop items here.">Manuscript</button>
+    </div>
     <ul id="documents" aria-label="Project items"></ul>
     <p id="binder-filter-empty" class="hint" role="status" hidden>No items match these filters.</p>
     <details id="binder-trash" hidden>
@@ -2111,6 +2131,7 @@ async function startQuillwright() {
               <button type="button" class="chapter-step" data-chapter-step="-1" aria-label="Previous chapter" disabled></button>
               <button type="button" class="chapter-step" data-chapter-step="1" aria-label="Next chapter" disabled></button>
               <button type="button" class="pane-item-icon" aria-label="Open Writing Window" hidden disabled></button>
+              <span class="writing-title pane-manuscript" hidden>Manuscript</span>
               <input id="title" class="writing-title" aria-label="Chapter title" maxlength="180" placeholder="Untitled">
               <button type="button" class="finish-typing">Done</button>
               <details id="editor-layout" class="command-menu">
@@ -2137,6 +2158,7 @@ async function startQuillwright() {
               <button type="button" class="chapter-step" data-chapter-step="-1" aria-label="Previous chapter" disabled></button>
               <button type="button" class="chapter-step" data-chapter-step="1" aria-label="Next chapter" disabled></button>
               <button type="button" class="pane-item-icon" aria-label="Open Writing Window" hidden disabled></button>
+              <span class="writing-title pane-manuscript" hidden>Manuscript</span>
               <input id="split-title" class="writing-title" aria-label="Second chapter title" maxlength="180" placeholder="Untitled">
               <button type="button" class="finish-typing">Done</button>
             </div>
@@ -2151,15 +2173,20 @@ async function startQuillwright() {
       </div>
     </section>
   </main>
-  <div id="inspector-divider" class="panel-divider" role="separator" aria-label="Resize details" aria-orientation="vertical" aria-controls="inspector" aria-valuemin="155" tabindex="0"></div>
+  <div id="inspector-divider" class="panel-divider" role="separator" aria-label="Resize details" aria-orientation="vertical" aria-controls="inspector" aria-valuemin="200" tabindex="0"></div>
   <aside class="inspector" id="inspector" aria-label="Item details">
     <div class="panel-bar inspector-heading" role="tablist" aria-label="Details">
-      <button id="details-tab-notes" type="button" role="tab" aria-selected="true" aria-controls="details-notes">Notes</button>
-      <button id="details-tab-snapshots" type="button" role="tab" aria-selected="false" aria-controls="details-snapshots" tabindex="-1">Snapshots</button>
-      <button id="details-tab-info" type="button" role="tab" aria-selected="false" aria-controls="details-info" tabindex="-1">Info</button>
+      <button id="details-tab-notes" type="button" role="tab" aria-selected="true" aria-controls="details-notes" aria-label="Notes" title="Summary and Notes"><svg class="format-icon" viewBox="0 0 20 20" fill="none" stroke="currentColor" aria-hidden="true"><path d="M4 3.5h12v9l-4 4H4zM16 12.5h-4v4M7 7h6M7 10h4"/></svg></button>
+      <button id="details-tab-snapshots" type="button" role="tab" aria-selected="false" aria-controls="details-snapshots" aria-label="Snapshots" title="Snapshots" tabindex="-1"><svg class="format-icon" viewBox="0 0 20 20" fill="none" stroke="currentColor" aria-hidden="true"><path d="M3 6.5h3.25l1.25-2h5l1.25 2H17v9H3zM12.6 10.75a2.6 2.6 0 1 1-5.2 0 2.6 2.6 0 0 1 5.2 0Z"/></svg></button>
+      <button id="details-tab-info" type="button" role="tab" aria-selected="false" aria-controls="details-info" aria-label="Info" title="Info" tabindex="-1"><svg class="format-icon" viewBox="0 0 20 20" fill="none" stroke="currentColor" aria-hidden="true"><path d="M16.75 10a6.75 6.75 0 1 1-13.5 0 6.75 6.75 0 0 1 13.5 0ZM10 9.25v4M10 6.5v.25"/></svg></button>
     </div>
     <section class="details-panel" id="details-notes" role="tabpanel" aria-labelledby="details-tab-notes">
-      <textarea id="inspector-notes" aria-label="Notes" placeholder="Write notes here" maxlength="2000" hidden></textarea>
+      <div id="inspector-texts" hidden>
+        <label for="inspector-summary">Summary</label>
+        <textarea id="inspector-summary" placeholder="What happens here" maxlength="600"></textarea>
+        <label for="inspector-notes">Notes</label>
+        <textarea id="inspector-notes" placeholder="Write notes here" maxlength="2000"></textarea>
+      </div>
       <p class="hint">Open a chapter or folder to see its notes.</p>
     </section>
     <section class="details-panel" id="details-snapshots" role="tabpanel" aria-labelledby="details-tab-snapshots" hidden>
@@ -2202,12 +2229,14 @@ async function startQuillwright() {
       <div id="inspector-info" hidden>
         <dl class="compact-metadata" id="inspector-metadata"></dl>
         <dl class="compact-metadata" id="revision-origin" hidden></dl>
+        <label id="inspector-compile" class="check-field"><input id="inspector-exclude-compile" type="checkbox">Exclude from Compile</label>
         <label class="item-field">Label<select id="inspector-colour"></select></label>
         <label class="item-field">Status<select id="inspector-status"></select></label>
         <div id="inspector-chapter-fields">
           <label class="item-field">Word target<input id="inspector-word-target" type="number" min="0" max="100000000" step="1" inputmode="numeric" placeholder="Not set"></label>
-          <label class="check-field"><input id="inspector-exclude-compile" type="checkbox">Exclude from Compile</label>
+          <div id="inspector-target" class="hint" hidden><span class="goal-bar" aria-hidden="true"></span><span></span></div>
         </div>
+        <dl class="compact-metadata" id="inspector-facts"></dl>
       </div>
       <p class="hint">Open a chapter or folder to see its details.</p>
     </section>
@@ -5465,6 +5494,7 @@ binderColourFilter.replaceChildren(new Option('All colours', allBinderValues),
   ...Array.from(colourNames, ([value, label]) => new Option(label, value)));
 const filteredCollapsedBranches = new Set();
 const inspectorNotes = byId('inspector-notes');
+const inspectorSummary = byId('inspector-summary');
 const inspectorCompileExclusion = byId('inspector-exclude-compile');
 const footerStatus = byId('footer-writing-status');
 const footerColour = byId('footer-colour-label');
@@ -5954,14 +5984,23 @@ function fillMoveDestinations(select, entries, itemId) {
 }
 function renderProjects() {
   const entries = records();
-  const projects = listProjects(entries);
-  const picker = byId('project');
-  const item = entries.get(active);
-  picker.replaceChildren(new Option('Choose a project', ''));
+  const choices = listProjects(entries).map(([id, project]) => [id, label(project)]);
   if ([...entries.values()].some(entry => !entry.projectId && recordKind(entry) === 'document' &&
-      !entry.trashed && (entry.title || entry.body))) picker.add(new Option('Existing unfiled chapters', unfiledOption));
-  for (const [id, project] of projects) picker.add(new Option(label(project), id));
-  picker.value = projectId || (unfiledView ? unfiledOption : '');
+      !entry.trashed && (entry.title || entry.body))) choices.push([unfiledOption, 'Unfiled Chapters']);
+  byId('switch-project').hidden = !choices.length;
+  byId('switch-project-list').replaceChildren(...choices.map(([id, name]) => {
+    const choice = document.createElement('button');
+    choice.type = 'button';
+    choice.textContent = choice.title = name;
+    choice.setAttribute('aria-pressed', String(id === paneProjectKey()));
+    choice.onclick = () => showProject(id);
+    return choice;
+  }));
+  const projectName = choices.find(([id]) => id === paneProjectKey())?.[1];
+  byId('binder-project').firstElementChild.textContent = projectName || 'Choose a project';
+  // While a PDF is being made, the page carries the name of the finished file.
+  if (!document.body.classList.contains('compiling')) document.title = 'Quillwright' + (projectName ? ' – ' + projectName : '');
+  const item = entries.get(active);
   byId('rename-project').disabled = !projectId || busy;
   byId('delete-project').disabled = !projectId || busy;
   byId('compile-project').disabled = !projectId || document.body.classList.contains('compiling');
@@ -5973,8 +6012,6 @@ function renderProjects() {
   byId('new').disabled = !projectId;
   byId('import').disabled = !projectId;
   renderItemCommands(item);
-  byId('binder-root').textContent = projectId ? label(entries.get(projectId)) : '';
-  byId('binder-root').setAttribute('aria-label', byId('binder-root').textContent);
   for (const id of ['new-folder', 'binder-root', 'binder-create', 'binder-search', 'binder-delete']) byId(id).hidden = !projectId;
   if (!projectId) byId('binder-create').open = false;
   byId('binder-quick-tools').hidden = !projectId && !unfiledView;
@@ -6207,7 +6244,8 @@ function itemButton(id, item, pane) {
     }
     if (inBinder) routeBinderToUnpinnedPane();
     if (inBinder && item.kind === 'folder') {
-      toggleFolder(id, true);
+      if (clickedTwice(id, event)) toggleFolder(id, true);
+      else openBinderFolder(id);
       return;
     }
     if (pane) activateTextPane(pane);
@@ -6215,6 +6253,25 @@ function itemButton(id, item, pane) {
     if (item.kind !== 'folder') toggleBinder(false);
   };
   return button;
+}
+// The list is drawn again after the first click, so the browser cannot report the second one on the same button.
+let lastFolderClick = {};
+function clickedTwice(id, event) {
+  const twice = event.detail > 0 && lastFolderClick.id === id && event.timeStamp - lastFolderClick.at < 500;
+  lastFolderClick = twice ? {} : { id, at: event.timeStamp };
+  return twice;
+}
+// Opens a folder, or Manuscript when no folder is named, without folding it.
+function openBinderFolder(id) {
+  openDocument(id, { reveal: false });
+  if (!binderFiltersActive()) rememberWorkspace();
+  (id ? binderMenuTrigger(id) : byId('open-manuscript'))?.focus({ preventScroll: true });
+}
+function toggleManuscript() {
+  if (!projectId) return;
+  toggleBinderBranch(projectId, true);
+  if (!binderFiltersActive()) rememberWorkspace();
+  renderList();
 }
 function toggleFolder(id, select = false) {
   toggleBinderBranch(id);
@@ -6319,7 +6376,7 @@ function renderBinderFilters(matches) {
 }
 function renderList() {
   const entries = records();
-  byId('open-chapter-picker').disabled = !projectId && !unfiledView;
+  byId('open-chapter-picker').disabled = byId('go-to-chapter').disabled = !projectId && !unfiledView;
   renderChapterBack(entries);
   if (byId('chapter-picker').open) renderChapterPicker(entries);
   const list = byId('documents');
@@ -6337,7 +6394,10 @@ function renderList() {
     for (const id of selectedItems) if (!filtered.has(id)) selectedItems.delete(id);
   }
   const expanded = !projectId || Boolean(naming) || binderBranchExpanded(projectId, true);
-  byId('binder-root').setAttribute('aria-expanded', String(expanded));
+  const rootToggle = byId('binder-root').querySelector('.expand');
+  rootToggle.setAttribute('aria-expanded', String(expanded));
+  rootToggle.setAttribute('aria-label', (expanded ? 'Collapse' : 'Expand') + ' Manuscript');
+  byId('open-manuscript').setAttribute('aria-current', String(Boolean(projectId) && !active));
   list.hidden = !expanded;
   function branch(parent, folderId) {
     for (const [id, item] of childrenOf(entries, folderId)) {
@@ -6572,7 +6632,7 @@ function show() {
     if (pane !== activePane && pane.id && !availablePaneItem(entries, pane.id)) setPaneItem(pane, '');
     return editableRecord(pane.id);
   });
-  const hasEditor = documents.some(Boolean);
+  const hasEditor = documents.some(Boolean) || showsManuscript(entries);
   byId('editor').hidden = !hasEditor;
   renderSplitSize();
   byId('editor-empty').hidden = hasEditor;
@@ -8615,6 +8675,7 @@ function refreshSyncDisplay() {
     cloud.title = 'OneDrive · ' + title;
     cloud.setAttribute('aria-label', cloud.title);
   }
+  renderInspectorFacts();
   if (!dialog.open) return;
   const report = oneDriveReport();
   if (byId('onedrive-state').textContent !== title) byId('onedrive-state').textContent = title;
@@ -9349,8 +9410,6 @@ async function exportCompile(format) {
 function downloadDraft() {
   downloadFile(new Blob([body.innerText], { type: 'text/plain;charset=utf-8' }), title.value.trim(), '.txt');
 }
-
-byId('project').onchange = event => showProject(event.target.value);
 function editName(kind, id = '', parentId = currentDestination()) {
   if (kind !== 'project') {
     beginBinderName(kind, id, parentId);
@@ -9396,7 +9455,7 @@ function beginBinderName(kind, id, parentId) {
     if (binderNameSession !== session) return;
     binderNameSession = undefined;
     renderList();
-    (binderMenuTrigger(id || parentId) || byId('binder-root')).focus({ preventScroll: true });
+    (binderMenuTrigger(id || parentId) || byId('open-manuscript')).focus({ preventScroll: true });
   };
   form.onkeydown = event => {
     if (event.key !== 'Escape' || event.isComposing) return;
@@ -9450,7 +9509,7 @@ function renameChapterItem(id, name) {
   return true;
 }
 byId('new-project').onclick = byId('empty-project').onclick = () => editName('project');
-byId('open-project-library').onclick = byId('empty-library').onclick = () => {
+byId('open-project-library').onclick = byId('binder-project').onclick = byId('empty-library').onclick = () => {
   renderProjectLibrary();
   byId('project-library').showModal();
 };
@@ -9516,11 +9575,14 @@ function newDocumentIn(parentId = currentDestination()) {
   editName('document', '', parentId);
 }
 bindDrop(byId('binder-root'), () => ({ parentId: '', mode: 'inside' }));
-byId('binder-root').onclick = () => {
-  if (!projectId) return;
-  toggleBinderBranch(projectId, true);
-  if (!binderFiltersActive()) rememberWorkspace();
-  renderList();
+byId('binder-root').querySelector('.expand').onclick = toggleManuscript;
+byId('open-manuscript').onclick = event => {
+  if (clickedTwice('', event)) {
+    toggleManuscript();
+    return;
+  }
+  routeBinderToUnpinnedPane();
+  openBinderFolder('');
 };
 function restoreBinderFilterControls(popup) {
   if (binderFilterPopup !== popup) return;
@@ -10060,7 +10122,8 @@ document.addEventListener('keydown', event => {
   }
 });
 const panelSizeKey = 'quillwright-panel-widths-v1';
-const panelMinimum = { binder: 168, inspector: 155 };
+// The buttons above the list of snapshots need this much to stay in one row.
+const panelMinimum = { binder: 168, inspector: 200 };
 const panelDefault = { binder: 248, inspector: 210 };
 const savedWidths = read(localStorage, panelSizeKey, {});
 const panelWidths = Object.fromEntries(Object.entries(panelDefault).map(([panel, width]) =>
@@ -10221,7 +10284,8 @@ function fitToolbar(toolbar) {
   }
   if (editing) divideTools(slim ? [] : items);
   const style = getComputedStyle(bar);
-  const available = bar.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight);
+  // The exact width: clientWidth is rounded, and the menu row is just as wide as its menus.
+  const available = bar.getBoundingClientRect().width - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight);
   const gap = parseFloat(style.columnGap) || 0;
   const visible = items.filter(item => item.getClientRects().length).map(item => {
     const css = getComputedStyle(item);
@@ -10670,13 +10734,13 @@ function itemProperties(item = {}) {
   };
 }
 function renderInspectorProperties(doc, entries = records()) {
-  inspectorNotes.hidden = byId('inspector-info').hidden = !doc;
+  byId('inspector-texts').hidden = byId('inspector-info').hidden = !doc;
   renderItemMetadata(byId('inspector-metadata'), active, doc, entries);
   const values = itemProperties(doc);
   const readOnly = !doc;
   const isChapter = Boolean(doc && recordKind(doc) === 'document');
-  inspectorNotes.readOnly = readOnly;
-  byId('inspector-chapter-fields').hidden = !isChapter;
+  inspectorSummary.readOnly = inspectorNotes.readOnly = readOnly;
+  byId('inspector-chapter-fields').hidden = byId('inspector-compile').hidden = !isChapter;
   inspectorCompileExclusion.disabled = readOnly;
   inspectorCompileExclusion.checked = values.excludeFromCompile;
   const origin = byId('revision-origin');
@@ -10685,6 +10749,7 @@ function renderInspectorProperties(doc, entries = records()) {
     writeMetadata(origin, [['Copied from', itemDate(values.restoredFromDate)],
       ['Source device', deviceNames.get(values.restoredFromDevice) || 'Unknown device']]);
   }
+  if (inspectorSummary.value !== values.synopsis) inspectorSummary.value = values.synopsis;
   if (inspectorNotes.value !== values.notes) inspectorNotes.value = values.notes;
   if (Number(inspectorWordTarget.value) !== values.wordTarget) inspectorWordTarget.value = values.wordTarget || '';
   footerStatus.disabled = footerColour.disabled = readOnly;
@@ -10695,6 +10760,38 @@ function renderInspectorProperties(doc, entries = records()) {
   const dot = byId('footer-colour-dot');
   dot.hidden = !values.colourLabel;
   dot.dataset.colour = values.colourLabel;
+  renderInspectorFacts(doc, entries);
+}
+function readingTime(words) {
+  const minutes = Math.round(words / 250);
+  const hours = Math.floor(minutes / 60);
+  const parts = [[hours, 'hour'], [minutes % 60, 'minute']].filter(([count]) => count);
+  return parts.length ? 'About ' + parts.map(([count, unit]) => count + ' ' + unit + (count === 1 ? '' : 's')).join(' ') : 'Under 1 minute';
+}
+function savedState(id) {
+  const draft = drafts[id];
+  if (!draft?.dirty && (draft?.base || cloud.has(id))) return 'Saved';
+  return auth ? 'Waiting to upload' : 'On this device';
+}
+// These follow every letter typed, so they are only worked out while the Info tab shows them.
+function renderInspectorFacts(doc = records().get(active), entries = records()) {
+  if (!doc || byId('details-info').hidden) return;
+  const isFolder = doc.kind === 'folder';
+  const words = isFolder ? wordTotals(entries).get(active) || 0 : wordsIn(active, doc.body);
+  const target = isFolder ? 0 : itemProperties(doc).wordTarget;
+  const progress = byId('inspector-target');
+  progress.hidden = !target;
+  progress.firstElementChild.style.setProperty('--done', (target ? Math.min(100, Math.floor(words / target * 100)) : 0) + '%');
+  progress.lastElementChild.textContent = words.toLocaleString() + ' of ' + target.toLocaleString() + ' words';
+  const chapters = binderOrder(entries, isFolder ? active : '').filter(id => recordKind(entries.get(id)) === 'document');
+  writeMetadata(byId('inspector-facts'), [
+    ['Words:', words],
+    ...(isFolder ? [] : [['Characters:', Array.from(doc.body).length]]),
+    ['Reading time:', readingTime(words)],
+    ['Folder:', folderTrail(entries, doc).map(id => label(entries.get(id))).join(' › ') || (doc.projectId ? 'Manuscript' : 'None')],
+    isFolder ? ['Chapters:', chapters.length] : ['Chapter:', (chapters.indexOf(active) + 1) + ' of ' + chapters.length],
+    ['OneDrive:', savedState(active)]
+  ]);
 }
 footerStatus.onchange = inspectorStatus.onchange = event => applyItemProperties(active, { writingStatus: event.target.value });
 footerColour.onchange = inspectorColour.onchange = event => applyItemProperties(active, { colourLabel: event.target.value });
@@ -10705,12 +10802,17 @@ const detailsTabKey = 'quillwright-details-tab';
 const selectDetailsTab = bindTabs(byId('inspector'), tab => {
   try { localStorage.setItem(detailsTabKey, JSON.stringify(tab.id)); }
   catch { /* The tab stays chosen for this session. */ }
+  // The tab used last is chosen below while the rest of the code still loads, so the facts wait for all of it.
+  queueMicrotask(() => renderInspectorFacts());
 });
 {
   const last = read(localStorage, detailsTabKey, '');
   const tab = Array.from(byId('inspector').querySelectorAll('[role=tab]')).find(item => item.id === last);
   if (tab) selectDetailsTab(tab);
 }
+inspectorSummary.addEventListener('input', () => {
+  applyItemProperties(active, { synopsis: inspectorSummary.value });
+});
 inspectorNotes.addEventListener('input', () => {
   applyItemProperties(active, { notes: inspectorNotes.value });
 });
@@ -10784,13 +10886,11 @@ function renderItemMetadata(list, id, item, entries) {
   const project = entries.get(item.projectId);
   const path = [project ? label(project) : 'Existing unfiled chapters',
     ...folderTrail(entries, item).map(parent => label(entries.get(parent)))];
-  const draft = drafts[id];
-  const saved = !draft?.dirty && (draft?.base || cloud.has(id));
   const details = [
     ['Location', path.join(' › ')],
     ['Date created', created],
     ['Last edited', modified],
-    ['OneDrive', saved ? 'Saved' : auth ? 'Waiting to upload' : 'On this device'],
+    ['OneDrive', savedState(id)],
     ['Colour label', colourNames.get(itemProperties(item).colourLabel)]
   ];
   if (isFolder) {
@@ -11815,7 +11915,7 @@ function openChapterPicker() {
   chapterPicker.showModal();
   chapterPickerInput.focus();
 }
-byId('open-chapter-picker').onclick = openChapterPicker;
+byId('open-chapter-picker').onclick = byId('go-to-chapter').onclick = openChapterPicker;
 byId('close-chapter-picker').onclick = () => chapterPicker.close();
 chapterPickerInput.oninput = () => renderChapterPicker();
 chapterPicker.addEventListener('keydown', event => {
@@ -13708,9 +13808,15 @@ function writePaneDocument(pane, doc) {
   paneSelections.delete(editor);
   return true;
 }
+// With no chapter open, the editor lists what stands directly in Manuscript, as it does for a folder.
+function showsManuscript(entries) {
+  return Boolean(projectId && !writingId && childrenOf(entries, '').length);
+}
 function renderPaneItem(pane, doc, entries) {
-  const folder = doc?.kind === 'folder';
+  const manuscript = !doc && showsManuscript(entries);
+  const folder = manuscript || doc?.kind === 'folder';
   const writing = Boolean(doc && !folder);
+  pane.heading.querySelector('.pane-manuscript').hidden = !manuscript;
   const icon = pane.itemIcon;
   icon.hidden = !doc;
   icon.disabled = !hasWritingWindow || Boolean(writingId) || !doc?.projectId || !visibleRecord(entries, doc);
@@ -13730,7 +13836,7 @@ function renderPaneItem(pane, doc, entries) {
   pane.title.setAttribute('aria-label', folder ? 'Folder title' : 'Chapter title');
   pane.body.hidden = !writing;
   pane.folder.hidden = !folder;
-  pane.empty.hidden = Boolean(doc);
+  pane.empty.hidden = Boolean(doc) || manuscript;
   pane.region.tabIndex = isEditorSplit() && !writing ? 0 : -1;
   const enabled = canEditDocument(doc);
   // Setting this again, even to the same value, can disturb a phone's keyboard, autocorrect and dictation.
@@ -17017,7 +17123,7 @@ document.addEventListener('keydown', event => {
 const editMenus = [byId('edit-menu'), byId('format-menu')];
 let editField;
 function editTextField(element) {
-  return element === workspaceSearchText || element === inspectorNotes || element === title ? element : null;
+  return [workspaceSearchText, inspectorSummary, inspectorNotes, title].includes(element) ? element : null;
 }
 function activeEditField() {
   return editField?.getClientRects().length && !editField.disabled ? editField : null;
