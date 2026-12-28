@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
-<meta name="application-version" content="1.2.46">
+<meta name="application-version" content="1.2.47">
 <meta name="referrer" content="no-referrer">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; font-src data:; img-src 'self' data:; connect-src https:; worker-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'none'">
 <title>Quillwright</title>
@@ -220,6 +220,8 @@ select { background: var(--paper); border-color: var(--line); min-width: 0; }
 #documents .entry .item { display: flex; align-items: center; flex: 1 1 3.5rem; min-width: 0; padding: .18rem .25rem; overflow: hidden; user-select: none; -webkit-touch-callout: none; }
 #documents .item-name { flex: 1; min-width: 0; }
 #documents .glyph { flex: none; }
+#documents .item-words { flex: none; padding-inline-start: .4rem; color: var(--muted); font-size: calc(.72rem + var(--app-font-increase) * .8); font-variant-numeric: tabular-nums; }
+#documents [aria-current=true] .item-words { color: var(--ink); }
 #documents .entry > .colour-dot { align-self: center; margin-inline-end: .15rem; }
 #documents .entry .expand, #documents .entry .indent { flex: 0 0 1.55rem; padding: 0; text-align: center; color: var(--muted); }
 /* One arrow for everything that folds open in the binder. */
@@ -1165,15 +1167,64 @@ body.phone-typing .finish-typing { grid-area: 1 / 6; min-height: 36px; padding-i
 .project-dialog fieldset { min-width: 0; }
 .project-dialog fieldset label { display: inline-flex; align-items: center; gap: .2rem; margin-right: .65rem; }
 .project-dialog textarea { width: 100%; min-height: 4.5rem; resize: vertical; }
-#project-outline-chapters { max-height: 40dvh; overflow: auto; }
-#project-outline-chapters { list-style: none; padding: 0; margin: .45rem 0; border-block: 1px solid var(--line); }
-#project-outline-chapters button { display: grid; width: 100%; text-align: start; gap: .1rem; padding: .28rem .4rem; }
-#project-outline-chapters small { overflow-wrap: anywhere; }
-#project-outline-chapters [aria-pressed="true"] { box-shadow: inset 2px 0 var(--accent); color: var(--accent); }
-#outline-progress { width: min(16rem, 100%); }
-#outline-project-form { align-items: end; gap: .35rem .65rem; margin-block: .25rem .45rem; }
+#project-outline { width: min(60rem, calc(100vw - 1.25rem)); max-height: calc(100dvh - 1.25rem); overflow: hidden; }
+#project-outline[open] { display: flex; flex-direction: column; }
+#outline-about { margin: 0; color: var(--muted); }
+#outline-progress { flex: none; width: min(16rem, 100%); height: .45rem; margin-top: .4rem; accent-color: var(--accent); }
+#project-outline-chapters { flex: 0 1 auto; min-height: 0; overflow: auto; list-style: none; margin: .5rem 0; padding: 0; }
+#project-outline-chapters li {
+  display: grid; grid-template-columns: minmax(8rem, 14rem) minmax(0, 1fr) 5.2rem 6.6rem; gap: 0 .7rem; align-items: start;
+  border-bottom: 1px solid var(--line);
+}
+#project-outline-chapters .outline-part { display: block; padding: .8rem .4rem .25rem; padding-inline-start: calc(.1rem + var(--depth) * .9rem); }
+#project-outline-chapters .outline-part:first-child { padding-top: .2rem; }
+#project-outline-chapters .apart { margin-top: .8rem; border-top: 1px solid var(--line); }
+#project-outline-chapters li:has([aria-current]) { background: var(--active); }
+#project-outline-chapters li:has([aria-current]) small, #project-outline-chapters li:has([aria-current]) textarea::placeholder { color: var(--ink); }
+.outline-part h3 { display: inline; margin: 0; font-size: var(--interface-type-size); overflow-wrap: anywhere; }
+.outline-part small { margin-inline-start: .35rem; color: var(--muted); }
+#project-outline-chapters .outline-name { padding: .3rem .4rem; padding-inline-start: calc(.4rem + var(--depth) * .9rem); text-align: start; font-weight: 650; overflow-wrap: anywhere; }
+/* The summary and its hidden copy share one place, so the box grows with the text. */
+.outline-summary { display: grid; min-width: 0; }
+.outline-summary::after { content: attr(data-text) ' '; visibility: hidden; }
+#project-outline-chapters .outline-summary::after, #project-outline-chapters textarea {
+  grid-area: 1 / 1; box-sizing: border-box; width: 100%; min-width: 0; min-height: 0; margin: 0; padding: .3rem .35rem; border: 1px solid transparent; border-radius: var(--toolbar-field-radius);
+  font: inherit; line-height: 1.4; white-space: pre-wrap; overflow-wrap: anywhere;
+}
+#project-outline-chapters textarea { height: 100%; resize: none; overflow: hidden; background: transparent; color: var(--ink); }
+#project-outline-chapters textarea::placeholder { color: var(--muted); font-style: italic; opacity: 1; }
+#project-outline-chapters textarea:hover { border-color: var(--line); }
+#project-outline-chapters textarea:focus { border-color: var(--accent); background: var(--paper); }
+.outline-words { padding: .35rem 0; text-align: end; font-variant-numeric: tabular-nums; }
+.outline-words small { display: block; color: var(--muted); }
+#project-outline-chapters select { justify-self: start; max-width: 100%; min-height: 0; margin-block: .25rem; padding: .08rem .5rem; border-color: transparent; border-radius: 99px; background: var(--status-back, transparent); color: var(--status-ink, var(--muted)); field-sizing: content; }
+#project-outline-chapters select:hover { border-color: var(--line); }
+#project-outline-chapters option { background: var(--paper); color: var(--ink); }
+[data-status=to-do] { --status-back: #e3e7ea; --status-ink: #3c4850; }
+[data-status=draft] { --status-back: #f4e6c8; --status-ink: #634510; }
+[data-status=revised] { --status-back: #d6e4f2; --status-ink: #234c74; }
+[data-status=final] { --status-back: #c9e4d7; --status-ink: #174238; }
+:root[data-theme=dark] [data-status=to-do] { --status-back: #3a474d; --status-ink: #d7e0e3; }
+:root[data-theme=dark] [data-status=draft] { --status-back: #4d3d1c; --status-ink: #f3d9a2; }
+:root[data-theme=dark] [data-status=revised] { --status-back: #23425f; --status-ink: #c0dcf6; }
+:root[data-theme=dark] [data-status=final] { --status-back: #1f5042; --status-ink: #b9ecd8; }
+#outline-foot { flex: none; align-items: end; justify-content: space-between; margin: 0; }
+#outline-project-form { align-items: end; gap: .35rem .65rem; margin: 0; }
 #outline-project-form label { display: grid; gap: .2rem; }
-#outline-project-form input { width: min(12rem, 100%); }
+#outline-project-form input { width: min(11rem, 100%); height: calc(1.6rem + var(--app-font-increase) * 2); margin: 0; }
+@media screen and (max-width: 650px) {
+  #project-outline { padding: .7rem; }
+  #project-outline-chapters li { grid-template-columns: minmax(0, 1fr) auto auto; gap: 0 .5rem; align-items: center; }
+  #project-outline-chapters .outline-summary { grid-area: 2 / 1 / 3 / -1; padding-inline-start: calc(var(--depth) * .9rem); padding-bottom: .25rem; }
+  #project-outline-chapters :is(textarea, h3, .outline-name), #project-outline-chapters .outline-summary::after { font-size: var(--mobile-input-font-size); }
+  #project-outline-chapters select { min-height: 36px; }
+  /* The goals take one line, and their button shares the last line with Close. */
+  #outline-foot { display: grid; grid-template-columns: 1fr 1fr; gap: .2rem .6rem; }
+  #outline-project-form { display: contents; }
+  #outline-project-form input { width: 100%; height: 36px; font-size: var(--mobile-input-font-size); }
+  #outline-foot button { justify-self: start; padding-inline: 0; }
+  #outline-foot #outline-close { justify-self: end; padding-inline: .6rem; }
+}
 #chapter-history { flex: 1 0 17rem; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: auto auto minmax(3.5rem, .75fr) auto minmax(9.5rem, 1fr); }
 #history-views { grid-row: 1; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); margin: .3rem .4rem 0; border: 1px solid var(--line); border-radius: var(--toolbar-field-radius); overflow: hidden; }
 #history-views button { min-width: 0; padding: 0 .2rem; border-radius: 0; white-space: nowrap; }
@@ -2387,21 +2438,18 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
 </dialog>
 <dialog class="project-dialog" id="project-outline" aria-labelledby="project-outline-title">
   <h2 id="project-outline-title">Project Outline</h2>
-  <strong id="outline-project-name"></strong>
-  <form class="row" id="outline-project-form">
-    <label>Project word target <input id="outline-project-target" type="number" min="0" max="100000000" step="1" placeholder="Not set"></label>
-    <label>Project end date <input id="outline-project-end-date" type="date" min="0001-01-01" max="9999-12-31"></label>
-    <button type="submit">Save Project Goals</button>
-  </form>
-  <div class="row"><span id="outline-project-words"></span><progress id="outline-progress" aria-label="Progress toward project word target" hidden></progress></div>
+  <p id="outline-about"></p>
+  <progress id="outline-progress" aria-label="Progress toward project word target" hidden></progress>
   <ul id="project-outline-chapters" aria-label="Chapters in binder order"></ul>
   <p class="hint" id="outline-empty" hidden>Add a chapter in the binder to outline it here.</p>
-  <form id="outline-chapter-form" hidden>
-    <strong id="outline-chapter-name"></strong>
-    <label class="field">Chapter summary <textarea id="outline-synopsis" maxlength="600"></textarea></label>
-    <div class="row"><button class="primary" type="submit">Save Chapter Summary</button><button id="outline-open-chapter" type="button">Open Chapter</button></div>
-  </form>
-  <div class="row"><button id="outline-close">Close</button></div>
+  <div class="row" id="outline-foot">
+    <form class="row" id="outline-project-form">
+      <label>Project word target <input id="outline-project-target" type="number" min="0" max="100000000" step="1" placeholder="Not set"></label>
+      <label>Project end date <input id="outline-project-end-date" type="date" min="0001-01-01" max="9999-12-31"></label>
+      <button type="submit">Save Project Goals</button>
+    </form>
+    <button id="outline-close">Close</button>
+  </div>
 </dialog>
 <input type="file" id="backup-file" accept=".json,application/json" hidden>
 <dialog class="project-dialog onedrive-indicator" id="onedrive-window" aria-labelledby="onedrive-title">
@@ -5507,6 +5555,25 @@ function records() {
   }
   return entries;
 }
+// The Binder is drawn again for every letter typed, so a chapter is only counted again when its text has changed.
+const countedWords = new Map();
+function wordsIn(id, text = '') {
+  const last = countedWords.get(id);
+  if (last?.text === text) return last.words;
+  const words = countWords(text);
+  countedWords.set(id, { text, words });
+  return words;
+}
+// The words of each chapter, added up for every folder it is in.
+function wordTotals(entries) {
+  const totals = new Map();
+  for (const [id, item] of entries) {
+    if (item.kind === 'folder' || !visibleBinderItem(entries, id, item)) continue;
+    const words = wordsIn(id, item.body);
+    for (const place of [id, ...folderTrail(entries, item)]) totals.set(place, (totals.get(place) || 0) + words);
+  }
+  return totals;
+}
 function folderTrail(entries, item) {
   const trail = [];
   const seen = new Set();
@@ -5939,6 +6006,7 @@ function renderList() {
   const focus = naming?.form.contains(document.activeElement) ? document.activeElement : null;
   const selection = focus === naming?.input ? [focus.selectionStart, focus.selectionEnd] : null;
   const { visible: filtered, matches } = filteredBinderItems(entries) || {};
+  const totals = wordTotals(entries);
   renderBinderFilters(matches);
   if (naming) byId('binder-filter-empty').hidden = true;
   if (filtered) {
@@ -5992,7 +6060,18 @@ function renderList() {
         row.append(check);
       }
       if (isFolder && dot) row.append(dot);
-      row.append(namingRow ? naming.form : itemButton(id, item));
+      if (namingRow) row.append(naming.form);
+      else {
+        const button = itemButton(id, item);
+        const count = document.createElement('span');
+        count.className = 'item-words';
+        count.textContent = (totals.get(id) || 0).toLocaleString();
+        const words = count.textContent + (totals.get(id) === 1 ? ' word' : ' words');
+        button.title = label(item) + ' · ' + words;
+        button.setAttribute('aria-label', label(item) + ', ' + words);
+        button.append(count);
+        row.append(button);
+      }
       if (!selectionMode && !namingRow) bindBinderRow(row, entries, id, item);
       parent.append(node);
     }
@@ -6015,6 +6094,8 @@ function renderList() {
   }
   if (binderMenuId && (!expanded || !binderMenuTrigger(binderMenuId))) closeBinderMenu();
   renderChapterSteps(entries);
+  // A summary being typed is never replaced under the cursor.
+  if (byId('project-outline').open && !outlineList.contains(document.activeElement)) renderOutline();
 }
 function renderChapterSteps(entries) {
   const order = binderOrder(entries);
@@ -6127,7 +6208,7 @@ function updateSelectionCount() {
   byId('words').title = full + ' · Writing statistics';
 }
 function counts() {
-  documentWordCount = countWords(body.innerText);
+  documentWordCount = wordsIn(active, body.innerText);
   updateSelectionCount();
 }
 function renderPaneContext(doc, entries) {
@@ -11341,58 +11422,123 @@ document.addEventListener('keydown', event => {
   openChapterPicker();
 });
 let outlineProject = '';
-let outlineChapter = '';
-function renderOutline(id = outlineChapter) {
+const outlineList = byId('project-outline-chapters');
+function outlinePart(item, words) {
+  const row = document.createElement('li');
+  const name = document.createElement('h3');
+  const count = document.createElement('small');
+  row.className = 'outline-part';
+  name.textContent = label(item);
+  count.textContent = words.toLocaleString() + (words === 1 ? ' word' : ' words');
+  row.append(name, ' ', count);
+  return row;
+}
+function outlineChapter(id, item, words) {
+  const { synopsis, writingStatus, wordTarget } = itemProperties(item);
+  const row = document.createElement('li');
+  const name = document.createElement('button');
+  name.type = 'button';
+  name.className = 'outline-name';
+  name.textContent = label(item);
+  name.title = 'Open ' + name.textContent;
+  if (id === active) name.setAttribute('aria-current', 'true');
+  name.onclick = () => {
+    if (projectId !== outlineProject || !availablePaneItem(records(), id)) return;
+    byId('project-outline').close();
+    routeBinderToUnpinnedPane();
+    openDocument(id);
+    toggleBinder(false);
+  };
+  // The box around the summary holds the same text, which makes both as tall as the summary needs.
+  const field = document.createElement('div');
+  const summary = document.createElement('textarea');
+  field.className = 'outline-summary';
+  field.dataset.text = summary.value = synopsis;
+  summary.rows = 1;
+  summary.maxLength = 600;
+  summary.placeholder = 'Add a summary';
+  summary.setAttribute('aria-label', 'Summary of ' + name.textContent);
+  summary.oninput = () => {
+    field.dataset.text = summary.value;
+    applyItemProperties(id, { synopsis: summary.value });
+  };
+  summary.onchange = () => {
+    field.dataset.text = summary.value = summary.value.trim();
+    applyItemProperties(id, { synopsis: summary.value });
+  };
+  field.append(summary);
+  const count = document.createElement('span');
+  count.className = 'outline-words';
+  count.textContent = words.toLocaleString();
+  if (wordTarget) {
+    const target = document.createElement('small');
+    target.textContent = ' of ' + wordTarget.toLocaleString();
+    count.append(target);
+  }
+  const status = document.createElement('select');
+  status.setAttribute('aria-label', 'Status of ' + name.textContent);
+  status.append(...Array.from(propertyStatuses, ([value, text]) => new Option(text, value)));
+  const showStatus = value => {
+    status.value = status.dataset.status = value;
+    status.options[0].text = value ? propertyStatuses.get('') : 'Set status';
+  };
+  showStatus(writingStatus);
+  status.onchange = () => {
+    applyItemProperties(id, { writingStatus: status.value });
+    showStatus(status.value);
+  };
+  row.append(name, field, count, status);
+  return row;
+}
+function renderOutline() {
   const entries = records();
   const project = entries.get(outlineProject);
   if (!project || outlineProject !== projectId || !visibleRecord(entries, project)) {
     byId('project-outline').close();
     return false;
   }
-  const chapters = binderOrder(entries).filter(key => recordKind(entries.get(key)) === 'document' && isBinderItem(key, entries.get(key)));
-  outlineChapter = chapters.includes(id) ? id : chapters[0] || '';
-  const { wordTarget: target, projectEndDate } = itemProperties(project);
-  byId('outline-project-name').textContent = label(project);
-  byId('outline-project-target').value = target || '';
-  byId('outline-project-end-date').value = projectEndDate;
+  const totals = wordTotals(entries);
+  let chapters = 0;
   let total = 0;
-  const rows = chapters.map(key => {
-    const item = entries.get(key);
-    const { synopsis, writingStatus, wordTarget } = itemProperties(item);
-    const words = countWords(item.body);
-    total += words;
-    const row = document.createElement('li');
-    const button = document.createElement('button');
-    const name = document.createElement('strong');
-    const details = document.createElement('small');
-    name.textContent = [...folderTrail(entries, item).map(folder => label(entries.get(folder))), label(item)].join(' / ');
-    details.textContent = [propertyStatuses.get(writingStatus), words.toLocaleString() +
-      (wordTarget ? ' / ' + wordTarget.toLocaleString() : '') + ' words', synopsis].filter(Boolean).join(' · ');
-    button.setAttribute('aria-pressed', String(key === outlineChapter));
-    button.onclick = () => { renderOutline(key); byId('outline-synopsis').focus(); };
-    button.append(name, details);
-    row.append(button);
+  let above = 0;
+  const rows = binderOrder(entries).filter(id => isBinderItem(id, entries.get(id))).map(id => {
+    const item = entries.get(id);
+    const words = totals.get(id) || 0;
+    const depth = folderTrail(entries, item).length;
+    const isFolder = item.kind === 'folder';
+    const row = isFolder ? outlinePart(item, words) : outlineChapter(id, item, words);
+    row.style.setProperty('--depth', Math.max(0, isFolder ? depth : depth - 1));
+    // A chapter that follows a part without being in it stands apart from it.
+    row.classList.toggle('apart', !isFolder && depth < above);
+    above = isFolder ? depth + 1 : depth;
+    if (!isFolder) {
+      chapters++;
+      total += words;
+    }
     return row;
   });
-  byId('project-outline-chapters').replaceChildren(...rows);
+  outlineList.replaceChildren(...rows);
+  outlineList.hidden = !rows.length;
+  byId('outline-empty').hidden = Boolean(chapters);
+  const target = itemProperties(project).wordTarget;
   const progress = byId('outline-progress');
   progress.hidden = !target;
   progress.max = target || 1;
   progress.value = total;
-  byId('outline-project-words').textContent = total.toLocaleString() + (target ? ' / ' + target.toLocaleString() : '') + ' words';
-  byId('outline-empty').hidden = Boolean(chapters.length);
-  byId('outline-chapter-form').hidden = !outlineChapter;
-  if (outlineChapter) {
-    const item = entries.get(outlineChapter);
-    const { synopsis } = itemProperties(item);
-    byId('outline-chapter-name').textContent = label(item);
-    byId('outline-synopsis').value = synopsis;
-  }
+  byId('outline-about').textContent = [label(project), total.toLocaleString() + (target ? ' of ' + target.toLocaleString() : '') + (!target && total === 1 ? ' word' : ' words'),
+    chapters.toLocaleString() + (chapters === 1 ? ' chapter' : ' chapters')].join(' · ');
   return true;
 }
 byId('open-outline').onclick = () => {
   outlineProject = projectId;
-  if (renderOutline(active)) byId('project-outline').showModal();
+  if (!renderOutline()) return;
+  const { wordTarget, projectEndDate } = itemProperties(records().get(projectId));
+  byId('outline-project-target').value = wordTarget || '';
+  byId('outline-project-end-date').value = projectEndDate;
+  byId('project-outline').showModal();
+  const current = outlineList.querySelector('[aria-current]');
+  current?.focus();
+  current?.scrollIntoView({ block: 'center' });
 };
 byId('outline-project-form').onsubmit = event => {
   event.preventDefault();
@@ -11403,26 +11549,7 @@ byId('outline-project-form').onsubmit = event => {
   });
   renderOutline();
 };
-byId('outline-chapter-form').onsubmit = event => {
-  event.preventDefault();
-  if (projectId !== outlineProject || !outlineChapter) return;
-  applyItemProperties(outlineChapter, { synopsis: byId('outline-synopsis').value.trim() });
-  renderOutline();
-};
-const outlineOpenChapter = byId('outline-open-chapter');
-if (hasWritingWindow) outlineOpenChapter.textContent = 'Open Writing Window';
-outlineOpenChapter.onclick = () => {
-  if (!outlineChapter || projectId !== outlineProject || !availablePaneItem(records(), outlineChapter)) return;
-  byId('project-outline').close();
-  if (hasWritingWindow) {
-    openWritingItem(outlineChapter);
-    return;
-  }
-  routeBinderToUnpinnedPane();
-  openDocument(outlineChapter);
-};
 byId('outline-close').onclick = () => byId('project-outline').close();
-
 function chapterContent(item) {
   return { title: item.title, body: item.body, formatted: Boolean(item.formatted),
     rich: typeof item.rich === 'string' ? sanitizeRich(item.rich) : undefined, ...itemProperties(item) };
