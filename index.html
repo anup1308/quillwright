@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
-<meta name="application-version" content="1.2.48">
+<meta name="application-version" content="1.2.49">
 <meta name="referrer" content="no-referrer">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; font-src data:; img-src 'self' data:; connect-src https:; worker-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'none'">
 <title>Quillwright</title>
@@ -5534,9 +5534,12 @@ let workspaceTimer;
 let retryTimer;
 let syncRetries = 0;
 let workspaceSave;
-const workspaceCache = new Map();
+// The small settings files as they were last read, so opening Quillwright downloads only those that changed.
+const readSettingsKey = 'quillwright-read-settings-v1';
+const lastReadSettings = read(localStorage, readSettingsKey, {});
+const workspaceCache = new Map(Array.isArray(lastReadSettings?.views) ? lastReadSettings.views.filter(Array.isArray) : []);
 let paragraphStyleSave;
-const paragraphStyleCache = new Map();
+const paragraphStyleCache = new Map(Array.isArray(lastReadSettings?.styles) ? lastReadSettings.styles.filter(Array.isArray) : []);
 let draggedItem = '';
 let markedDrop;
 let nameAction;
@@ -5555,6 +5558,10 @@ const projectFolderRequests = new Map();
 const projectSectionRequests = new Map();
 const projectManifestWrites = new Map();
 const projectManifestCache = new Map();
+// Each project folder as it was last read: its project file, and what its inner folders held. While the file keeps its tag, no device has saved anything there.
+const readFolders = new Map();
+const completeCheckEvery = 30 * 60000;
+let completelyCheckedAt = 0;
 let cloudSnapshots = new Map();
 let cloudPurges = new Map();
 let pendingCloudPurges = new Map();
@@ -6711,6 +6718,7 @@ function disconnect() {
   clearSyncTimers();
   workspaceCache.clear();
   paragraphStyleCache.clear();
+  try { localStorage.removeItem(readSettingsKey); } catch {}
   auth = null;
   saveSignIn();
   folder = undefined;
@@ -6722,6 +6730,7 @@ function disconnect() {
   projectSectionRequests.clear();
   projectManifestWrites.clear();
   projectManifestCache.clear();
+  readFolders.clear();
   cloudSnapshots.clear();
   cloudPurges.clear();
   pendingCloudPurges.clear();
@@ -6741,6 +6750,7 @@ async function request(path, options = {}) {
   if (Date.now() + 60000 >= auth.expires) {
     await refreshSignIn();
   }
+  if (options.method === 'DELETE' || url.pathname.endsWith('/permanentDelete')) readFolders.clear();
   const response = await fetch(url, { ...options, redirect: 'error',
     headers: { ...options.headers, Authorization: 'Bearer ' + auth.access } });
   if (response.status === 401) {
@@ -6939,12 +6949,12 @@ async function saveSettingsFile(name, body, keepalive) {
       keepalive: keepalive && new TextEncoder().encode(body).length < 60000
     });
   };
-  try { await save(); }
+  try { return await save(); }
   catch (error) {
     if (error.status !== 404) throw error;
     // The folder was deleted by hand since it was last seen.
     root.sections = {};
-    await save();
+    return save();
   }
 }
 function newProjectManifest(project) {
@@ -7030,20 +7040,26 @@ async function updateProjectManifest(project, change, { record, keepalive = fals
     if (previous) await previous.catch(() => {});
     for (let attempt = 0; attempt < 5; attempt++) {
       if (!auth || folder?.drive !== drive) throw new Error('OneDrive account changed. Try again.');
-      const children = await listDriveChildren(key);
-      const existing = await findProjectManifest(directory, children);
+      // The first try trusts the last reading. OneDrive refuses it if another device has saved since, and then the folder is read again.
+      const read = attempt ? undefined : readFolders.get(directory.id);
+      const cached = read && projectManifestCache.get(read.file.id);
+      const known = cached?.data && cached.tag === read.file.eTag ? { file: read.file, data: cached.data } : undefined;
+      const children = known ? [] : await listDriveChildren(key);
+      const existing = known || await findProjectManifest(directory, children);
       const file = existing?.file;
       const current = existing?.data || newProjectManifest(project);
       const next = structuredClone(current);
       change(next);
       const name = projectManifestFilename(directory, next);
+      // A new name has to be compared with the other names in the folder.
+      if (known && name !== file.name) continue;
       if (children.some(child => child.id !== file?.id && child.name.toLowerCase() === name.toLowerCase())) {
         throw new Error('OneDrive already has another item named “' + name + '”.');
       }
       try {
         let saved = file;
         if (!file || JSON.stringify(next) !== JSON.stringify(current)) {
-          const body = JSON.stringify(next, null, 2);
+          const body = JSON.stringify(next);
           if (file && !file.eTag) throw new Error('OneDrive could not verify the current project settings.');
           const endpoint = file ? driveItemPath(drive, file.id) + '/content' :
             key + ':/' + encodeURIComponent(name) + ':/content?@microsoft.graph.conflictBehavior=fail';
@@ -7058,6 +7074,9 @@ async function updateProjectManifest(project, change, { record, keepalive = fals
         }
         saved = await renameProjectManifest(saved, name, drive);
         projectManifestCache.set(saved.id, { tag: saved.eTag, project, data: next });
+        const lastRead = readFolders.get(directory.id);
+        if (saved.eTag && file && lastRead?.file.eTag === file.eTag) lastRead.file = saved;
+        else readFolders.delete(directory.id);
         return { file: saved, data: next };
       } catch (error) {
         if (![404, 409, 412].includes(error.status)) throw error;
@@ -7070,7 +7089,7 @@ async function updateProjectManifest(project, change, { record, keepalive = fals
   projectManifestWrites.set(key, write);
   return write;
 }
-async function listCloud(workspaces, snapshots, paragraphStyles, purgeIndex) {
+async function listCloud(workspaces, snapshots, paragraphStyles, purgeIndex, quick = false) {
   const root = await getFolder();
   const { id: rootId, drive } = folder;
   const top = await listDriveChildren(root);
@@ -7078,6 +7097,7 @@ async function listCloud(workspaces, snapshots, paragraphStyles, purgeIndex) {
   purgeIndex?.folders.push(...managed);
   const files = new Map();
   const manifests = new Map();
+  const readNow = new Map();
   const add = (items, parent, scope, area) => {
     for (const item of items) if (item.file && !item.remoteItem) files.set(item.id, { item, parent, scope, area });
   };
@@ -7089,9 +7109,13 @@ async function listCloud(workspaces, snapshots, paragraphStyles, purgeIndex) {
       const children = await listDriveChildren(path);
       add(children, directory.id, directory.project);
       const sections = directory.sections = readProjectSections(children);
+      const before = quick && readFolders.get(directory.id);
+      const unchanged = before && children.some(item => item.id === before.file.id && item.eTag === before.file.eTag);
+      const inside = new Map();
       const readSection = async (section, area) => {
         if (!section) return [];
-        const children = await listDriveChildren(driveItemPath(drive, section.id));
+        const children = unchanged && before.inside.get(section.id) || await listDriveChildren(driveItemPath(drive, section.id));
+        inside.set(section.id, children);
         add(children, section.id, directory.project, area);
         return children;
       };
@@ -7103,8 +7127,9 @@ async function listCloud(workspaces, snapshots, paragraphStyles, purgeIndex) {
         sections.files.sections = readProjectSections(contents);
         await readSection(sections.files.sections.data, 'text');
       }
-      const manifest = await findProjectManifest(directory, await listDriveChildren(path));
+      const manifest = await findProjectManifest(directory, unchanged ? children : await listDriveChildren(path));
       if (manifest) {
+        if (manifest.file.eTag) readNow.set(directory.id, { project: directory.project, file: manifest.file, inside });
         files.delete(manifest.file.id);
         manifests.set(directory.project, manifest.data);
       }
@@ -7248,10 +7273,16 @@ async function listCloud(workspaces, snapshots, paragraphStyles, purgeIndex) {
       addVersion(file.document, file);
     }));
   }
+  const unsettled = new Set(unpublished.map(file => file.scope));
   for (const file of modernSnapshots) {
-    if (!indexedSnapshots.has(versionKey(file.chapter, file.id, file.project))) addSnapshot(file);
+    if (indexedSnapshots.has(versionKey(file.chapter, file.id, file.project))) continue;
+    addSnapshot(file);
+    unsettled.add(file.project);
   }
   if (!auth || folder?.drive !== drive || folder.id !== rootId) throw new Error('OneDrive account changed. Try again.');
+  // A folder holding files that its project file does not name yet is read again next time.
+  readFolders.clear();
+  for (const [id, read] of readNow) if (!unsettled.has(read.project)) readFolders.set(id, read);
   cloudProjectFolders = byProject;
   cloudProjectFiles = projectFiles;
   legacyProjectRevisions = legacy;
@@ -7298,12 +7329,20 @@ async function loadRevision(revision) {
   })().finally(() => { delete revision.loading; });
   return revision.loading;
 }
+// The same file is not downloaded again when Quillwright opens and the chapter on this device came from it, unchanged.
+function downloadedHead(id, head) {
+  const draft = drafts[id];
+  if (!head.rtf || !head.tag || !draft || draft.dirty || draft.base !== head.id || draft.fileTag !== head.tag || draft.owner !== folder?.drive) return;
+  const authored = draft.authoredRevision?.id === head.id;
+  return normalizeCloudDocument(authored ? { ...draft, parentRevision: draft.authoredRevision.parent, sourceDevice } : draft);
+}
 async function loadLibraryHeads(library) {
   const latest = [];
   for (const [id, revisions] of library) {
     const head = revisions[0];
     const cached = cloud.get(id)?.[0];
     if (cached?.id === head.id && cached.item === head.item && (!head.tag || cached.tag === head.tag)) head.doc = cached.doc;
+    head.doc ||= downloadedHead(id, head);
     if (!head.doc) latest.push(head);
   }
   for (let offset = 0; offset < latest.length; offset += 6) {
@@ -7351,6 +7390,7 @@ async function uploadProjectRtf(directory, name, content, payload, verify = fals
         method: 'PUT', headers: { 'Content-Type': 'application/rtf', 'If-None-Match': '*' },
         body: writeProjectRtf(content, payload)
       });
+      for (const { inside } of readFolders.values()) inside.get(directory.id)?.push(uploaded);
     } catch (error) {
       if (![409, 412].includes(error.status)) throw error;
       uploaded = await findProjectFile(directory, drive, name);
@@ -7628,7 +7668,7 @@ function scheduleWorkspaceSave() {
   workspaceTimer = setTimeout(() => {
     workspaceTimer = undefined;
     saveOneDriveSettings();
-  }, 120);
+  }, 2000);
 }
 function rememberUpload() {
   uploadedAt = workspace.lastUploadAt = Date.now();
@@ -7662,21 +7702,42 @@ function projectWorkspaceView(view, project, entries, organized) {
     bookmarks: select(view.bookmarks, (_, state) => owner(state.chapter))
   };
 }
-function saveWorkspace(keepalive = false) {
-  if (workspaceSave) return workspaceSave;
-  if (!auth || !workspace.pending || !folder || workspace.drive !== folder.drive) return;
-  const draft = drafts[active];
-  if (projectId && !cloud.has(projectId)) return;
-  if (draft && !cloud.has(active) && (draft.kind === 'folder' || hasItemData(draft) || hasChapterBookmarks(active))) return;
+// Whether every setting in "theirs" is in "mine" too, as new or newer. Works on a whole block, a group in it, or a group inside a group.
+function coversSettings(mine, theirs) {
+  return Object.entries(theirs || {}).every(([id, state]) => {
+    if (!manifestObject(state) || purgedItems.has(id)) return true;
+    const own = mine?.[id];
+    if (!Number.isSafeInteger(state.at)) return coversSettings(own, state);
+    return own && !newerWorkspace(state, own) && (own.removed === true || state.removed !== true);
+  });
+}
+function projectSettings(project) {
+  if (!workspace.at) return;
   const entries = records();
-  const drive = folder.drive;
-  const writer = workspace.writer;
+  return { ...projectWorkspaceView(workspaceView(entries), project, entries), writer: workspace.device };
+}
+// One block in the project file is enough. It takes the place of every other block that has nothing newer.
+function keepProjectSettings(manifest, settings) {
+  if (!settings) return;
+  for (const [key, saved] of Object.entries(manifest.workspaces)) {
+    if (key !== settings.writer && coversSettings(settings, saved)) delete manifest.workspaces[key];
+  }
+  const own = manifest.workspaces[settings.writer];
+  if (!coversSettings({}, settings) && (!own || settings.at >= own.at)) manifest.workspaces[settings.writer] = settings;
+}
+function confirmProjectSettings(project, manifest) {
+  const saved = manifest.workspaces[workspace.device];
+  if (saved) confirmedViews.set(workspaceViewKey(workspace.device, project), saved);
+}
+// These change each time a chapter is opened or scrolled, or a folder is closed. They travel in the small settings file until the project file is next saved.
+const passingSettings = ['branches', 'chapters', 'positions', 'editorSetups'];
+function workspaceView(entries) {
   const belongsToDrive = id => {
     const item = entries.get(id);
-    return item && (!item.owner || item.owner === drive);
+    return item && (!item.owner || item.owner === folder.drive);
   };
   const projectOnDrive = ([id]) => syncedEditorProject(id) && belongsToDrive(id);
-  const view = {
+  return {
     schema: 1, at: workspace.at, projectId, unfiledView, sourceDevice,
     active: cloud.has(active) ? active : '',
     branches: Object.fromEntries(Object.entries(workspace.branches).filter(([id]) => belongsToDrive(id))),
@@ -7697,31 +7758,45 @@ function saveWorkspace(keepalive = false) {
     bookmarks: Object.fromEntries(Object.entries(workspace.bookmarks)
       .filter(([, state]) => cloud.has(state.chapter) && belongsToDrive(state.chapter)))
   };
+}
+function saveWorkspace(keepalive = false) {
+  if (workspaceSave) return workspaceSave;
+  if (!auth || !workspace.pending || !folder || workspace.drive !== folder.drive) return;
+  const draft = drafts[active];
+  if (projectId && !cloud.has(projectId)) return;
+  if (draft && !cloud.has(active) && (draft.kind === 'folder' || hasItemData(draft) || hasChapterBookmarks(active))) return;
+  const entries = records();
+  const drive = folder.drive;
+  const writer = workspace.writer;
+  const view = workspaceView(entries);
   const filename = 'quillwright-workspace-' + workspace.device + '.json';
   const organized = new Map([...cloudProjectFolders].filter(([id]) => cloud.get(id)?.[0]?.doc?.kind === 'project'));
-  const shared = projectWorkspaceView(view, '', entries, organized);
-  const payloadWithoutStamp = state => JSON.stringify({ ...state, at: 0, writer: undefined });
+  const savedIn = project => [...confirmedViews.values()].filter(saved => saved.scope === project);
   const upload = async state => {
     if (!auth || folder?.drive !== drive) throw new Error('OneDrive account changed. Try again.');
     const body = JSON.stringify(state);
-    await saveSettingsFile(filename, body, keepalive);
+    const saved = await saveSettingsFile(filename, body, keepalive);
     if (folder?.drive !== drive) throw new Error('OneDrive account changed. Try again.');
-    confirmedViews.set(workspaceViewKey(workspace.device, state.scope), { ...state, writer: workspace.device });
+    const confirmed = { ...state, writer: workspace.device };
+    confirmedViews.set(workspaceViewKey(workspace.device, state.scope), confirmed);
+    if (saved?.eTag) workspaceCache.set(saved.id, { tag: saved.eTag, view: confirmed });
+    keepReadSettings();
   };
   // Write project settings first so an interrupted upload leaves the older shared copy readable.
   workspaceSave = (async () => {
     for (const id of organized.keys()) {
       const state = projectWorkspaceView(view, id, entries, organized);
-      const previous = confirmedViews.get(workspaceViewKey(workspace.device, id));
-      const nonempty = [state.branches, state.chapters, state.editorSetups, state.binderFilters, state.dictionaries,
-        state.presets, state.positions, state.bookmarks, ...Object.values(state.splitSizes)].some(group => Object.keys(group).length);
-      if ((!nonempty && !previous) || (previous && payloadWithoutStamp(previous) === payloadWithoutStamp(state))) continue;
-      const next = { ...state, writer: workspace.device };
-      const result = await updateProjectManifest(id, manifest => {
-        const saved = manifest.workspaces[workspace.device];
-        if (!saved || next.at >= saved.at) manifest.workspaces[workspace.device] = next;
-      }, { keepalive });
-      confirmedViews.set(workspaceViewKey(workspace.device, id), result.data.workspaces[workspace.device]);
+      const lasting = { ...state, ...Object.fromEntries(passingSettings.map(group => [group, {}])) };
+      if ([{}, ...savedIn(id)].some(saved => coversSettings(saved, lasting))) continue;
+      const { data } = await updateProjectManifest(id, manifest =>
+        keepProjectSettings(manifest, { ...state, writer: workspace.device }), { keepalive });
+      confirmProjectSettings(id, data);
+    }
+    const inProjects = [...organized.keys()].flatMap(savedIn);
+    const shared = projectWorkspaceView(view, '', entries, organized);
+    for (const group of passingSettings) {
+      shared[group] = Object.fromEntries(Object.entries(view[group]).filter(([id, state]) =>
+        !inProjects.some(saved => coversSettings(saved[group], { [id]: state }))));
     }
     await upload(shared);
     if (folder?.drive !== drive) return;
@@ -7749,6 +7824,9 @@ async function saveOneDriveSettings(keepalive = false) {
 }
 function newerWorkspace(a, b) {
   return a.at > b.at || (a.at === b.at && a.writer > b.writer);
+}
+function keepReadSettings() {
+  try { localStorage.setItem(readSettingsKey, JSON.stringify({ views: [...workspaceCache], styles: [...paragraphStyleCache] })); } catch {}
 }
 async function readWorkspaces(files) {
   if (!files.length) return [];
@@ -7871,12 +7949,15 @@ function restoreWorkspace(views, follow = true) {
   active = latest.active;
   return project && !project.trashed ? latest.projectId : latest.unfiledView === true ? unfiledOption : '';
 }
-async function updateLibrary(restorePosition, follow = true) {
+// A quick check reads inside a project only when its project file has changed. A complete one reads everything: when Quillwright opens,
+// for Sync Now, after a problem, and every half hour, in case a device stopped before it could name its files there.
+async function updateLibrary(restorePosition, follow = true, quick = false) {
+  quick &&= !syncProblem && Math.abs(Date.now() - completelyCheckedAt) < completeCheckEvery;
   const workspaces = restorePosition ? [] : null;
   const styleFiles = restorePosition ? [] : null;
   const snapshots = new Map();
   const purgeIndex = { markers: [], snapshots: [], bodies: [], folders: [] };
-  const newCloud = await listCloud(workspaces, snapshots, styleFiles, purgeIndex);
+  const newCloud = await listCloud(workspaces, snapshots, styleFiles, purgeIndex, quick);
   const drive = folder.drive;
   await loadLibraryHeads(newCloud);
   await readCloudPurges(newCloud, purgeIndex, drive);
@@ -7914,6 +7995,8 @@ async function updateLibrary(restorePosition, follow = true) {
     } else viewsCheckedAt = 0;
   }
   libraryCheckedAt = Date.now();
+  if (!quick) completelyCheckedAt = libraryCheckedAt;
+  keepReadSettings();
   flushChapterPosition();
   for (const [id, draft] of Object.entries(drafts)) {
     if (draft.kind !== 'project' && draft.base && !draft.dirty &&
@@ -7932,6 +8015,10 @@ async function updateLibrary(restorePosition, follow = true) {
     // Keep every synced item on this device so the whole project opens offline.
     if (!drafts[id]?.dirty && (drafts[id]?.base !== latest.id || latest.doc.kind === 'project' || latest.doc.trashed || drafts[id]?.trashed)) {
       drafts[id] = { ...latest.doc, base: latest.id, owner: folder.drive, dirty: false };
+    }
+    const kept = drafts[id];
+    if (latest.rtf && kept.base === latest.id && !kept.dirty) {
+      kept.fileTag = ['title', 'body', 'rich'].every(field => kept[field] === latest.doc[field]) ? latest.tag : undefined;
     }
   }
   cloud = newCloud;
@@ -7954,7 +8041,7 @@ async function refreshLibrary(pullOnly = false) {
   setBusy(true);
   status('Loading chapters from OneDrive…', 'Loading');
   try {
-    const stylesChecked = await updateLibrary(true);
+    const stylesChecked = await updateLibrary(true, true, true);
     syncProblem = '';
     let settingsSaved = true;
     if (pullOnly !== true) {
@@ -7996,10 +8083,13 @@ async function saveRecord(id, root, library) {
     await getProjectFolder(project, doc.kind === 'project' ? doc : records().get(project));
     const saved = new Date(Math.max(Date.now(), (Date.parse(latest?.created) || 0) + 1)).toISOString();
     const { descriptor, rtf } = await storeProjectRevision(project, id, revision, saved, doc);
-    await updateProjectManifest(project, manifest => {
+    const settings = projectSettings(project);
+    const { data } = await updateProjectManifest(project, manifest => {
       if (Object.values(manifest.purges).some(ids => ids.includes(id))) throw new Error('This item has already been permanently deleted.');
       indexProjectRevision(manifest, id, revision, descriptor);
+      keepProjectSettings(manifest, settings);
     });
+    confirmProjectSettings(project, data);
     version = { ...rtf, id: revision, document: id, scope: project, created: saved, doc, inManifest: true };
   } else {
     const name = id + '--' + revision + '.json';
@@ -8070,7 +8160,7 @@ async function syncProject(id, interactive, restorePosition = interactive, follo
   setBusy(true);
   status('Syncing project with OneDrive…', 'Syncing');
   try {
-    const stylesChecked = await updateLibrary(restorePosition, follow);
+    const stylesChecked = await updateLibrary(restorePosition, follow, !interactive);
     syncProblem = '';
     if (records().get(id)?.trashed) {
       status('This project is in Recently Deleted.', 'Deleted');
@@ -8319,6 +8409,7 @@ async function checkOneDrive() {
 async function syncNow() {
   if (busy || !auth || !navigator.onLine) return;
   byId('onedrive-message').textContent = '';
+  completelyCheckedAt = 0;
   await syncPendingChanges(true);
   if (busy || !auth || syncProblem) return;
   setBusy(true);
@@ -16168,6 +16259,7 @@ document.addEventListener('visibilitychange', () => {
   if (!document.hidden) return;
   saveChapterBeforeLeaving();
   if (!hasWritingWindow && settings.syncOnClose) syncPendingChanges(false, true);
+  else if (workspaceTimer) saveOneDriveSettings(true);
 });
 window.addEventListener('pagehide', saveChapterBeforeLeaving);
 if (hasWritingWindow) {
