@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
-<meta name="application-version" content="1.2.51">
+<meta name="application-version" content="1.2.52">
 <meta name="referrer" content="no-referrer">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; font-src data:; img-src 'self' data:; connect-src https:; worker-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'none'">
 <title>Quillwright</title>
@@ -202,7 +202,7 @@ select { background: var(--paper); border-color: var(--line); min-width: 0; }
 #binder-quick-tools > .icon-button, #binder-create > summary {
   display: grid; place-items: center; min-width: 0; min-height: calc(var(--format-row-height) - 6px); padding: 0; border-radius: var(--toolbar-field-radius);
 }
-#binder-create > .menu-items { min-width: 0; white-space: nowrap; }
+#binder-create > .menu-items { width: max-content; min-width: 0; max-width: calc(var(--binder-width) - 1.8rem); }
 .binder-filtered { flex-wrap: nowrap; }
 .binder-filtered:not(:has(> :not([hidden]))) { display: none; }
 #binder-quick-tools .icon-button[aria-pressed=true], #toggle-binder-filters[data-filtered] { background: var(--active); color: var(--accent); }
@@ -1096,11 +1096,14 @@ body.writing-only #writing-footer { grid-column: 1; border-inline-end: 0; }
   #word-count-short::after { content: none; }
 }
 #binder-root:not([hidden]) { display: flex; align-items: stretch; }
-/* The arrow and the word stand exactly above those of Trash. */
-#binder-root .expand { flex: none; width: 1.48rem; padding: 0 0 0 .62rem; border-inline: 0; text-align: left; }
+/* Manuscript, the folders beside it and Trash stand exactly below each other. */
+#binder-root .expand, #outside-items > li > .entry .expand { flex: none; width: 1.48rem; padding: 0 0 0 .62rem; border-inline: 0; text-align: left; }
+#outside-items > li > .entry .item { padding-inline-start: 0; border-inline-start: 0; box-shadow: none; font-weight: 680; }
+#outside-items > li > .entry .item > .glyph { display: none; }
 #open-manuscript { flex: 1; min-width: 0; min-height: 27px; padding-inline: 0 .25rem; border-inline-start: 0; text-align: left; font-weight: 680; touch-action: manipulation; }
 #open-manuscript[aria-current=true] { background: var(--active); }
-#binder-root:not([hidden]) + #documents { margin-inline-start: .9rem; }
+#documents > ul { margin: 0; }
+#binder-root:not([hidden]) + #documents > #manuscript-items { margin-inline-start: .9rem; }
 #format-tools { margin: 0; padding-block: 0; background: var(--editor-strip); }
 body.writing-only #format-tools { border-block-start: 1px solid var(--line); }
 #alignment-tools button[aria-pressed=true], .chapter-step:active:not(:disabled) { background: var(--pressed); border-color: var(--pressed-line); }
@@ -1898,7 +1901,7 @@ async function startQuillwright() {
   <details class="command-menu">
     <summary>Chapter</summary>
     <div class="menu-items">
-      <button id="new" disabled>New Chapter</button><button id="new-folder" hidden>New Folder</button>
+      <button id="new" disabled>New Chapter</button><button id="new-folder" hidden>New Folder</button><button id="new-outside-folder" hidden>New Folder Beside Manuscript</button>
       <button id="rename-item" class="menu-section" disabled>Rename Chapter</button><button id="properties-item" disabled>Properties</button>
       <button id="open-writing-window" hidden disabled>Open Writing Window</button>
       <button id="open-snapshots" class="menu-section" disabled>Take Snapshot</button>
@@ -2076,6 +2079,7 @@ async function startQuillwright() {
           <div class="menu-items">
             <button type="button" id="binder-new-document">New Chapter</button>
             <button type="button" id="binder-new-folder">New Folder</button>
+            <button type="button" id="binder-new-outside-folder">New Folder Beside Manuscript</button>
           </div>
         </details>
         <button type="button" id="toggle-binder-filters" class="icon-button" aria-label="Filter binder" title="Filter binder" aria-haspopup="dialog" aria-describedby="binder-active-view" hidden>
@@ -2103,10 +2107,13 @@ async function startQuillwright() {
       <span id="selection-count" aria-live="polite" data-toolbar-fixed></span><button id="move-selected">Move Selected</button><button id="delete-selected">Delete Selected</button>
     </div>
     <div id="binder-root" hidden>
-      <button type="button" class="expand" aria-expanded="true" aria-controls="documents"></button>
+      <button type="button" class="expand" aria-expanded="true" aria-controls="manuscript-items"></button>
       <button type="button" id="open-manuscript" title="What the novel holds. You can also drop items here.">Manuscript</button>
     </div>
-    <ul id="documents" aria-label="Project items"></ul>
+    <div id="documents">
+      <ul id="manuscript-items" aria-label="Manuscript"></ul>
+      <ul id="outside-items" aria-label="Beside Manuscript"></ul>
+    </div>
     <p id="binder-filter-empty" class="hint" role="status" hidden>No items match these filters.</p>
     <details id="binder-trash" hidden>
       <summary>Trash</summary>
@@ -5883,6 +5890,64 @@ function localMessage(short = false) {
   if ((!auth || !navigator.onLine) && draft?.dirty && hasItemData(draft)) return short ? 'On device' : 'Saved on this device';
   return '';
 }
+// Every project has these folders beside Manuscript. They hold pages, which are never part of the novel.
+// Their ids follow from the project's own, so both devices mean the same folder and nothing is written until one is changed.
+const outsideFolders = ['Notes', 'Research', 'Characters', 'Places'];
+const pageHeadings = {
+  Characters: ['Role in the story', 'Age and looks', 'Wants', 'Fears', 'How they speak'],
+  Places: ['What it looks like', 'Sounds and smells', 'What happens here']
+};
+function relatedId(project, number) { return project && (parseInt(project[0], 16) ^ number).toString(16) + project.slice(1); }
+// A folder beside Manuscript has this as its parent. No item has this id, so an older version shows such a folder in the novel and loses nothing.
+const besideIds = new Map(); // Asked for every item at every letter typed.
+function besideManuscript(project) {
+  if (!besideIds.has(project)) besideIds.set(project, relatedId(project, 15));
+  return besideIds.get(project);
+}
+function outsideFolderId(project, name) { return relatedId(project, outsideFolders.indexOf(name) + 1); }
+function addOutsideFolders(entries) {
+  for (const [project, { kind, created, updated }] of [...entries]) {
+    if (kind !== 'project') continue;
+    for (const [index, title] of outsideFolders.entries()) {
+      const id = outsideFolderId(project, title);
+      const folder = { title, body: '', kind: 'folder', projectId: project, parentId: besideManuscript(project),
+        order: (index + 1) * 1024, created: created || updated, updated: created || updated, dirty: false };
+      if (!entries.has(id) && !isPurged(id, folder)) entries.set(id, folder);
+    }
+  }
+}
+// One of those folders that nobody changed or put something in. It is not stored anywhere.
+function isUntouched(entries, id) {
+  return !cloud.has(id) && !drafts[id] && !childrenOf(entries, id, entries.get(id).projectId).length;
+}
+function outsideFolderOf(entries, item) {
+  const top = folderTrail(entries, item)[0];
+  const folder = top ? entries.get(top) : item;
+  return folder?.projectId && folder.parentId === besideManuscript(folder.projectId) ? top || besideManuscript(folder.projectId) : '';
+}
+function isOutside(entries, item) { return Boolean(outsideFolderOf(entries, item)); }
+// Whether something new in this place belongs beside the novel.
+function isOutsidePlace(entries, parentId) {
+  return Boolean(parentId) && (parentId === besideManuscript(projectId) || isOutside(entries, entries.get(parentId)));
+}
+function itemName(entries, item) { return recordKind(item) === 'document' && isOutside(entries, item) ? 'Page' : kindName(recordKind(item)); }
+// The novel first, then everything beside it.
+function projectOrder(entries, project = projectId) {
+  return [...binderOrder(entries, '', project), ...(project ? binderOrder(entries, besideManuscript(project), project) : [])];
+}
+function folderPath(entries, id, between = ' / ') {
+  return [...folderTrail(entries, entries.get(id)), id].map(key => label(entries.get(key))).join(between);
+}
+function canHoldItems(entries, parentId, kind) {
+  if (!parentId) return true;
+  if (parentId === besideManuscript(projectId)) return kind === 'folder';
+  const parent = entries.get(parentId);
+  return parent?.kind === 'folder' && parent.projectId === projectId && visibleRecord(entries, parent);
+}
+function newPageHeadings(entries, parentId) {
+  const top = outsideFolderOf(entries, { projectId, parentId });
+  return Object.entries(pageHeadings).find(([name]) => top === outsideFolderId(projectId, name))?.[1] || [];
+}
 function label(doc) { return doc.title.trim() || 'Untitled'; }
 function hasItemData(item) {
   return Boolean(item && (item.title || item.body || item.base || item.writingStatus || item.notes || item.colourLabel ||
@@ -5907,6 +5972,7 @@ function records() {
     if (entries.get(id)?.trashed && !draft.trashed) continue;
     if (!entries.has(id) || draft.dirty) entries.set(id, draft);
   }
+  addOutsideFolders(entries);
   return entries;
 }
 // The Binder is drawn again for every letter typed, so a chapter is only counted again when its text has changed.
@@ -5932,7 +5998,7 @@ function folderTrail(entries, item) {
   const trail = [];
   const seen = new Set();
   let id = item?.parentId;
-  while (id) {
+  while (id && id !== besideManuscript(item.projectId)) {
     const parent = entries.get(id);
     if (seen.has(id) || parent?.kind !== 'folder' || parent.projectId !== item.projectId) return [];
     seen.add(id);
@@ -5942,7 +6008,7 @@ function folderTrail(entries, item) {
   return trail;
 }
 function parentOf(entries, item) {
-  return folderTrail(entries, item).at(-1) || '';
+  return folderTrail(entries, item).at(-1) || (isOutside(entries, item) ? item.parentId : '');
 }
 function openFolders(entries, item) {
   for (const id of folderTrail(entries, item)) changeBranch(id, false);
@@ -5967,17 +6033,16 @@ function fillMoveDestinations(select, entries, itemId) {
   if (!origin) select.add(new Option('Choose a project', ''));
   for (const [id, project] of listProjects(entries)) {
     if (isFolder && id !== origin) continue;
-    select.add(new Option(label(project), 'p:' + id));
+    select.add(new Option(label(project) + ' – Manuscript', 'p:' + id));
     const folders = Array.from(entries).filter(([, entry]) => entry.kind === 'folder' && entry.projectId === id && visibleRecord(entries, entry));
-    const paths = folders.map(([folderId, folder]) => {
-      const trail = folderTrail(entries, folder);
-      return { folderId, trail, path: [...trail, folderId].map(key => label(entries.get(key))).join(' / ') };
-    });
-    paths.sort((a, b) => a.path.localeCompare(b.path));
+    const paths = folders.map(([folderId, folder]) => ({ folderId, trail: folderTrail(entries, folder),
+      path: folderPath(entries, folderId), outside: isOutside(entries, folder) }));
+    paths.sort((a, b) => a.outside - b.outside || a.path.localeCompare(b.path));
     for (const { folderId, trail, path } of paths) {
       if (isFolder && (folderId === itemId || trail.includes(itemId))) continue;
       select.add(new Option('  ' + path, 'f:' + folderId));
     }
+    if (isFolder) select.add(new Option('  Beside Manuscript', 'f:' + besideManuscript(id)));
   }
   const parent = parentOf(entries, item);
   select.value = parent ? 'f:' + parent : origin ? 'p:' + origin : '';
@@ -6012,7 +6077,7 @@ function renderProjects() {
   byId('new').disabled = !projectId;
   byId('import').disabled = !projectId;
   renderItemCommands(item);
-  for (const id of ['new-folder', 'binder-root', 'binder-create', 'binder-search', 'binder-delete']) byId(id).hidden = !projectId;
+  for (const id of ['new-folder', 'new-outside-folder', 'binder-root', 'binder-create', 'binder-search', 'binder-delete']) byId(id).hidden = !projectId;
   if (!projectId) byId('binder-create').open = false;
   byId('binder-quick-tools').hidden = !projectId && !unfiledView;
   if (byId('project-library').open) renderProjectLibrary(entries);
@@ -6087,10 +6152,8 @@ function visibleBinderItem(entries, id, item, project = projectId) {
 function canPlace(entries, id, parentId) {
   const item = entries.get(id);
   if (!projectId || !isBinderItem(id, item) || !visibleRecord(entries, item)) return false;
-  if (!parentId) return true;
-  const parent = entries.get(parentId);
-  return parent?.kind === 'folder' && parent.projectId === projectId && visibleRecord(entries, parent) &&
-    id !== parentId && !folderTrail(entries, parent).includes(id);
+  return canHoldItems(entries, parentId, recordKind(item)) && id !== parentId &&
+    !folderTrail(entries, entries.get(parentId)).includes(id);
 }
 function placeItem(id, parentId, beforeId = '') {
   const entries = records();
@@ -6175,10 +6238,11 @@ function bindBinderRow(row, entries, id, item) {
     if (draggedItem === id) return null;
     const bounds = row.getBoundingClientRect();
     const offset = (event.clientY - bounds.top) / Math.max(bounds.height, 1);
-    if (item.kind === 'folder' && offset >= .27 && offset <= .73) {
+    const parentId = parentOf(entries, item);
+    // Only folders stand beside Manuscript, so anything else dropped there goes into the folder.
+    if (item.kind === 'folder' && (offset >= .27 && offset <= .73 || !canPlace(entries, draggedItem, parentId))) {
       return { parentId: id, mode: 'inside' };
     }
-    const parentId = parentOf(entries, item);
     if (offset < .5) return { parentId, beforeId: id, mode: 'before' };
     const siblings = childrenOf(entries, parentId).filter(([key, record]) =>
       key !== draggedItem && isBinderItem(key, record));
@@ -6379,7 +6443,8 @@ function renderList() {
   byId('open-chapter-picker').disabled = byId('go-to-chapter').disabled = !projectId && !unfiledView;
   renderChapterBack(entries);
   if (byId('chapter-picker').open) renderChapterPicker(entries);
-  const list = byId('documents');
+  const list = byId('manuscript-items');
+  const outside = byId('outside-items');
   const naming = binderNameSession?.project === projectId ? binderNameSession : null;
   const namingItem = naming && entries.get(naming.id || naming.parentId);
   const namingTrail = new Set(namingItem ? folderTrail(entries, namingItem) : []);
@@ -6405,6 +6470,7 @@ function renderList() {
       if (filtered && !filtered.has(id) && !namingRow && !namingTrail.has(id)) continue;
       const node = document.createElement('li');
       const row = document.createElement('div');
+      const isPage = outside.contains(parent);
       row.className = 'entry';
       row.dataset.binderId = id;
       row.classList.toggle('selected', selectedItems.has(id));
@@ -6421,8 +6487,9 @@ function renderList() {
         node.append(row);
         if (expanded) {
           const nested = document.createElement('ul');
-          branch(nested, id);
           node.append(nested);
+          parent.append(node);
+          branch(nested, id);
         }
       } else {
         const indent = document.createElement('span');
@@ -6439,7 +6506,7 @@ function renderList() {
         check.setAttribute('aria-label', 'Select ' + label(item));
         check.onchange = () => {
           selectBinderItem(id, false);
-          list.querySelector('[data-binder-id="' + id + '"] .item-check')?.focus();
+          byId('documents').querySelector('[data-binder-id="' + id + '"] .item-check')?.focus();
         };
         row.append(check);
       }
@@ -6451,9 +6518,12 @@ function renderList() {
         count.className = 'item-words';
         count.textContent = (totals.get(id) || 0).toLocaleString();
         const words = count.textContent + (totals.get(id) === 1 ? ' word' : ' words');
-        button.title = label(item) + ' · ' + words;
-        button.setAttribute('aria-label', label(item) + ', ' + words);
-        button.append(count);
+        // Only what belongs to the novel carries a number.
+        if (!isPage) {
+          button.title = label(item) + ' · ' + words;
+          button.setAttribute('aria-label', label(item) + ', ' + words);
+          button.append(count);
+        }
         row.append(button);
       }
       if (!selectionMode && !namingRow) bindBinderRow(row, entries, id, item);
@@ -6470,20 +6540,22 @@ function renderList() {
   }
   renderBatchActions();
   list.replaceChildren();
+  outside.replaceChildren();
   branch(list, '');
-  renderProjectTrash(entries, expanded);
+  if (projectId) branch(outside, besideManuscript(projectId));
+  renderProjectTrash(entries);
   if (focus?.isConnected) {
     focus.focus({ preventScroll: true });
     if (selection) focus.setSelectionRange(...selection);
   }
-  if (binderMenuId && (!expanded || !binderMenuTrigger(binderMenuId))) closeBinderMenu();
+  if (binderMenuId && (binderMenuTrigger(binderMenuId)?.closest('[hidden]') ?? true)) closeBinderMenu();
   renderChapterSteps(entries);
   // A summary being typed is never replaced under the cursor.
   if (byId('project-outline').open && !outlineList.contains(document.activeElement)) renderOutline();
 }
 function renderChapterSteps(entries) {
-  const order = binderOrder(entries);
   for (const pane of editorPanes) {
+    const order = binderOrder(entries, isOutside(entries, entries.get(pane.id)) ? besideManuscript(projectId) : '');
     const current = order.indexOf(pane.id);
     for (const button of pane.steps) {
       const direction = Number(button.dataset.chapterStep);
@@ -6549,6 +6621,7 @@ function renderBinderMenu(entries = records()) {
       (action === 'target' && isFolder) || (action === 'open' && (!hasWritingWindow || !item.projectId));
     button.disabled = (busy && action !== 'properties') ||
       (action === 'delete' && !isFolder && !hasItemData(item) && !cloud.has(binderMenuId));
+    if (action === 'new-document') button.textContent = isOutside(entries, item) ? 'New Page' : 'New Chapter';
     if (action === 'set-colour') button.setAttribute('aria-checked', String((item.colourLabel || '') === button.dataset.colour));
   }
 }
@@ -6656,7 +6729,8 @@ function makeDraft(text = '', name = '', parentId = currentDestination(), format
   drafts[id] = { title: name, body: text, projectId, parentId, formatted, rich, created, updated: created, dirty: true };
   openDocument(id, { trackSetup });
 }
-function newDocumentMarkup() {
+// Headings stand in bold, each with an empty line below to write on.
+function newDocumentMarkup(headings = []) {
   const paragraph = document.createElement('div');
   Object.assign(paragraph.style, {
     fontFamily: editorFontFamily(settings.font) + ', var(--writing-font)',
@@ -6666,11 +6740,20 @@ function newDocumentMarkup() {
     marginBlockEnd: settings.paragraphAfter + 'pt',
     letterSpacing: settings.characterSpacing + 'pt'
   });
-  paragraph.append(document.createElement('br'));
-  return paragraph.outerHTML;
+  const line = heading => {
+    const next = paragraph.cloneNode();
+    if (heading) next.append(document.createElement('b'));
+    (next.firstChild || next).append(heading || document.createElement('br'));
+    return next.outerHTML;
+  };
+  return headings.length ? headings.map(heading => line(heading) + line()).join('') : line();
 }
 function editableRecord(id) {
   const latest = cloud.get(id)?.[0];
+  if (id && !latest && !drafts[id]) {
+    const folder = records().get(id);
+    if (folder) drafts[id] = folder;
+  }
   if (latest && (!drafts[id] || (!drafts[id].dirty && drafts[id].base !== latest.id))) {
     drafts[id] = { ...latest.doc, base: latest.id, owner: folder?.drive, dirty: false };
   }
@@ -6703,7 +6786,7 @@ function applyWritingFields(id, fields, typedIn) {
   const draft = drafts[id];
   if (!Object.keys(fields).some(key => draft[key] !== fields[key])) return;
   const hadData = hasItemData(draft);
-  if (Object.hasOwn(fields, 'body')) recordWriting(draft.body, fields.body);
+  if (Object.hasOwn(fields, 'body') && !isOutside(records(), draft)) recordWriting(draft.body, fields.body);
   Object.assign(draft, fields, { updated: new Date().toISOString(), dirty: true });
   if (!writingId && id === active && !hadData && (draft.title || draft.body)) {
     rememberWorkspace(false, { editorSetup: changedEditorSetup() });
@@ -6774,7 +6857,7 @@ function showProject(id, pull = true) {
   visible.sort(([, a], [, b]) => b.updated.localeCompare(a.updated));
   const previous = lastOpenItems.get(projectId);
   const selected = visible.find(([docId]) => docId === active) ||
-    visible.find(([docId]) => docId === previous) || visible[0];
+    visible.find(([docId]) => docId === previous) || visible.find(([, doc]) => !isOutside(entries, doc));
   const editorSetup = workspace.editorSetups[projectId];
   const idToOpen = chapterForEditorSetup(entries, selected?.[0] || '', editorSetup);
   if (idToOpen || (isEditorSplit() && editorPanes.some(pane => pane.id))) {
@@ -8361,7 +8444,10 @@ async function saveRecord(id, root, library) {
   const latest = library.get(id)?.[0];
   if (snapshot.owner && snapshot.owner !== folder.drive) return false;
   if (latest?.id !== snapshot.base && !recoveredProjectSave(snapshot, latest)) {
-    return false;
+    // Only a chapter has text to compare. Of a folder or project changed on two devices, the last one to sync counts
+    // and the other stays in OneDrive as an older version.
+    if (recordKind(snapshot) === 'document' || !latest || latest.doc.trashed) return false;
+    snapshot.base = latest.id;
   }
   if (!snapshot.dirty && latest) return true;
   const revision = uuid();
@@ -8970,9 +9056,9 @@ byId('read-manuscript').onclick = () => {
   if (!entries.get(projectId)) return;
   readingProject = projectId;
   const folders = binderOrder(entries).filter(id => entries.get(id).kind === 'folder');
-  const choices = folders.map(id => [id, [...folderTrail(entries, entries.get(id)), id].map(key => label(entries.get(key))).join(' / ')]);
+  const choices = folders.map(id => [id, folderPath(entries, id)]);
   const selection = folders.includes(active) ? active : '';
-  setPresetOptions(byId('manuscript-scope'), [['', 'Entire project'], ...choices], selection);
+  setPresetOptions(byId('manuscript-scope'), [['', 'All of Manuscript'], ...choices], selection);
   byId('manuscript-reader').showModal();
   renderManuscriptReader();
 };
@@ -9424,16 +9510,16 @@ function editName(kind, id = '', parentId = currentDestination()) {
 function beginBinderName(kind, id, parentId) {
   const entries = records();
   const item = entries.get(id);
-  const parent = entries.get(parentId);
   if (id ? (!item || !visibleRecord(entries, item) || item.kind === 'project') :
-    (!projectId || (parentId && (parent?.kind !== 'folder' || parent.projectId !== projectId || !visibleRecord(entries, parent))))) return;
+    (!projectId || !canHoldItems(entries, parentId, kind))) return;
   if (inFocusMode()) setFocusMode(false);
   showPhoneWorkspace('binder');
   const form = document.createElement('form');
   const input = document.createElement('input');
   const confirm = document.createElement('button');
   const cancel = document.createElement('button');
-  const name = kindName(kind) + ' name';
+  const type = id ? itemName(entries, item) : kind === 'document' && isOutsidePlace(entries, parentId) ? 'Page' : kindName(kind);
+  const name = type + ' name';
   form.className = 'binder-name-form';
   input.maxLength = kind === 'folder' ? 120 : 180;
   input.placeholder = name;
@@ -9443,7 +9529,7 @@ function beginBinderName(kind, id, parentId) {
   input.value = item?.title || '';
   confirm.type = 'submit';
   confirm.append(drawnIcon('accept'));
-  confirm.setAttribute('aria-label', id ? 'Save name' : 'Create ' + kindName(kind).toLowerCase());
+  confirm.setAttribute('aria-label', id ? 'Save name' : 'Create ' + type.toLowerCase());
   confirm.disabled = !input.value.trim();
   cancel.type = 'button';
   cancel.append(drawnIcon('close'));
@@ -9475,15 +9561,15 @@ function beginBinderName(kind, id, parentId) {
       return;
     }
     const current = records();
-    const destination = current.get(parentId);
-    if (parentId && (destination?.kind !== 'folder' || destination.projectId !== projectId || !visibleRecord(current, destination))) {
+    if (!canHoldItems(current, parentId, kind)) {
       renderList();
       status('Choose a folder in the current project and try again.', 'Pick folder');
       return;
     }
     routeBinderToUnpinnedPane();
     if (kind === 'document') {
-      makeDraft('', value, parentId, false, newDocumentMarkup());
+      const headings = newPageHeadings(current, parentId);
+      makeDraft(headings.join('\n\n'), value, parentId, false, newDocumentMarkup(headings));
       toggleBinder(false);
     } else {
       const key = uuid();
@@ -9520,6 +9606,7 @@ byId('library-new-project').onclick = () => {
 };
 byId('rename-project').onclick = () => editName('project', projectId);
 byId('new-folder').onclick = byId('binder-new-folder').onclick = () => { if (projectId) editName('folder'); };
+byId('new-outside-folder').onclick = byId('binder-new-outside-folder').onclick = () => { if (projectId) editName('folder', '', besideManuscript(projectId)); };
 byId('rename-item').onclick = () => editName(recordKind(records().get(active)), active);
 byId('properties-item').onclick = () => openItemProperties(active);
 byId('cancel-project').onclick = () => byId('project-dialog').close();
@@ -9553,10 +9640,12 @@ function moveItem(id, value) {
   const origin = item.projectId || '';
   const parentId = value.startsWith('f:') ? value.slice(2) : '';
   const parent = entries.get(parentId);
-  const destination = parentId ? parent?.projectId : value.slice(2);
+  const beside = Boolean(parentId) && parentId === besideManuscript(origin);
+  if (beside && item.kind !== 'folder') return false;
+  const destination = beside ? origin : parentId ? parent?.projectId : value.slice(2);
   const project = entries.get(destination);
   if (project?.kind !== 'project' || project.trashed ||
-      (parentId && (parent?.kind !== 'folder' || !visibleRecord(entries, parent)))) return false;
+      (parentId && !beside && (parent?.kind !== 'folder' || !visibleRecord(entries, parent)))) return false;
   if (item.kind === 'folder' && (destination !== origin || parentId === id || folderTrail(entries, parent).includes(id))) return false;
   if (destination === origin && parentOf(entries, item) === parentId) return false;
   if (destination === origin && isBinderItem(id, item)) {
@@ -10740,7 +10829,8 @@ function renderInspectorProperties(doc, entries = records()) {
   const readOnly = !doc;
   const isChapter = Boolean(doc && recordKind(doc) === 'document');
   inspectorSummary.readOnly = inspectorNotes.readOnly = readOnly;
-  byId('inspector-chapter-fields').hidden = byId('inspector-compile').hidden = !isChapter;
+  byId('inspector-chapter-fields').hidden = !isChapter;
+  byId('inspector-compile').hidden = !isChapter || isOutside(entries, doc);
   inspectorCompileExclusion.disabled = readOnly;
   inspectorCompileExclusion.checked = values.excludeFromCompile;
   const origin = byId('revision-origin');
@@ -10770,7 +10860,7 @@ function readingTime(words) {
 }
 function savedState(id) {
   const draft = drafts[id];
-  if (!draft?.dirty && (draft?.base || cloud.has(id))) return 'Saved';
+  if (!draft?.dirty && (auth || draft?.base || cloud.has(id))) return 'Saved';
   return auth ? 'Waiting to upload' : 'On this device';
 }
 // These follow every letter typed, so they are only worked out while the Info tab shows them.
@@ -10783,13 +10873,15 @@ function renderInspectorFacts(doc = records().get(active), entries = records()) 
   progress.hidden = !target;
   progress.firstElementChild.style.setProperty('--done', (target ? Math.min(100, Math.floor(words / target * 100)) : 0) + '%');
   progress.lastElementChild.textContent = words.toLocaleString() + ' of ' + target.toLocaleString() + ' words';
-  const chapters = binderOrder(entries, isFolder ? active : '').filter(id => recordKind(entries.get(id)) === 'document');
+  const outside = outsideFolderOf(entries, doc);
+  const kind = outside ? 'Page' : 'Chapter';
+  const chapters = binderOrder(entries, isFolder ? active : outside).filter(id => recordKind(entries.get(id)) === 'document');
   writeMetadata(byId('inspector-facts'), [
     ['Words:', words],
     ...(isFolder ? [] : [['Characters:', Array.from(doc.body).length]]),
     ['Reading time:', readingTime(words)],
-    ['Folder:', folderTrail(entries, doc).map(id => label(entries.get(id))).join(' › ') || (doc.projectId ? 'Manuscript' : 'None')],
-    isFolder ? ['Chapters:', chapters.length] : ['Chapter:', (chapters.indexOf(active) + 1) + ' of ' + chapters.length],
+    ['Folder:', folderTrail(entries, doc).map(id => label(entries.get(id))).join(' › ') || (outside ? 'Beside Manuscript' : doc.projectId ? 'Manuscript' : 'None')],
+    isFolder ? [kind + 's:', chapters.length] : [kind + ':', (chapters.indexOf(active) + 1) + ' of ' + chapters.length],
     ['OneDrive:', savedState(active)]
   ]);
 }
@@ -10896,7 +10988,7 @@ function renderItemMetadata(list, id, item, entries) {
   if (isFolder) {
     const children = childrenOf(entries, id).filter(([key, child]) => isBinderItem(key, child));
     const folders = children.filter(([, child]) => child.kind === 'folder').length;
-    details.push(['Chapters here', children.length - folders], ['Subfolders here', folders]);
+    details.push([(isOutside(entries, item) ? 'Pages' : 'Chapters') + ' here', children.length - folders], ['Subfolders here', folders]);
   } else {
     details.push(['Words', countWords(item.body)], ['Characters', Array.from(item.body).length]);
   }
@@ -10909,14 +11001,14 @@ function openItemProperties(id, focusTarget = false) {
   const isFolder = recordKind(item) === 'folder';
   renderItemMetadata(byId('item-properties-list'), id, item, entries);
   propertiesAction = { id, original: itemProperties(item) };
-  byId('item-properties-title').textContent = kindName(item.kind) + ' Properties';
+  byId('item-properties-title').textContent = itemName(entries, item) + ' Properties';
   byId('item-properties-name').textContent = label(item);
   byId('item-writing-status').value = propertiesAction.original.writingStatus;
   byId('item-notes').value = propertiesAction.original.notes;
   const wordTarget = byId('item-word-target');
   byId('item-word-target-field').hidden = wordTarget.disabled = isFolder;
   wordTarget.value = propertiesAction.original.wordTarget || '';
-  byId('item-compile-field').hidden = isFolder;
+  byId('item-compile-field').hidden = isFolder || isOutside(entries, item);
   byId('item-exclude-compile').checked = propertiesAction.original.excludeFromCompile;
   byId('item-properties-error').hidden = true;
   byId('item-properties').showModal();
@@ -10977,7 +11069,7 @@ function openMoveItem(id) {
   const select = byId('move-item-destination');
   fillMoveDestinations(select, entries, id);
   moveAction = { id, original: select.value };
-  byId('move-item-title').textContent = 'Move ' + kindName(item.kind);
+  byId('move-item-title').textContent = 'Move ' + itemName(entries, item);
   byId('move-item-name').textContent = label(item);
   byId('move-item-error').hidden = true;
   byId('confirm-move-item').disabled = true;
@@ -10999,9 +11091,11 @@ byId('move-item-form').onsubmit = event => {
   }
 };
 function renderItemCommands(item) {
-  const available = Boolean(item && !busy && visibleRecord(records(), item));
+  const entries = records();
+  const available = Boolean(item && !busy && visibleRecord(entries, item));
   const kind = recordKind(item);
-  const type = kindName(kind === 'folder' ? kind : 'document');
+  const type = kind === 'project' ? 'Chapter' : itemName(entries, item);
+  byId('new').textContent = byId('binder-new-document').textContent = isOutsidePlace(entries, currentDestination()) ? 'New Page' : 'New Chapter';
   byId('properties-item').disabled = !available;
   const writingWindow = byId('open-writing-window');
   writingWindow.hidden = !hasWritingWindow;
@@ -11094,7 +11188,7 @@ function inProjectTrash(entries, id, project) {
   return Boolean(idPattern.test(id) && entries.get(project)?.kind === 'project' && item?.projectId === project && recordKind(item) !== 'project' &&
     !entries.get(project)?.trashed && (item.trashed || unavailableParent(entries, item)));
 }
-function renderProjectTrash(entries, expanded) {
+function renderProjectTrash(entries) {
   renderTrashUndo(entries);
   const list = byId('binder-trash-items');
   if (binderTrash.dataset.project !== projectId) {
@@ -11102,7 +11196,7 @@ function renderProjectTrash(entries, expanded) {
     binderTrash.dataset.project = projectId;
     list.replaceChildren();
   }
-  binderTrash.hidden = !projectId || !expanded;
+  binderTrash.hidden = !projectId;
   if (binderTrash.hidden || !binderTrash.open) return;
   const opened = new Set([...list.querySelectorAll('details[open]')].map(folder => folder.dataset.trashId));
   const items = new Map();
@@ -11172,7 +11266,7 @@ function renderProjectTrash(entries, expanded) {
   byId('binder-trash-empty').hidden = roots.length > 0 || pending;
   byId('retry-trash-removal').hidden = !pending;
 }
-binderTrash.addEventListener('toggle', () => renderProjectTrash(records(), !byId('documents').hidden));
+binderTrash.addEventListener('toggle', () => renderProjectTrash(records()));
 
 function purgeCloudFiles(ids, library, index) {
   return [...Array.from(ids).flatMap(id => library.get(id) || []).filter(file => file.item),
@@ -11203,6 +11297,7 @@ function withoutItems(view, ids) {
 // Another device deleted this project. Writing that never left this device is set aside until the user saves or deletes it.
 function keepUnsentWriting(project, snapshots) {
   const entries = new Map([...[...cloud].map(([id, [head]]) => [id, head.doc]), ...Object.entries(drafts)]);
+  addOutsideFolders(entries);
   const unsent = Object.entries(drafts).filter(([, item]) => item.projectId === project && item.dirty && recordKind(item) === 'document' &&
     [item.title, item.body, item.notes, item.synopsis].some(text => text?.trim()));
   if (!unsent.length) return;
@@ -11413,7 +11508,7 @@ async function purgeTrashItem(id) {
   } catch (error) { fail(error); }
   finally {
     setBusy(false);
-    renderProjectTrash(records(), !byId('documents').hidden);
+    renderProjectTrash(records());
   }
 }
 byId('retry-trash-removal').onclick = async () => {
@@ -11432,7 +11527,7 @@ byId('retry-trash-removal').onclick = async () => {
   } catch (error) { fail(error); }
   finally {
     setBusy(false);
-    renderProjectTrash(records(), !byId('documents').hidden);
+    renderProjectTrash(records());
   }
 };
 // A chapter that moved to another project can still have older versions in this one. Those follow it first.
@@ -11479,15 +11574,17 @@ async function finishProjectRemoval(project) {
   await removePurgedFiles([{ project, root: project, files }], drive);
 }
 function projectContents(project) {
-  const items = [...records()].filter(([, item]) => item.projectId === project);
-  const chapters = items.filter(([, item]) => recordKind(item) === 'document' && hasItemData(item));
-  const folders = items.filter(([, item]) => item.kind === 'folder');
+  const entries = records();
+  const items = [...entries].filter(([, item]) => item.projectId === project);
+  const written = items.filter(([, item]) => recordKind(item) === 'document' && hasItemData(item));
+  const chapters = written.filter(([, item]) => !isOutside(entries, item));
+  const folders = items.filter(([id, item]) => item.kind === 'folder' && !isUntouched(entries, id));
   const snapshots = new Set([...cloudSnapshots.values(), ...snapshotsOnDevice.values()]
     .filter(item => item.project === project && !item.removed).map(item => item.id));
   const ids = [project, ...items.map(([id]) => id)];
   // The saved versions show a change on another device even where this one still prefers its own copy.
   return { ids, versions: ids.map(id => id + (cloud.get(id)?.[0].id || '')).sort().join() + [...snapshots].sort().join(),
-    text: [chapterCount(chapters.map(([, item]) => item)), ...[[folders.length, 'folder'], [snapshots.size, 'snapshot']]
+    text: [chapterCount(chapters.map(([, item]) => item)), ...[[written.length - chapters.length, 'page'], [folders.length, 'folder'], [snapshots.size, 'snapshot']]
       .filter(([count]) => count).map(([count, name]) => amount(count, name))].join(', ') };
 }
 function amount(count, name) { return count.toLocaleString() + ' ' + name + (count === 1 ? '' : 's'); }
@@ -11773,7 +11870,7 @@ async function setRecordTrash(id, trashed) {
       queueProjectSync();
     }
     if (trashed || kind === 'project') rememberWorkspace();
-    const type = kindName(kind);
+    const type = itemName(entries, record);
     status((trashed ? type + ' moved to ' + destination : type + ' restored') + (waiting ? '.' + projectFolderWaiting : ''),
       waiting ? 'Pending' : trashed ? 'Deleted' : 'Restored');
   } catch (error) {
@@ -11863,9 +11960,10 @@ chapterBackButton.onclick = () => {
 };
 function renderChapterPicker(entries = records()) {
   const query = chapterPickerInput.value.trim().toLocaleLowerCase();
-  const chapters = binderOrder(entries).filter(id => recordKind(entries.get(id)) === 'document').map((id, index) => {
+  // Chapters have their number in the novel. Pages come after them, without one.
+  const chapters = projectOrder(entries).filter(id => recordKind(entries.get(id)) === 'document').map((id, index) => {
     const doc = entries.get(id);
-    return { id, number: index + 1, name: label(doc), trail: folderTrail(entries, doc).map(folder => label(entries.get(folder))).join(' / ') };
+    return { id, at: index, number: isOutside(entries, doc) ? '' : index + 1, name: label(doc), trail: folderTrail(entries, doc).map(folder => label(entries.get(folder))).join(' / ') };
   });
   const terms = query.split(/\s+/);
   const matches = chapters.filter(({ number, name, trail }) => {
@@ -11874,12 +11972,12 @@ function renderChapterPicker(entries = records()) {
   });
   if (query) {
     const exact = chapter => String(chapter.number) === query || chapter.name.toLocaleLowerCase() === query;
-    matches.sort((a, b) => Number(exact(b)) - Number(exact(a)) || a.number - b.number);
+    matches.sort((a, b) => Number(exact(b)) - Number(exact(a)) || a.at - b.at);
   } else {
     const order = new Map(recentChapters.map((id, index) => [id, index]));
     const age = id => order.get(id) ?? recentChapters.length;
     const lastRead = id => workspace.positions[id]?.at || 0;
-    matches.sort((a, b) => age(a.id) - age(b.id) || lastRead(b.id) - lastRead(a.id) || a.number - b.number);
+    matches.sort((a, b) => age(a.id) - age(b.id) || lastRead(b.id) - lastRead(a.id) || a.at - b.at);
   }
   const empty = byId('chapter-picker-empty');
   empty.hidden = matches.length > 0;
@@ -13075,7 +13173,7 @@ async function downloadProjectBackup() {
   status('Project backup downloaded', 'Backup saved');
 }
 async function projectBackup(project, automatic = false, entries = records()) {
-  const binder = binderOrder(entries, '', project).filter(id => isBinderItem(id, entries.get(id), project));
+  const binder = projectOrder(entries, project).filter(id => isBinderItem(id, entries.get(id), project) && !isUntouched(entries, id));
   const ids = new Set(binder);
   const archived = [project, ...binder].map(id => archiveEntry(id, entries.get(id), entries));
   const bookmarks = Object.values(workspace.bookmarks).filter(record => ids.has(record.chapter) && !record.removed)
@@ -13169,7 +13267,7 @@ function readProjectBackup(data) {
   for (const id of entries.keys()) {
     const visited = new Set();
     let item = entries.get(id);
-    while (item?.parentId && !checked.has(item.id)) {
+    while (item?.parentId && item.parentId !== besideManuscript(data.project) && !checked.has(item.id)) {
       if (visited.has(item.id)) throw invalid();
       visited.add(item.id);
       item = entries.get(item.parentId);
@@ -13195,6 +13293,8 @@ async function restoreProjectBackup(file) {
   const { data, entries, bookmarks, presets, snapshots, dictionary } = readProjectBackup(JSON.parse(await file.text()));
   const remap = new Map(Array.from(entries.keys(), id => [id, uuid()]));
   const newProject = remap.get(data.project);
+  for (const name of outsideFolders) remap.set(outsideFolderId(data.project, name), outsideFolderId(newProject, name));
+  remap.set(besideManuscript(data.project), besideManuscript(newProject));
   const imported = new Map();
   const now = new Date().toISOString();
   for (const [oldId, item] of entries) {
@@ -13278,7 +13378,7 @@ byId('backup-file').onchange = async event => {
   finally { input.disabled = false; }
 };
 function batchRoots(entries = records()) {
-  return binderOrder(entries).filter(id => selectedItems.has(id) && isBinderItem(id, entries.get(id)) &&
+  return projectOrder(entries).filter(id => selectedItems.has(id) && isBinderItem(id, entries.get(id)) &&
     !folderTrail(entries, entries.get(id)).some(parent => selectedItems.has(parent)));
 }
 function renderBatchActions() {
@@ -13319,13 +13419,12 @@ function openBatchMove() {
   const ids = batchRoots(entries);
   if (!ids.length) return;
   const options = byId('batch-destination');
-  options.replaceChildren(new Option(label(entries.get(projectId)) + ' (root)', ''));
-  for (const id of binderOrder(entries)) {
-    const item = entries.get(id);
-    if (item.kind !== 'folder' || !ids.every(key => canPlace(entries, key, id))) continue;
-    const path = [...folderTrail(entries, item), id].map(key => label(entries.get(key))).join(' / ');
-    options.add(new Option(path, id));
+  options.replaceChildren(new Option('Manuscript', ''));
+  for (const id of projectOrder(entries)) {
+    if (entries.get(id).kind !== 'folder' || !ids.every(key => canPlace(entries, key, id))) continue;
+    options.add(new Option(folderPath(entries, id), id));
   }
+  if (ids.every(id => entries.get(id).kind === 'folder')) options.add(new Option('Beside Manuscript', besideManuscript(projectId)));
   byId('batch-move-dialog').showModal();
 }
 function moveBatch(event) {
@@ -15734,11 +15833,8 @@ function updateFindFolders(reset = false) {
   const target = entries.get(active);
   const previous = !reset && findFolder.value;
   const current = target?.kind === 'folder' ? active : parentOf(entries, target);
-  const folders = binderOrder(entries).filter(id => entries.get(id).kind === 'folder');
-  findFolder.replaceChildren(new Option('Choose a folder', ''), ...folders.map(id => {
-    const path = [...folderTrail(entries, entries.get(id)), id].map(key => label(entries.get(key))).join(' › ');
-    return new Option(path, id);
-  }));
+  const folders = projectOrder(entries).filter(id => entries.get(id).kind === 'folder');
+  findFolder.replaceChildren(new Option('Choose a folder', ''), ...folders.map(id => new Option(folderPath(entries, id, ' › '), id)));
   findFolder.value = folders.includes(previous) ? previous : folders.includes(current) ? current : '';
 }
 
@@ -16695,7 +16791,7 @@ function collectScopeMatches(pattern) {
   const folderScope = findScope.value === 'folder';
   if (folderScope && !findFolder.value) return;
   const entries = records();
-  for (const id of binderOrder(entries)) {
+  for (const id of projectOrder(entries)) {
     const item = entries.get(id);
     const ancestors = folderTrail(entries, item);
     if (folderScope && id !== findFolder.value && !ancestors.includes(findFolder.value)) continue;
@@ -16877,7 +16973,8 @@ function applyReplacementPlan(plan, nextUndo = replaceAllUndo) {
   }
   replaceAllUndo = nextUndo;
   const progress = { ...workspace.progress };
-  for (const { id, fields } of plan) if (Object.hasOwn(fields, 'body')) recordWriting(before.get(id), fields.body);
+  const entries = records();
+  for (const { id, fields } of plan) if (Object.hasOwn(fields, 'body') && !isOutside(entries, drafts[id])) recordWriting(before.get(id), fields.body);
   if (!persist()) {
     workspace.progress = progress;
     for (const [id, draft] of previous) {
