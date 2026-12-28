@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
-<meta name="application-version" content="1.2.45">
+<meta name="application-version" content="1.2.46">
 <meta name="referrer" content="no-referrer">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; font-src data:; img-src 'self' data:; connect-src https:; worker-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'none'">
 <title>Quillwright</title>
@@ -47,6 +47,8 @@
   --writing-gutter: max(clamp(.85rem, 3.2vw, 2.75rem), calc((100% - 43rem) / 2));
   --writing-type-size: clamp(1.02rem, 1.35vw, 1.17rem);
   --editor-font-size-at-100: 16.25px;
+  --page: var(--paper);
+  --page-ink: var(--ink);
 }
 :root[data-theme=dark] {
   color-scheme: dark;
@@ -71,6 +73,13 @@
   --menu-shadow: #0008;
   --format-direction: #9acef8;
 }
+/* The page behind the writing. Its ink is never saved in the text: see pageInks. */
+[data-paper=white] { --page: #ffffff; --page-ink: #222a30; }
+[data-paper=cream] { --page: #fffefa; --page-ink: #26323a; }
+[data-paper=sand] { --page: #f7efdc; --page-ink: #3a3226; }
+[data-paper=mist] { --page: #e9eeec; --page-ink: #26323a; }
+[data-paper=dusk] { --page: #2b2a28; --page-ink: #e6dfd2; }
+[data-paper=night] { --page: #151e23; --page-ink: #e5edef; }
 :root[data-interface-size=compact] { --interface-size-step: -1; }
 :root[data-interface-size=large] { --interface-size-step: 1; }
 :root[data-interface-size=extra-large] { --interface-size-step: 2; }
@@ -274,7 +283,7 @@ select { background: var(--paper); border-color: var(--line); min-width: 0; }
   background: var(--paper);
   color: var(--ink);
 }
-.sheet { display: flex; flex-direction: column; flex: 1; min-height: 0; }
+.sheet { display: flex; flex-direction: column; flex: 1; min-height: 0; background: var(--page); }
 .editor-inner { display: flex; flex-direction: column; flex: 1; min-height: 0; }
 .writing-title, .writing-text {
   display: block;
@@ -296,6 +305,7 @@ select { background: var(--paper); border-color: var(--line); min-width: 0; }
 .writing-text {
   flex: 1 1 0;
   min-height: 0;
+  color: var(--page-ink);
   padding-block: .34rem 1.4rem;
   touch-action: pan-y;
   font: var(--editor-font-size-at-100)/1.75 var(--writing-font);
@@ -881,6 +891,13 @@ body.writing-only .chapter-step { display: none; }
 .settings-fields :is(input, select) { width: 100%; margin: 0; }
 .settings-fields label.check-field { display: flex; }
 .settings-fields .check-field input { width: auto; }
+.paper-choices { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(auto-fill, minmax(4.4rem, 1fr)); gap: .4rem; min-width: 0; max-width: 26rem; margin: 0; padding: .1rem 0 .3rem; border: 0; }
+.paper-choices legend { padding: 0; margin-block-end: .14rem; }
+.paper-choices .paper-choice { position: relative; justify-items: center; font-size: var(--small-font-size); cursor: pointer; }
+.paper-choice input { position: absolute; inset: 0; height: 100%; opacity: 0; cursor: pointer; }
+.paper-choice span { display: grid; place-items: center; width: 100%; height: 2.6rem; border: 1px solid var(--line); border-radius: 5px; background: var(--page); color: var(--page-ink); font: 1.2rem var(--writing-font); }
+.paper-choice :checked + span { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent); }
+.paper-choice :focus-visible + span { outline: 2px solid var(--accent); outline-offset: 4px; }
 #settings-dialog .check-field { margin-block: .45rem 0; }
 #settings-dialog .hint { margin-block: .35rem 0; }
 .settings-actions { padding: .5rem .8rem; border-top: 1px solid var(--line); justify-content: flex-end; }
@@ -994,7 +1011,6 @@ body.writing-only #writing-footer { grid-column: 1; border-inline-end: 0; }
   #phone-workspace { display: grid; flex: none; grid-template-columns: repeat(3, 1fr); gap: 0; padding: 0; border-block: 1px solid var(--line); border-block-end: 0; }
   #phone-workspace button { min-width: 0; min-height: calc(var(--phone-row-height) - 1px); border-radius: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   #phone-workspace button[aria-pressed=true] { background: var(--active); box-shadow: inset 0 2px var(--accent); }
-  body:has(#layout.focus-mode) #phone-workspace { display: none; }
   /* The footer still warns when this device cannot save. */
   body:not(.writing-only, [data-storage-problem]) #app-footer,
   body:not(.writing-only, .phone-typing) .pane-heading,
@@ -1041,8 +1057,45 @@ body.writing-only #format-tools { border-block-start: 1px solid var(--line); }
 #compile-chapters .compile-folder > span { display: flex; align-items: center; font-weight: 650; padding: .3rem .15rem; }
 #layout.focus-mode { display: flex; flex-direction: column; }
 #layout.focus-mode .workspace { flex: 1; min-width: 0; }
-#layout.focus-mode :is(.binder, .inspector, .panel-divider), body:has(#layout.focus-mode) #toggle-inspector { display: none; }
+#layout.focus-mode :is(.binder, .inspector, .panel-divider, .pane-heading, #pane-tabs),
+body.focus-mode :is(#toggle-inspector, #phone-workspace), body:not(.focus-mode) #show-menus { display: none; }
 #toggle-focus[aria-pressed="true"] { color: var(--accent); box-shadow: inset 0 -2px; }
+body.focus-mode { --menu-row-height: var(--workspace-row-height); }
+@media screen { body.focus-mode { background: var(--page); } }
+body.focus-mode :is(.topbar, .editor-toolbars) { position: absolute; inset: 0 0 auto; z-index: 8; background: var(--strip); }
+body.focus-mode .editor-toolbars { top: var(--menu-row-height); z-index: 7; background: var(--editor-strip); box-shadow: 0 3px 10px var(--menu-shadow); }
+body.focus-mode:not(.focus-menus) :is(.topbar, .editor-toolbars) { visibility: hidden; }
+body.focus-mode .writing-text:not([data-typewriter]) { padding-block-start: 4.5rem; }
+body.focus-mode .writing-text::-webkit-scrollbar-track { background: transparent; }
+body.focus-mode .writing-text::-webkit-scrollbar-thumb { border-color: var(--page); background: var(--line); }
+body.focus-mode .writing-text::-webkit-scrollbar-thumb:hover { background: var(--scroll-thumb); }
+/* The footer keeps only the words, unless this device is full or OneDrive needs attention. */
+#layout.focus-mode + #app-footer { display: grid; }
+body:not([data-storage-problem]) #layout.focus-mode + #app-footer, body:not([data-storage-problem]) #layout.focus-mode + #app-footer > * { border-color: transparent; background: transparent; }
+body:not([data-storage-problem]) #layout.focus-mode + #app-footer :is(#footer-left:not(:has([data-state=error])), #footer-zoom, #footer-right) { visibility: hidden; }
+body:not([data-storage-problem]) #layout.focus-mode + #app-footer > * { grid-area: 1 / 1; }
+body:not([data-storage-problem]) #layout.focus-mode + #app-footer > #writing-footer, body:not([data-storage-problem]) #layout.focus-mode + #app-footer #words { grid-column: 1 / -1; justify-self: center; }
+body:not([data-storage-problem]) #layout.focus-mode + #app-footer #words:not(:hover, :focus-visible) { opacity: .8; }
+/* On the PC the mouse only has to reach the edge, so this lets it through to the first line. */
+body.focus-mode #show-menus { pointer-events: none; position: absolute; inset: 0 0 auto; z-index: 3; height: .65rem; min-height: 0; padding: 0; border: 0; border-radius: 0; background: none; cursor: default; }
+#show-menus span {
+  position: absolute; top: 1.1rem; left: 50%; transform: translateX(-50%); padding: .2rem .8rem; border-radius: var(--toolbar-field-radius);
+  background: var(--page); color: var(--muted); font-size: var(--small-font-size); white-space: nowrap; pointer-events: none; animation: hint-fades 1s 6s forwards;
+}
+#show-menus .for-touch { display: none; }
+@keyframes hint-fades { to { opacity: 0; } }
+@media screen and (max-width: 650px) {
+  #layout.focus-mode { padding-block-start: 2rem; }
+  body.focus-mode .editor-toolbars { display: none; }
+  body.focus-mode.focus-menus .topbar { display: flex; box-shadow: 0 3px 10px var(--menu-shadow); }
+  body.focus-mode .writing-text:not([data-typewriter]) { padding-block-start: .34rem; }
+  body.focus-mode #show-menus { pointer-events: auto; height: 2rem; }
+  #show-menus::after { content: ''; position: absolute; inset: .8rem auto auto 50%; width: 2.6rem; height: 4px; border-radius: 2px; background: var(--muted); opacity: .5; transform: translateX(-50%); }
+  #show-menus span { z-index: 1; top: .3rem; }
+  #show-menus .for-mouse, #layout.focus-mode + #app-footer #word-count-short { display: none; }
+  #layout.focus-mode + #app-footer #word-count-full { display: inline; }
+  #show-menus .for-touch { display: block; }
+}
 #binder-filter-dialog { width: min(22rem, calc(100% - 1rem)); padding: 0; }
 body:not(.phone-typing) :is(.slim-only, .finish-typing) { display: none; }
 body.phone-typing {
@@ -1052,7 +1105,7 @@ body.phone-typing {
   inset-inline: 0;
   height: var(--typing-height);
 }
-body.phone-typing :is(.topbar, #phone-workspace, #pane-tabs, .chapter-step, .pane-item-icon, #editor-layout) { display: none; }
+body.phone-typing:not(.focus-menus) :is(.topbar, #phone-workspace, #pane-tabs, .chapter-step, .pane-item-icon, #editor-layout) { display: none; }
 /* The footer warns when this device cannot save, so it stays for that. */
 body.phone-typing:not([data-storage-problem]) #app-footer { display: none; }
 body.phone-typing .editor-toolbars { --workspace-row-height: calc(var(--slim-bar-height) + 2px); order: 1; box-shadow: inset 0 1px var(--line); }
@@ -1202,7 +1255,7 @@ body.history-reader { display: block; height: auto; min-height: 100dvh; overflow
 #pane-tabs { display: none; }
 #manuscript-reader { width: min(48rem, calc(100vw - 1rem)); }
 #manuscript-controls label, #manuscript-controls select { min-width: 0; max-width: 100%; }
-#manuscript-pages { max-height: min(62dvh, 48rem); overflow: auto; border-block: 1px solid var(--line); margin: .45rem 0; padding: 0 clamp(.5rem, 3vw, 2rem); }
+#manuscript-pages { background: var(--page); color: var(--page-ink); max-height: min(62dvh, 48rem); overflow: auto; border-block: 1px solid var(--line); margin: .45rem 0; padding: 0 clamp(.5rem, 3vw, 2rem); }
 #manuscript-pages section { margin-block: 1rem 1.8rem; overflow-wrap: anywhere; scroll-margin-top: .5rem; }
 #manuscript-pages h3 { margin-bottom: .4rem; }
 #manuscript-pages h3 button { padding: 0; font: inherit; text-align: start; text-decoration: underline; text-underline-offset: .15em; }
@@ -1439,6 +1492,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
 </style>
 </head>
 <body>
+<button type="button" id="show-menus" aria-label="Show the menus"><span class="for-mouse" aria-hidden="true">Move the mouse to the top edge for the menus. Esc leaves Focus Mode.</span><span class="for-touch" aria-hidden="true">Tap here for the menus</span></button>
 <header class="topbar" role="toolbar" aria-label="Writing commands">
   <div class="topbar-commands toolbar-strip" data-overflow="Menus">
   <details class="command-menu">
@@ -1911,6 +1965,16 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
           <h3>Appearance</h3>
           <div class="settings-fields">
             <label>Theme <select id="application-theme"><option value="light">Light</option><option value="dark">Dark</option></select></label>
+            <fieldset class="paper-choices" data-for="light"><legend>Paper</legend>
+              <label class="paper-choice"><input type="radio" name="lightPaper" value="white"><span data-paper="white" aria-hidden="true">Aa</span>White</label>
+              <label class="paper-choice"><input type="radio" name="lightPaper" value="cream"><span data-paper="cream" aria-hidden="true">Aa</span>Cream</label>
+              <label class="paper-choice"><input type="radio" name="lightPaper" value="sand"><span data-paper="sand" aria-hidden="true">Aa</span>Sand</label>
+              <label class="paper-choice"><input type="radio" name="lightPaper" value="mist"><span data-paper="mist" aria-hidden="true">Aa</span>Mist</label>
+            </fieldset>
+            <fieldset class="paper-choices" data-for="dark"><legend>Paper</legend>
+              <label class="paper-choice"><input type="radio" name="darkPaper" value="dusk"><span data-paper="dusk" aria-hidden="true">Aa</span>Dusk</label>
+              <label class="paper-choice"><input type="radio" name="darkPaper" value="night"><span data-paper="night" aria-hidden="true">Aa</span>Night</label>
+            </fieldset>
             <label>Interface size
               <select id="application-interface-size">
                 <option value="compact">Compact</option><option value="standard">Standard</option>
@@ -5148,6 +5212,8 @@ function validSettings(value) {
     pastePreview: value?.pastePreview === true,
     deviceSpelling: value?.deviceSpelling !== false,
     theme: value?.theme === 'dark' ? 'dark' : 'light',
+    lightPaper: ['white', 'cream', 'sand', 'mist'].includes(value?.lightPaper) ? value.lightPaper : 'cream',
+    darkPaper: ['dusk', 'night'].includes(value?.darkPaper) ? value.darkPaper : 'night',
     interfaceSize: ['compact', 'standard', 'large', 'extra-large'].includes(interfaceSize) ? interfaceSize : 'standard',
     interfaceSizeVersion: 2,
     phoneStartView: ['editor', 'binder', 'details'].includes(value?.phoneStartView) ? value.phoneStartView : 'editor',
@@ -5974,7 +6040,7 @@ function showPhoneWorkspace(view) {
   if (!compactEditor.matches || writingId || view === layout.dataset.phoneView) return;
   if (layout.dataset.phoneView === 'editor') flushChapterPosition();
   if (layout.dataset.phoneView === 'binder') closeBinderMenu();
-  if (view !== 'editor' && layout.classList.contains('focus-mode')) setFocusMode(false);
+  if (view !== 'editor' && inFocusMode()) setFocusMode(false);
   layout.dataset.phoneView = view;
   for (const button of byId('phone-workspace').querySelectorAll('button')) {
     button.setAttribute('aria-pressed', String(button.dataset.phoneView === view));
@@ -6068,6 +6134,8 @@ function renderPaneContext(doc, entries) {
   const isDocument = doc && recordKind(doc) === 'document';
   byId('app-footer').hidden = Boolean(writingId) && !isDocument;
   byId('footer-zoom').hidden = byId('words').hidden = byId('picker-words').hidden = !isDocument;
+  byId('toggle-focus').disabled = !isDocument;
+  if (!isDocument && inFocusMode()) setFocusMode(false);
   byId('picker-chapter').textContent = doc ? label(doc) : projectId ? label(entries.get(projectId)) : 'Quillwright';
   byId('footer-right').hidden = !doc || recordKind(doc) === 'project';
   byId('download').hidden = !isDocument;
@@ -8799,7 +8867,7 @@ function beginBinderName(kind, id, parentId) {
   const parent = entries.get(parentId);
   if (id ? (!item || !visibleRecord(entries, item) || item.kind === 'project') :
     (!projectId || (parentId && (parent?.kind !== 'folder' || parent.projectId !== projectId || !visibleRecord(entries, parent))))) return;
-  if (byId('layout').classList.contains('focus-mode')) setFocusMode(false);
+  if (inFocusMode()) setFocusMode(false);
   showPhoneWorkspace('binder');
   const form = document.createElement('form');
   const input = document.createElement('input');
@@ -9055,18 +9123,53 @@ function setInspectorHidden(hidden) {
 }
 byId('toggle-inspector').addEventListener('mousedown', event => event.preventDefault());
 byId('toggle-inspector').addEventListener('click', () => setInspectorHidden(!byId('inspector').hidden));
+// Focus Mode leaves only the text. Its menus wait at the top edge and lie over the text, so no line moves.
+const showMenus = byId('show-menus');
+const focusRows = Array.from(document.querySelectorAll('.topbar, .editor-toolbars'));
+function inFocusMode() {
+  return byId('layout').classList.contains('focus-mode');
+}
+function setFocusMenus(shown) {
+  document.body.classList.toggle('focus-menus', shown && inFocusMode());
+}
+function focusMenusInUse() {
+  const focused = document.activeElement;
+  return focusRows.some(row => row.querySelector('.command-menu[open]') || row.contains(focused) && focused.matches('input, select'));
+}
+showMenus.onclick = showMenus.onfocus = () => setFocusMenus(true);
+showMenus.onmousedown = event => event.preventDefault();
+// A fast mouse can jump from the text to the title bar without stopping at the edge.
+document.documentElement.addEventListener('pointerleave', event => {
+  if (event.pointerType === 'mouse' && event.clientY <= 0) setFocusMenus(true);
+});
+document.addEventListener('pointermove', event => {
+  if (event.pointerType !== 'mouse' || !inFocusMode()) return;
+  if (event.clientY < 10) setFocusMenus(true);
+  else if (document.body.classList.contains('focus-menus') && !focusMenusInUse() && event.clientY > Math.max(...focusRows.map(row => row.getBoundingClientRect().bottom)) + 8) setFocusMenus(false);
+});
+for (const pane of editorPanes) {
+  pane.body.addEventListener('pointerdown', () => setFocusMenus(false));
+  pane.body.addEventListener('beforeinput', () => setFocusMenus(false));
+}
+document.addEventListener('keydown', event => {
+  if (event.key !== 'Escape' || event.defaultPrevented || event.isComposing || !inFocusMode() ||
+    document.querySelector('dialog[open], .command-menu[open]')) return;
+  setFocusMode(false);
+});
 function setFocusMode(enabled) {
+  if (enabled && byId('words').hidden) return;
   if (enabled) showPhoneWorkspace('editor');
-  byId('layout').classList.toggle('focus-mode', enabled);
+  setFocusMenus(false);
+  keepReadingPlace(() => {
+    for (const item of [document.body, byId('layout')]) item.classList.toggle('focus-mode', enabled);
+  });
   const toggle = byId('toggle-focus');
   toggle.setAttribute('aria-pressed', String(enabled));
   toggle.title = enabled ? 'Exit Focus mode' : 'Enter Focus mode';
   try { localStorage.setItem('quillwright-focus', JSON.stringify(enabled)); }
   catch { /* Focus remains active for this session. */ }
 }
-byId('toggle-focus').onclick = () => setFocusMode(!byId('layout').classList.contains('focus-mode'));
-// On a phone Focus mode hides the tabs, so it starts with them showing.
-if (!writingId && !compactEditor.matches && read(localStorage, 'quillwright-focus', false)) setFocusMode(true);
+byId('toggle-focus').onclick = () => setFocusMode(!inFocusMode());
 byId('connect').onclick = openSetup;
 byId('disconnect').onclick = () => {
   if (!confirm('Disconnect OneDrive on this device? Your writing stays here, but nothing is uploaded until you connect again.')) return;
@@ -11950,7 +12053,7 @@ function openChapterHistoryPanel() {
   if (writingId) return;
   renderChapterHistory(records(), 'snapshots');
   if (byId('chapter-history').hidden) return;
-  if (byId('layout').classList.contains('focus-mode')) setFocusMode(false);
+  if (inFocusMode()) setFocusMode(false);
   if (compactEditor.matches) showPhoneWorkspace('details');
   else setInspectorHidden(false);
   selectDetailsTab(byId('details-tab-snapshots'), true);
@@ -12771,13 +12874,16 @@ function contrastedReadingInk(foreground, background) {
   }
   return '';
 }
+// The text colour of every paper. Words in one of these have no colour of their own, or they would
+// all but vanish on another paper.
+const pageInks = new Set(['#222a30', '#26323a', '#3a3226', '#e6dfd2', '#e5edef']);
 function renderReadingColours(surface) {
   const doc = surface.ownerDocument;
   if (doc.documentElement.dataset.theme !== 'dark') return;
   const view = doc.defaultView;
   const palette = view.getComputedStyle(doc.documentElement);
-  const paper = rgbChannels(palette.getPropertyValue('--paper'));
-  const ink = rgbChannels(palette.getPropertyValue('--ink'));
+  const paper = rgbChannels(palette.getPropertyValue('--page'));
+  const ink = rgbChannels(palette.getPropertyValue('--page-ink'));
   for (const element of surface.querySelectorAll('[style]')) {
     const foreground = rgbChannels(element.style.color);
     const highlight = rgbChannels(element.style.backgroundColor);
@@ -12817,7 +12923,7 @@ function richStyles(node) {
     indent: indent >= 0 && indent <= maxIndent ? indent : undefined,
     before: paragraph ? paragraphSpacingPoints(cssPoints(style.marginBlockStart || style.marginTop)) : undefined,
     after: paragraph ? paragraphSpacingPoints(cssPoints(style.marginBlockEnd || style.marginBottom)) : undefined,
-    colour: colour === 'transparent' ? undefined : colour,
+    colour: colour === 'transparent' || pageInks.has(colour) ? undefined : colour,
     highlight: richColour(style.backgroundColor || (node.localName === 'mark' ? '#ffff00' : '')),
     bold: ['b','strong'].includes(node.localName) || style.fontWeight === 'bold' || Number(style.fontWeight) >= 600,
     italic: ['i','em'].includes(node.localName) || style.fontStyle === 'italic',
@@ -13718,7 +13824,11 @@ for (const { id, action, reset, swatches } of editorColourMenus) {
     formatSelection(action, picker.value);
     menu.open = false;
   };
-  menu.querySelector('[data-colour-reset]').onclick = () => formatSelection(action, reset());
+  menu.querySelector('[data-colour-reset]').onclick = () => {
+    // The shade that keeps a colour readable in the dark would stop the browser from taking the colour off.
+    for (const item of body.querySelectorAll('[style*="--reading-ink"]')) item.style.removeProperty('--reading-ink');
+    formatSelection(action, reset());
+  };
 }
 const fontPicker = byId('editor-font');
 let installedFontsLoading;
@@ -13810,6 +13920,9 @@ function bindTabs(root, selected = () => {}) {
 }
 byId('open-settings').onclick = () => {
   applicationTheme.value = settings.theme;
+  settingsForm.elements.lightPaper.value = settings.lightPaper;
+  settingsForm.elements.darkPaper.value = settings.darkPaper;
+  showPaperChoices();
   interfaceSize.value = settings.interfaceSize;
   byId('phone-start-view').value = settings.phoneStartView;
   byId('device-spelling-setting').checked = settings.deviceSpelling;
@@ -13856,7 +13969,7 @@ function applyDeviceSettings(next) {
   if (settings.mode !== previous.mode || settings.minutes !== previous.minutes) restartSyncSchedule();
   if (settings.typewriter !== previous.typewriter) renderTypewriterMode();
   if (settings.deviceSpelling !== previous.deviceSpelling) renderDeviceSpelling();
-  if (settings.theme !== previous.theme || settings.interfaceSize !== previous.interfaceSize) renderAppearance(settings);
+  if (['theme', 'lightPaper', 'darkPaper', 'interfaceSize'].some(name => settings[name] !== previous[name])) renderAppearance(settings);
   if (settings.theme !== previous.theme) applyNativeTheme();
 }
 function renderDeviceSpelling() {
@@ -13879,7 +13992,7 @@ settingsForm.onsubmit = event => {
   }
   const next = validSettings({
     ...settings,
-    theme: applicationTheme.value, interfaceSize: interfaceSize.value, phoneStartView: byId('phone-start-view').value,
+    ...chosenAppearance(), phoneStartView: byId('phone-start-view').value,
     deviceSpelling: byId('device-spelling-setting').checked,
     mode: syncSchedule.value, minutes: syncMinutes.valueAsNumber, syncOnClose: byId('sync-before-close').checked,
     font: defaultDocumentFont.value, typewriter: byId('typewriter-setting').checked, pastePreview: byId('paste-preview-setting').checked,
@@ -13901,11 +14014,11 @@ const shortcutQuery = byId('shortcut-query');
 const usesAppleKeys = /Macintosh|iPhone|iPad|iPod/.test(navigator.userAgent);
 if (usesAppleKeys) shortcutQuery.placeholder = 'e.g. Find or Cmd+F';
 
-function setDocumentAppearance(doc, { theme, interfaceSize }) {
-  const themeChanged = doc.documentElement.dataset.theme !== theme;
-  doc.documentElement.dataset.theme = theme;
-  doc.documentElement.dataset.interfaceSize = interfaceSize;
-  if (themeChanged && theme === 'dark') {
+function setDocumentAppearance(doc, { theme, paper, interfaceSize }) {
+  const page = doc.documentElement.dataset;
+  const coloursChanged = page.theme !== theme || page.paper !== paper;
+  Object.assign(page, { theme, paper, interfaceSize });
+  if (coloursChanged && theme === 'dark') {
     for (const content of doc.querySelectorAll('.writing-text, .history-reading, .manuscript-text, #paste-sample, #spacing-preview-text')) {
       renderReadingColours(content);
     }
@@ -13913,7 +14026,8 @@ function setDocumentAppearance(doc, { theme, interfaceSize }) {
 }
 function renderAppearance(appearance) {
   const previousSize = document.documentElement.dataset.interfaceSize;
-  for (const doc of appearanceDocuments) setDocumentAppearance(doc, appearance);
+  const paper = appearance.theme === 'dark' ? appearance.darkPaper : appearance.lightPaper;
+  for (const doc of appearanceDocuments) setDocumentAppearance(doc, { ...appearance, paper });
   if (previousSize !== appearance.interfaceSize) for (const toolbar of overflowToolbars) scheduleToolbarFit(toolbar);
 }
 function setPopupAppearance(doc) {
@@ -13925,8 +14039,16 @@ function setPopupAppearance(doc) {
 function applyNativeTheme() {
   if (!writingId) window.quillwrightDesktop?.setTheme?.(settings.theme).catch(() => {});
 }
+function chosenAppearance() {
+  const { lightPaper, darkPaper } = settingsForm.elements;
+  return { theme: applicationTheme.value, lightPaper: lightPaper.value, darkPaper: darkPaper.value, interfaceSize: interfaceSize.value };
+}
+function showPaperChoices() {
+  for (const choices of settingsForm.querySelectorAll('.paper-choices')) choices.hidden = choices.dataset.for !== applicationTheme.value;
+}
 function previewAppearance() {
-  renderAppearance({ theme: applicationTheme.value, interfaceSize: interfaceSize.value });
+  showPaperChoices();
+  renderAppearance(chosenAppearance());
 }
 function shortcutRows() {
   const menu = Array.from(document.querySelectorAll('.topbar button:has(kbd)'), button => {
@@ -13990,7 +14112,7 @@ function renderKeyboardShortcuts() {
     return row;
   }));
 }
-applicationTheme.onchange = interfaceSize.onchange = previewAppearance;
+byId('settings-appearance').onchange = previewAppearance;
 shortcutQuery.oninput = renderKeyboardShortcuts;
 shortcutQuery.onkeydown = event => {
   if (event.key === 'Enter') event.preventDefault();
@@ -15612,21 +15734,28 @@ function renderTextZoom() {
 }
 renderTextZoom();
 
-function applyTextZoom(zoom) {
-  if (zoom === textZoom) return;
-  const visible = editorPanes.filter(pane => pane.body.clientWidth && !pane.body.hidden);
-  const previous = visible.map(pane => {
-    interruptChapterRestore(pane);
-    const editor = pane.body;
+// Changes how the page is laid out and leaves the first line in view where it was on the screen.
+function keepReadingPlace(change) {
+  const previous = editorPanes.filter(pane => pane.body.clientWidth && !pane.body.hidden && !pane.restoring).map(({ body: editor }) => {
     const index = editor.scrollTop < 1 ? null : indexedSearchText(editor);
-    return { editor, index, position: {
+    return { editor, index, top: editor.getBoundingClientRect().top, position: {
       scroll: editor.scrollTop, editorInset: typewriterInset(editor), ...chapterScrollAnchor(index, getComputedStyle(editor), editor)
     } };
   });
-  textZoom = zoom;
-  renderTextZoom();
-  for (const { editor, index, position } of previous) restoreWritingScroll(editor, index, position);
+  change();
+  for (const { editor, index, top, position } of previous) {
+    position.topInset += (top - editor.getBoundingClientRect().top) / writingScale(editor);
+    restoreWritingScroll(editor, index, position);
+  }
   queueChapterPosition(false);
+}
+function applyTextZoom(zoom) {
+  if (zoom === textZoom) return;
+  for (const pane of editorPanes) if (pane.body.clientWidth && !pane.body.hidden) interruptChapterRestore(pane);
+  keepReadingPlace(() => {
+    textZoom = zoom;
+    renderTextZoom();
+  });
   try { localStorage.setItem(textZoomKey, JSON.stringify(textZoom)); }
   catch { /* The zoom remains available for this session. */ }
 }
@@ -16809,6 +16938,8 @@ else {
   matchWorkspaceWidth();
   showProject(projectId || (unfiledView ? unfiledOption : ''), false);
   showPhoneWorkspace(settings.phoneStartView);
+  // On a phone Focus Mode hides the tabs, so it starts with them showing.
+  if (!compactEditor.matches && read(localStorage, 'quillwright-focus', false)) setFocusMode(true);
   authUI();
   if (damagedDrafts) {
     byId('drafts-recovered-message').textContent = damagedDrafts.restored
