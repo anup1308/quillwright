@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
-<meta name="application-version" content="1.2.52">
+<meta name="application-version" content="1.2.53">
 <meta name="referrer" content="no-referrer">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; font-src data:; img-src 'self' data:; connect-src https:; worker-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'none'">
 <title>Quillwright</title>
@@ -213,10 +213,10 @@ select { background: var(--paper); border-color: var(--line); min-width: 0; }
 #documents .entry { display: flex; align-items: stretch; min-width: 0; }
 #documents .entry button { min-height: 27px; text-align: left; }
 #documents .entry .item { display: flex; align-items: center; flex: 1 1 3.5rem; min-width: 0; padding: .18rem .25rem; overflow: hidden; user-select: none; -webkit-touch-callout: none; touch-action: manipulation; }
-#documents .item-name { flex: 1; min-width: 0; }
+:is(#documents, #binder-root) .item-name { flex: 1; min-width: 0; }
 #documents .glyph { flex: none; }
-#documents .item-words { flex: none; padding-inline-start: .4rem; color: var(--muted); font-size: calc(.72rem + var(--app-font-increase) * .8); font-variant-numeric: tabular-nums; }
-#documents [aria-current=true] .item-words { color: var(--ink); }
+:is(#documents, #binder-root) .item-words { flex: none; padding-inline-start: .4rem; color: var(--muted); font-size: calc(.72rem + var(--app-font-increase) * .8); font-variant-numeric: tabular-nums; }
+:is(#documents, #binder-root) [aria-current=true] .item-words { color: var(--ink); }
 #documents .entry > .colour-dot { align-self: center; margin-inline-end: .15rem; }
 #documents .entry .expand, #documents .entry .indent { flex: 0 0 1.55rem; padding: 0; text-align: center; color: var(--muted); }
 /* One arrow for everything that folds open in the binder. */
@@ -231,7 +231,7 @@ select { background: var(--paper); border-color: var(--line); min-width: 0; }
 #binder-trash summary::-webkit-details-marker { display: none; }
 #documents .entry .indent { display: flex; align-items: center; justify-content: flex-end; padding-inline-end: .15rem; }
 #documents .entry .item[aria-expanded=true] { background: var(--active); }
-#documents .item-name, #open-manuscript { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+:is(#documents, #binder-root) .item-name { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .colour-dot { display: inline-block; width: .65rem; height: .65rem; flex: none; border: 1px solid #26413450; border-radius: 50%; background: var(--label-colour, transparent); }
 .colour-dot[data-colour=red] { --label-colour: #c74153; }
 .colour-dot[data-colour=orange] { --label-colour: #c9672e; }
@@ -577,7 +577,10 @@ body.writing-only #trash-undo-notice, body.phone-typing #new-version { display: 
 @media screen and (max-width: 650px) {
   #editor-font { max-width: 8rem; }
   #find-window #find-text, #find-window #replace-text { min-height: 31px; }
-  #find-text, #replace-text, #inspector-texts textarea, #details-info :is(select, input) { font-size: var(--mobile-input-font-size); }
+  /* The keyboard covers the lower half. */
+  #quick-note { margin-block-start: .5rem; }
+  #quick-note-text { height: clamp(6rem, 100dvh - 29rem, 12rem); }
+  #find-text, #replace-text, #quick-note-text, #inspector-texts textarea, #details-info :is(select, input) { font-size: var(--mobile-input-font-size); }
   #find-window #find-grid { grid-template-columns: minmax(0, 1fr); }
   #find-window #find-actions { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   #find-window #find-actions button { min-height: 32px; }
@@ -1095,12 +1098,13 @@ body.writing-only #writing-footer { grid-column: 1; border-inline-end: 0; }
   #words { padding-inline: 0; }
   #word-count-short::after { content: none; }
 }
-#binder-root:not([hidden]) { display: flex; align-items: stretch; }
+#binder-root:not([hidden]) { position: relative; display: flex; align-items: stretch; }
+#binder-root > .goal-bar { position: absolute; inset: auto .25rem 0 1.48rem; width: auto; height: 2px; }
 /* Manuscript, the folders beside it and Trash stand exactly below each other. */
 #binder-root .expand, #outside-items > li > .entry .expand { flex: none; width: 1.48rem; padding: 0 0 0 .62rem; border-inline: 0; text-align: left; }
 #outside-items > li > .entry .item { padding-inline-start: 0; border-inline-start: 0; box-shadow: none; font-weight: 680; }
 #outside-items > li > .entry .item > .glyph { display: none; }
-#open-manuscript { flex: 1; min-width: 0; min-height: 27px; padding-inline: 0 .25rem; border-inline-start: 0; text-align: left; font-weight: 680; touch-action: manipulation; }
+#open-manuscript { flex: 1; display: flex; align-items: center; min-width: 0; min-height: 27px; padding-inline: 0 .25rem; border-inline-start: 0; text-align: left; font-weight: 680; touch-action: manipulation; }
 #open-manuscript[aria-current=true] { background: var(--active); }
 #documents > ul { margin: 0; }
 #binder-root:not([hidden]) + #documents > #manuscript-items { margin-inline-start: .9rem; }
@@ -1902,6 +1906,7 @@ async function startQuillwright() {
     <summary>Chapter</summary>
     <div class="menu-items">
       <button id="new" disabled>New Chapter</button><button id="new-folder" hidden>New Folder</button><button id="new-outside-folder" hidden>New Folder Beside Manuscript</button>
+      <button type="button" id="open-quick-note" class="menu-section" aria-haspopup="dialog" disabled><span>Quick Note…</span><kbd aria-hidden="true">Ctrl+Shift+N</kbd></button>
       <button id="rename-item" class="menu-section" disabled>Rename Chapter</button><button id="properties-item" disabled>Properties</button>
       <button id="open-writing-window" hidden disabled>Open Writing Window</button>
       <button id="open-snapshots" class="menu-section" disabled>Take Snapshot</button>
@@ -2108,7 +2113,8 @@ async function startQuillwright() {
     </div>
     <div id="binder-root" hidden>
       <button type="button" class="expand" aria-expanded="true" aria-controls="manuscript-items"></button>
-      <button type="button" id="open-manuscript" title="What the novel holds. You can also drop items here.">Manuscript</button>
+      <button type="button" id="open-manuscript"><span class="item-name">Manuscript</span><span class="item-words"></span></button>
+      <span class="goal-bar" hidden></span>
     </div>
     <div id="documents">
       <ul id="manuscript-items" aria-label="Manuscript"></ul>
@@ -2190,9 +2196,9 @@ async function startQuillwright() {
     <section class="details-panel" id="details-notes" role="tabpanel" aria-labelledby="details-tab-notes">
       <div id="inspector-texts" hidden>
         <label for="inspector-summary">Summary</label>
-        <textarea id="inspector-summary" placeholder="What happens here" maxlength="600"></textarea>
+        <textarea id="inspector-summary" placeholder="What happens here" maxlength="2000"></textarea>
         <label for="inspector-notes">Notes</label>
-        <textarea id="inspector-notes" placeholder="Write notes here" maxlength="2000"></textarea>
+        <textarea id="inspector-notes" placeholder="Write notes here" maxlength="20000"></textarea>
       </div>
       <p class="hint">Open a chapter or folder to see its notes.</p>
     </section>
@@ -2438,6 +2444,7 @@ async function startQuillwright() {
   <dl>
     <dt>Find and replace</dt><dd>Ctrl+F</dd>
     <dt>Go to chapter</dt><dd>Ctrl+K</dd>
+    <dt>Quick note</dt><dd>Ctrl+Shift+N</dd>
     <dt>Binder item actions</dt><dd>Right-click, Shift+F10, or touch and hold</dd>
   </dl>
   <button type="button" id="close-about">Close</button>
@@ -2596,6 +2603,15 @@ async function startQuillwright() {
     <div id="find-status-strip" role="status"><span id="find-summary">0 matches</span><span id="find-item-count" hidden></span></div>
   </form>
 </dialog>
+<dialog id="quick-note" aria-labelledby="quick-note-heading" aria-describedby="quick-note-about">
+  <form id="quick-note-form">
+    <h2 id="quick-note-heading">Quick Note</h2>
+    <p id="quick-note-about" class="hint"></p>
+    <div class="item-field"><textarea id="quick-note-text" rows="6" aria-labelledby="quick-note-heading" placeholder="Write a thought before it goes"></textarea></div>
+    <p id="quick-note-problem" role="alert" hidden>Not added yet. Check that Quillwright’s main window is open, then try again.</p>
+    <div class="row"><button type="submit" id="quick-note-add" class="primary">Add Note</button><button type="button" id="quick-note-close">Close</button></div>
+  </form>
+</dialog>
 <dialog id="chapter-bookmarks" aria-labelledby="bookmark-heading">
   <h2 id="bookmark-heading">Bookmarks</h2>
   <p id="bookmark-chapter" class="hint"></p>
@@ -2618,6 +2634,7 @@ async function startQuillwright() {
   <button type="button" role="menuitem" tabindex="-1" data-item-action="properties">Properties</button>
   <button type="button" role="menuitem" tabindex="-1" data-item-action="target" hidden>Set Word Target…</button>
   <button type="button" role="menuitem" tabindex="-1" data-item-action="open" hidden>Open Writing Window</button>
+  <button type="button" role="menuitem" tabindex="-1" data-item-action="beside">Open Beside</button>
   <button type="button" role="menuitem" tabindex="-1" data-item-action="colour" aria-expanded="false" aria-controls="binder-colour-options">Colour Label <span class="menu-chevron" aria-hidden="true"></span></button>
   <div id="binder-colour-options" class="menu-items" role="group" aria-label="Colour labels" hidden></div>
   <button type="button" role="menuitem" tabindex="-1" data-item-action="rename">Rename</button>
@@ -2637,7 +2654,7 @@ async function startQuillwright() {
     <label class="item-field">Writing status
       <select id="item-writing-status"><option value="">No status</option><option value="to-do">To do</option><option value="draft">Draft</option><option value="revised">Revised</option><option value="final">Final</option></select>
     </label>
-    <label class="item-field">Notes<textarea id="item-notes" rows="3" maxlength="2000"></textarea></label>
+    <label class="item-field">Notes<textarea id="item-notes" rows="3" maxlength="20000"></textarea></label>
     <label class="check-field" id="item-compile-field" hidden><input id="item-exclude-compile" type="checkbox">Exclude from Compile</label>
     <p id="item-properties-error" role="alert" hidden></p>
     <div class="row"><button class="primary" type="submit">Save Properties</button><button type="button" id="cancel-properties">Cancel</button></div>
@@ -5984,15 +6001,25 @@ function wordsIn(id, text = '') {
   countedWords.set(id, { text, words });
   return words;
 }
-// The words of each chapter, added up for every folder it is in.
+// The words of each chapter, added up for every folder it is in, and under '' for the whole novel.
 function wordTotals(entries) {
   const totals = new Map();
   for (const [id, item] of entries) {
     if (item.kind === 'folder' || !visibleBinderItem(entries, id, item)) continue;
     const words = wordsIn(id, item.body);
-    for (const place of [id, ...folderTrail(entries, item)]) totals.set(place, (totals.get(place) || 0) + words);
+    const trail = folderTrail(entries, item);
+    const top = entries.get(trail[0]) || item;
+    const novel = top.parentId === besideManuscript(item.projectId) ? [] : [''];
+    for (const place of [id, ...trail, ...novel]) totals.set(place, (totals.get(place) || 0) + words);
   }
   return totals;
+}
+function wordsTowards(words, target) {
+  return words.toLocaleString() + (target ? ' of ' + target.toLocaleString() : '') + (!target && words === 1 ? ' word' : ' words');
+}
+function showGoalBar(bar, words, target) {
+  bar.hidden = !target;
+  bar.style.setProperty('--done', (target ? Math.min(100, Math.floor(words / target * 100)) : 0) + '%');
 }
 function folderTrail(entries, item) {
   const trail = [];
@@ -6074,7 +6101,7 @@ function renderProjects() {
   refreshSyncDisplay();
   byId('download-backup').disabled = !projectId || busy;
   byId('open-project-dictionary').disabled = !projectId;
-  byId('new').disabled = !projectId;
+  byId('new').disabled = byId('open-quick-note').disabled = !projectId;
   byId('import').disabled = !projectId;
   renderItemCommands(item);
   for (const id of ['new-folder', 'new-outside-folder', 'binder-root', 'binder-create', 'binder-search', 'binder-delete']) byId(id).hidden = !projectId;
@@ -6462,7 +6489,15 @@ function renderList() {
   const rootToggle = byId('binder-root').querySelector('.expand');
   rootToggle.setAttribute('aria-expanded', String(expanded));
   rootToggle.setAttribute('aria-label', (expanded ? 'Collapse' : 'Expand') + ' Manuscript');
-  byId('open-manuscript').setAttribute('aria-current', String(Boolean(projectId) && !active));
+  const manuscript = byId('open-manuscript');
+  const novelWords = totals.get('') || 0;
+  const novelTarget = itemProperties(entries.get(projectId)).wordTarget;
+  const novel = wordsTowards(novelWords, novelTarget);
+  manuscript.setAttribute('aria-current', String(Boolean(projectId) && !active));
+  manuscript.setAttribute('aria-label', 'Manuscript, ' + novel);
+  manuscript.title = 'What the novel holds: ' + novel + '. You can also drop items here.';
+  manuscript.querySelector('.item-words').textContent = novelWords.toLocaleString();
+  showGoalBar(byId('binder-root').querySelector('.goal-bar'), novelWords, novelTarget);
   list.hidden = !expanded;
   function branch(parent, folderId) {
     for (const [id, item] of childrenOf(entries, folderId)) {
@@ -6729,8 +6764,8 @@ function makeDraft(text = '', name = '', parentId = currentDestination(), format
   drafts[id] = { title: name, body: text, projectId, parentId, formatted, rich, created, updated: created, dirty: true };
   openDocument(id, { trackSetup });
 }
-// Headings stand in bold, each with an empty line below to write on.
-function newDocumentMarkup(headings = []) {
+// New text has the letters and spacing chosen in Settings.
+function newParagraph(text = '', bold = false) {
   const paragraph = document.createElement('div');
   Object.assign(paragraph.style, {
     fontFamily: editorFontFamily(settings.font) + ', var(--writing-font)',
@@ -6740,13 +6775,13 @@ function newDocumentMarkup(headings = []) {
     marginBlockEnd: settings.paragraphAfter + 'pt',
     letterSpacing: settings.characterSpacing + 'pt'
   });
-  const line = heading => {
-    const next = paragraph.cloneNode();
-    if (heading) next.append(document.createElement('b'));
-    (next.firstChild || next).append(heading || document.createElement('br'));
-    return next.outerHTML;
-  };
-  return headings.length ? headings.map(heading => line(heading) + line()).join('') : line();
+  if (bold) paragraph.append(document.createElement('b'));
+  (paragraph.firstChild || paragraph).append(text || document.createElement('br'));
+  return paragraph.outerHTML;
+}
+// Headings stand in bold, each with an empty line below to write on.
+function newDocumentMarkup(headings = []) {
+  return headings.map(heading => newParagraph(heading, true) + newParagraph()).join('') || newParagraph();
 }
 function editableRecord(id) {
   const latest = cloud.get(id)?.[0];
@@ -7600,7 +7635,7 @@ async function listCloud(workspaces, snapshots, paragraphStyles, purgeIndex, qui
         if (!validArchiveId(id) || !validDateStamp(entry?.saved) || !manifestObject(entry.record)) {
           throw new Error('The project contains an invalid saved revision.');
         }
-        const reference = { id, document, scope: project, created: entry.saved, inManifest: true };
+        const reference = { id, document, scope: project, created: entry.saved, inManifest: true, parentRevision: entry.record.parentRevision };
         if (entry.file) {
           const key = versionKey(document, id, project);
           let body = rtfFiles.get(key);
@@ -7758,8 +7793,10 @@ function projectRevisionPath(id, revision) { return 'Files/Data/' + projectRtfNa
 function projectSnapshotPath(chapter, id) { return 'Snapshots/' + projectRtfName(chapter, id); }
 function projectRecordEntry(id, revision, saved, record) {
   const { body, rich, ...metadata } = record;
-  return record.kind === 'document' ? { saved, file: projectRevisionPath(id, revision), record: metadata } :
-    { saved, record: { ...metadata, ...(body ? { body, rich } : {}) } };
+  if (record.kind !== 'document') return { saved, record: { ...metadata, ...(body ? { body, rich } : {}) } };
+  // The project file is read at every sync and lists every version, so what may be long stays in the chapter's own file only.
+  const { notes, synopsis, ...listed } = metadata;
+  return { saved, file: projectRevisionPath(id, revision), record: listed };
 }
 async function uploadProjectRtf(directory, name, content, payload, verify = false) {
   const drive = folder.drive;
@@ -7842,6 +7879,19 @@ async function recycleConvertedFiles(files, drive) {
   }
   legacyProjectRevisions = legacyProjectRevisions.filter(file => !recycled.has(file.item));
   return complete;
+}
+// The versions that one was built on, itself first. Clearing out old versions can cut the chain short.
+function parentOfVersion(version) { return version.doc?.parentRevision ?? version.parentRevision; }
+function builtOn(id, versions) {
+  const chain = [];
+  for (let version; (version = versions.find(item => item.id === id)) && !chain.includes(version); id = parentOfVersion(version)) chain.push(version);
+  return chain;
+}
+// Whether a version was saved beside the latest one, so that what it says may be missing there. Unknown counts as no.
+function isBesideLatest(id, versions) {
+  const own = versions.find(version => version.id === id);
+  const chain = builtOn(versions[0].id, versions);
+  return Boolean(own) && !chain.includes(own) && (parentOfVersion(chain.at(-1)) === '' || chain.at(-1).created < own.created);
 }
 // Past the first week, each day keeps its last revision and its longest, in case the last one was an accident.
 function outdatedRevisions(revisions, versions) {
@@ -8391,8 +8441,7 @@ async function updateLibrary(restorePosition, follow = true, quick = false) {
     const authored = draft?.authoredRevision;
     // Uploads using the same base can both succeed before either device sees the other revision.
     if (draft && !draft.dirty && !latest.doc.trashed && latest.doc.kind === 'document' && draft.owner === drive &&
-        authored && authored.id === draft.base && latest.id !== draft.base && latest.doc.parentRevision === authored.parent &&
-        revisions.some(revision => revision.id === draft.base)) draft.dirty = true;
+        authored && authored.id === draft.base && latest.id !== draft.base && isBesideLatest(draft.base, revisions)) draft.dirty = true;
     // Keep every synced item on this device so the whole project opens offline.
     if (!drafts[id]?.dirty && (drafts[id]?.base !== latest.id || latest.doc.kind === 'project' || latest.doc.trashed || drafts[id]?.trashed)) {
       drafts[id] = { ...latest.doc, base: latest.id, owner: folder.drive, dirty: false };
@@ -8439,6 +8488,7 @@ async function refreshLibrary(pullOnly = false) {
   finally { setBusy(false); }
 }
 async function saveRecord(id, root, library) {
+  await joinQuickNotes(id, library);
   if (!drafts[id] || isPurged(id, drafts[id])) return false;
   const snapshot = { ...drafts[id] };
   const latest = library.get(id)?.[0];
@@ -10779,6 +10829,7 @@ binderMenu.addEventListener('click', event => {
     case 'properties': openItemProperties(id); break;
     case 'target': openItemProperties(id, true); break;
     case 'open': openWritingItem(id); break;
+    case 'beside': openBeside(id); break;
     case 'set-colour': applyItemProperties(id, { colourLabel: button.dataset.colour }); break;
     case 'rename': editName(recordKind(item), id); break;
     case 'move': openMoveItem(id); break;
@@ -10813,7 +10864,7 @@ function itemProperties(item = {}) {
     writingStatus: propertyStatuses.has(item.writingStatus) ? item.writingStatus : '',
     notes: typeof item.notes === 'string' ? item.notes.slice(0, byId('item-notes').maxLength) : '',
     colourLabel: colourNames.has(item.colourLabel) ? item.colourLabel : '',
-    synopsis: typeof item.synopsis === 'string' ? item.synopsis.slice(0, 600) : '',
+    synopsis: typeof item.synopsis === 'string' ? item.synopsis.slice(0, inspectorSummary.maxLength) : '',
     wordTarget: Number.isSafeInteger(item.wordTarget) && item.wordTarget > 0 && item.wordTarget <= 100000000 ? item.wordTarget : 0,
     projectEndDate: validProjectEndDate(item.projectEndDate),
     excludeFromCompile: item.excludeFromCompile === true,
@@ -10871,8 +10922,8 @@ function renderInspectorFacts(doc = records().get(active), entries = records()) 
   const target = isFolder ? 0 : itemProperties(doc).wordTarget;
   const progress = byId('inspector-target');
   progress.hidden = !target;
-  progress.firstElementChild.style.setProperty('--done', (target ? Math.min(100, Math.floor(words / target * 100)) : 0) + '%');
-  progress.lastElementChild.textContent = words.toLocaleString() + ' of ' + target.toLocaleString() + ' words';
+  showGoalBar(progress.firstElementChild, words, target);
+  progress.lastElementChild.textContent = wordsTowards(words, target);
   const outside = outsideFolderOf(entries, doc);
   const kind = outside ? 'Page' : 'Chapter';
   const chapters = binderOrder(entries, isFolder ? active : outside).filter(id => recordKind(entries.get(id)) === 'document');
@@ -10926,7 +10977,7 @@ function applyItemProperties(id, patch) {
   if (id === active && wasBlank && hasItemData(draft)) rememberWorkspace();
   else persist();
   const statusChangedWhileFiltering = binderFilterCriteria().statuses.length && after.writingStatus !== before.writingStatus;
-  if (wasBlank || after.colourLabel !== before.colourLabel || statusChangedWhileFiltering) {
+  if (wasBlank || id === projectId || after.colourLabel !== before.colourLabel || statusChangedWhileFiltering) {
     const restoreFocus = document.activeElement === binderMenuTrigger(id);
     renderList();
     if (restoreFocus) binderMenuTrigger(id)?.focus({ preventScroll: true });
@@ -12073,7 +12124,7 @@ function outlineChapter(id, item, words) {
   field.className = 'outline-summary';
   field.dataset.text = summary.value = synopsis;
   summary.rows = 1;
-  summary.maxLength = 600;
+  summary.maxLength = inspectorSummary.maxLength;
   summary.placeholder = 'Add a summary';
   summary.setAttribute('aria-label', 'Summary of ' + name.textContent);
   summary.oninput = () => {
@@ -12117,7 +12168,7 @@ function renderOutline() {
   }
   const totals = wordTotals(entries);
   let chapters = 0;
-  let total = 0;
+  const total = totals.get('') || 0;
   let above = 0;
   const rows = binderOrder(entries).filter(id => isBinderItem(id, entries.get(id))).map(id => {
     const item = entries.get(id);
@@ -12129,10 +12180,7 @@ function renderOutline() {
     // A chapter that follows a part without being in it stands apart from it.
     row.classList.toggle('apart', !isFolder && depth < above);
     above = isFolder ? depth + 1 : depth;
-    if (!isFolder) {
-      chapters++;
-      total += words;
-    }
+    if (!isFolder) chapters++;
     return row;
   });
   outlineList.replaceChildren(...rows);
@@ -12143,7 +12191,7 @@ function renderOutline() {
   progress.hidden = !target;
   progress.max = target || 1;
   progress.value = total;
-  byId('outline-about').textContent = [label(project), total.toLocaleString() + (target ? ' of ' + target.toLocaleString() : '') + (!target && total === 1 ? ' word' : ' words'),
+  byId('outline-about').textContent = [label(project), wordsTowards(total, target),
     chapters.toLocaleString() + (chapters === 1 ? ' chapter' : ' chapters')].join(' · ');
   return true;
 }
@@ -12168,6 +12216,136 @@ byId('outline-project-form').onsubmit = event => {
   renderOutline();
 };
 byId('outline-close').onclick = () => byId('project-outline').close();
+// A thought written down without leaving the chapter. Every project keeps them on one page in Notes, newest on top.
+// The page's id follows from the project's own, so both devices write on the same page.
+const quickNotesTitle = 'Quick Notes';
+const quickNote = byId('quick-note');
+const quickNoteText = byId('quick-note-text');
+const quickNoteKey = 'quillwright-quick-note';
+function quickNotesId(project) { return relatedId(project, outsideFolders.length + 1); }
+// A page or folder that was deleted is not brought back. Another one with its name takes its place.
+function quickNotesPlace(project, id, kind, title, parentId) {
+  const entries = records();
+  const item = entries.get(id);
+  if (item && recordKind(item) === kind && visibleRecord(entries, item)) return id;
+  const named = childrenOf(entries, parentId, project).find(([, other]) => recordKind(other) === kind && other.title === title);
+  if (named) return named[0];
+  const key = item || purgedItems.has(id) ? uuid() : id;
+  const created = new Date().toISOString();
+  drafts[key] = { title, body: '', kind, projectId: project, parentId, created, updated: created, dirty: true };
+  return key;
+}
+// The words of formatted text, as the editor would read them.
+function wordsOf(rich) {
+  const buffer = document.createElement('div');
+  buffer.className = 'replace-buffer';
+  buffer.setAttribute('aria-hidden', 'true');
+  buffer.inert = true;
+  buffer.innerHTML = rich;
+  document.body.append(buffer);
+  const text = buffer.innerText;
+  buffer.remove();
+  return text;
+}
+function writeQuickNotes(id, rich) {
+  const fields = { rich, body: wordsOf(rich), formatted: false };
+  applyWritingFields(id, fields);
+  publishWritingPatch(id, fields);
+}
+function addQuickNote(text, from = active) {
+  const origin = records().get(from);
+  const project = origin?.projectId || projectId;
+  if (!project || !text.trim()) return false;
+  const folder = quickNotesPlace(project, outsideFolderId(project, 'Notes'), 'folder', 'Notes', besideManuscript(project));
+  const id = quickNotesPlace(project, quickNotesId(project), 'document', quickNotesTitle, folder);
+  const heading = new Date().toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' }) +
+    (origin && from !== id ? ' · ' + label(origin) : '');
+  writeQuickNotes(id, newParagraph(heading, true) + text.trimEnd().split(/\r\n?|\n/).map(line => newParagraph(line)).join('') +
+    newParagraph() + manuscriptMarkup(editableRecord(id)));
+  status('Added to Quick Notes.', 'Note added');
+  return true;
+}
+// A page changed on two devices is put together note by note, so nobody has to choose: what either one added or changed stays,
+// and what either one deleted is gone.
+async function joinQuickNotes(id, library) {
+  const draft = drafts[id];
+  const latest = library.get(id)?.[0];
+  if (!draft?.dirty || draft.trashed || !latest?.doc || latest.doc.trashed || latest.id === draft.base ||
+      id !== quickNotesId(draft.projectId) || recoveredProjectSave(draft, latest)) return;
+  // The last version that both were built on. Without one, every note of either stays.
+  const theirChain = builtOn(latest.id, library.get(id));
+  const shared = builtOn(draft.base, library.get(id)).find(version => theirChain.includes(version));
+  const original = shared ? await loadRevision(shared) : null;
+  if (drafts[id] !== draft) return;
+  // Every note begins with its date in bold.
+  const [before, ours, theirs] = [original, draft, latest.doc].map(page => manuscriptMarkup(page).split(/(?=<div[^>]*><(?:b|strong)>)/).filter(Boolean));
+  const notes = theirs.filter(note => ours.includes(note) || !before.includes(note));
+  const added = ours.filter(note => !before.includes(note) && !theirs.includes(note));
+  const place = draft.updated < latest.doc.updated ? notes.findLastIndex(note => !ours.includes(note)) + 1 : 0;
+  notes.splice(place, 0, ...added);
+  // Its name, folder, summary and the like: what this device did not change follows the other one.
+  const facts = page => ({ title: page.title, parentId: page.parentId || '', order: page.order, ...itemProperties(page) });
+  if (original) {
+    const [now, then, next] = [draft, original, latest.doc].map(facts);
+    for (const key of Object.keys(now)) if (now[key] === then[key]) draft[key] = next[key];
+  }
+  Object.assign(draft, { base: latest.id, owner: folder.drive });
+  const selection = window.getSelection();
+  const point = id === active && document.activeElement === body &&
+    encodeChapterPoint(selection.focusNode, selection.focusOffset, indexedSearchText(body));
+  writeQuickNotes(id, notes.join(''));
+  const caret = point && decodeChapterPoint(point, indexedSearchText(body));
+  if (caret) selection.collapse(caret.startContainer, caret.startOffset);
+}
+function openQuickNote() {
+  const from = records().get(active);
+  byId('quick-note-about').textContent = (from ? 'From ' + label(from) + '. ' : '') + 'It goes to Quick Notes, in Notes.';
+  byId('quick-note-problem').hidden = true;
+  quickNoteText.value = read(localStorage, quickNoteKey, '');
+  quickNote.showModal();
+  quickNoteText.focus();
+}
+function finishQuickNote() {
+  quickNoteText.value = '';
+  localStorage.removeItem(quickNoteKey);
+  byId('quick-note-add').disabled = false;
+  quickNote.close();
+}
+byId('open-quick-note').onclick = openQuickNote;
+byId('quick-note-close').onclick = () => quickNote.close();
+// A note that is not added yet waits here, also after a restart.
+quickNoteText.addEventListener('input', () => {
+  try { localStorage.setItem(quickNoteKey, JSON.stringify(quickNoteText.value)); }
+  catch { /* It stays in the box for this session. */ }
+});
+quickNoteText.addEventListener('keydown', event => {
+  if (event.key !== 'Enter' || !(event.ctrlKey || event.metaKey) || event.isComposing) return;
+  event.preventDefault();
+  byId('quick-note-form').requestSubmit();
+});
+byId('quick-note-form').onsubmit = event => {
+  event.preventDefault();
+  const text = quickNoteText.value;
+  if (!text.trim()) return;
+  if (!writingId) {
+    if (addQuickNote(text)) finishQuickNote();
+    return;
+  }
+  // Only the main window keeps the project, so a writing window hands the note over and waits for its answer.
+  byId('quick-note-add').disabled = true;
+  writingChannel.postMessage({ kind: 'quick-note', from: writingClient, id: writingId, text });
+  setTimeout(() => {
+    if (!quickNote.open || !byId('quick-note-add').disabled) return;
+    byId('quick-note-add').disabled = false;
+    byId('quick-note-problem').hidden = false;
+  }, 1500);
+};
+document.addEventListener('keydown', event => {
+  if (event.defaultPrevented || event.isComposing || !(event.ctrlKey || event.metaKey) || !event.shiftKey || event.altKey ||
+      event.key.toLowerCase() !== 'n' || document.querySelector('dialog:modal')) return;
+  event.preventDefault();
+  if (projectId) openQuickNote();
+});
 function chapterContent(item) {
   return { title: item.title, body: item.body, formatted: Boolean(item.formatted),
     rich: typeof item.rich === 'string' ? sanitizeRich(item.rich) : undefined, ...itemProperties(item) };
@@ -13978,6 +14156,15 @@ function rememberTextSelection(selection) {
     node: selection.focusNode, offset: selection.focusOffset
   });
 }
+// A window that closes gives the focus back to the text but not the cursor, and the next letters would be lost.
+document.addEventListener('close', () => {
+  const selection = window.getSelection();
+  if (document.activeElement !== body || body.contains(selection.focusNode)) return;
+  const last = paneSelections.get(body)?.range;
+  selection.removeAllRanges();
+  if (last && body.contains(last.startContainer)) selection.addRange(last);
+  else selection.collapse(body, 0);
+}, true);
 function selectChapterText(editor) {
   const range = document.createRange();
   range.selectNodeContents(editor);
@@ -15687,6 +15874,24 @@ function setEditorLayout(mode) {
   if (editorSetup) rememberWorkspace(false, { editorSetup });
   else persist();
   show();
+}
+// Opens an item in the other half. The chapter being written stays where it is, and the next item opened like this takes the place of the last.
+let besideItem = {};
+function openBeside(id) {
+  if (active) {
+    const wasSplit = isEditorSplit();
+    if (!wasSplit) setEditorLayout('side-by-side');
+    const current = activePane;
+    const other = editorPanes[1 - editorPanes.indexOf(current)];
+    const pinned = editorPanes[pinnedPaneIndex];
+    const pane = !wasSplit ? other : pinned?.id ? pinned : besideItem.pane === current && besideItem.id === active ? current : other;
+    activateTextPane(pane);
+    openDocument(id);
+    besideItem = { pane, id };
+    // A phone shows one half at a time.
+    if (!compactEditor.matches) activateTextPane(current);
+  } else openDocument(id);
+  toggleBinder(false);
 }
 for (const option of editorLayoutOptions) option.onclick = () => setEditorLayout(option.dataset.split);
 byId('pin-editor-pane').onclick = () => {
@@ -17664,6 +17869,14 @@ if (writingChannel) writingChannel.onmessage = event => {
     editableRecord(data.id);
     announceWritingState(data.id);
     sendChapterBookmarks(data.id);
+    return;
+  }
+  if (data.kind === 'quick-note' && !writingId && typeof data.text === 'string') {
+    if (addQuickNote(data.text, data.id)) writingChannel.postMessage({ kind: 'quick-note-added', from: writingClient, id: data.id });
+    return;
+  }
+  if (data.kind === 'quick-note-added') {
+    if (writingId === data.id && quickNote.open) finishQuickNote();
     return;
   }
   if (data.kind === 'bookmark-change' && !writingId && data.value?.chapter === data.id && validBookmark(data.value)) {
