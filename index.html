@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
-<meta name="application-version" content="1.2.55">
+<meta name="application-version" content="1.2.56">
 <meta name="referrer" content="no-referrer">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; font-src data:; img-src 'self' data: blob:; connect-src https:; worker-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'none'">
 <title>Quillwright</title>
@@ -1248,6 +1248,19 @@ body.phone-typing .finish-typing { grid-area: 1 / 6; min-height: 36px; padding-i
   width: 100%; border-top-color: var(--line); text-align: start;
 }
 #chapter-picker-results :is(strong, small) { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#template-list { max-height: min(60dvh, 30rem); overflow: auto; list-style: none; margin: .4rem 0; padding: 0; }
+#template-list li { display: flex; flex-wrap: wrap; align-items: center; gap: .1rem .5rem; padding: .45rem .1rem; border-top: 1px solid var(--line); }
+#template-list li > :first-child { flex: 1 1 11rem; min-width: 0; }
+#template-list li > :last-child { flex: none; margin-inline-start: auto; }
+#template-list :is(strong, small) { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#template-list small { color: var(--muted); }
+#template-start { min-width: 0; margin: 0 0 .7rem; border: 1px solid var(--line); border-radius: 4px; }
+#template-start label { display: flex; align-items: flex-start; gap: .5rem; padding-block: .3rem; overflow-wrap: anywhere; }
+#template-start label > span { min-width: 0; }
+#template-start input { flex: none; width: auto; margin: .25rem 0 0; accent-color: var(--accent); }
+.template-note { flex: none; display: flex; align-items: center; justify-content: space-between; gap: .3rem .6rem; margin: 0; padding: .2rem .6rem; border-block-end: 1px solid var(--line); background: var(--active); font-size: var(--small-font-size); }
+.template-note > button { flex: none; border: 1px solid var(--line); border-radius: 4px; background: var(--paper); padding-inline: .7rem; }
+body.phone-typing .template-note, body.writing-only .template-note > button { display: none; }
 .project-dialog .field { display: grid; gap: .2rem; margin-block: .4rem; }
 .project-dialog fieldset { min-width: 0; }
 .project-dialog fieldset label { display: inline-flex; align-items: center; gap: .2rem; margin-right: .65rem; }
@@ -1961,6 +1974,12 @@ async function startQuillwright() {
     <summary>Chapter</summary>
     <div class="menu-items">
       <button id="new" disabled>New Chapter</button><button id="new-folder" hidden>New Folder</button><button id="new-outside-folder" hidden>New Folder Beside Manuscript</button>
+      <details id="new-from-template" class="command-menu submenu" hidden>
+        <summary>New from Template<span class="menu-chevron" aria-hidden="true"></span></summary>
+        <div id="template-choices" class="menu-items">
+          <button type="button" id="create-template" class="menu-section" aria-haspopup="dialog">Create New Template…</button><button type="button" id="open-templates" aria-haspopup="dialog">Templates…</button>
+        </div>
+      </details>
       <button type="button" id="add-picture" disabled>Add Picture…</button><input type="file" id="picture-files" accept="image/*" multiple hidden>
       <button type="button" id="open-quick-note" class="menu-section" aria-haspopup="dialog" disabled><span>Quick Note…</span><kbd aria-hidden="true">Ctrl+Shift+N</kbd></button>
       <button id="rename-item" class="menu-section" disabled>Rename Chapter</button><button id="properties-item" disabled>Properties</button>
@@ -2213,6 +2232,7 @@ async function startQuillwright() {
                 </div>
               </details>
             </div>
+            <p class="template-note" hidden><span><strong>Template.</strong> New pages start with this text.</span> <button type="button">Done</button></p>
             <div id="body" class="writing-text" role="textbox" aria-label="Chapter text" aria-multiline="true" contenteditable="false" autocapitalize="sentences" autocorrect="on" data-placeholder="Start writing here…"></div>
             <div id="folder-view" class="pane-folder" hidden>
               <ul id="folder-children" class="folder-children"></ul>
@@ -2231,6 +2251,7 @@ async function startQuillwright() {
               <input id="split-title" class="writing-title" aria-label="Second chapter title" maxlength="180" placeholder="Untitled">
               <button type="button" class="finish-typing">Done</button>
             </div>
+            <p class="template-note" hidden><span><strong>Template.</strong> New pages start with this text.</span> <button type="button">Done</button></p>
             <div id="split-body" class="writing-text" role="textbox" aria-label="Second view of chapter text" aria-multiline="true" contenteditable="false" autocapitalize="sentences" autocorrect="on" data-placeholder="Start writing here…"></div>
             <div class="pane-folder" hidden>
               <ul class="folder-children"></ul>
@@ -2831,6 +2852,25 @@ async function startQuillwright() {
   <ul id="project-library-list" aria-label="Recent projects"></ul>
   <p id="project-library-empty" class="hint" hidden>No projects yet.</p>
   <div class="row"><button type="button" id="library-new-project">New Project</button><button type="button" id="close-project-library">Close</button></div>
+</dialog>
+<dialog id="templates-window" aria-labelledby="templates-title">
+  <h2 id="templates-title">Templates</h2>
+  <ul id="template-list" aria-labelledby="templates-title"></ul>
+  <div class="row"><button type="button" id="new-template" class="primary">Create New Template…</button><button type="button" id="close-templates">Close</button></div>
+</dialog>
+<dialog id="template-dialog" aria-labelledby="template-dialog-title">
+  <form id="template-form">
+    <h2 id="template-dialog-title">New Template</h2>
+    <label for="template-name">Template name</label>
+    <input id="template-name" maxlength="180" autocomplete="off" required>
+    <fieldset id="template-start">
+      <legend>Start with</legend>
+      <label><input type="radio" name="template-start" id="template-from-page"> <span id="template-page-name"></span></label>
+      <label><input type="radio" name="template-start" id="template-from-nothing"> <span>An empty template</span></label>
+    </fieldset>
+    <button id="template-save" class="primary" type="submit">Create</button>
+    <button type="button" id="cancel-template">Cancel</button>
+  </form>
 </dialog>
 <dialog id="chapter-picker" aria-labelledby="chapter-picker-heading">
   <h2 id="chapter-picker-heading">Go to Chapter</h2>
@@ -5994,9 +6034,11 @@ function localMessage(short = false) {
 // Every project has these folders beside Manuscript. They hold pages, which are never part of the novel.
 // Their ids follow from the project's own, so both devices mean the same folder and nothing is written until one is changed.
 const outsideFolders = ['Notes', 'Research', 'Characters', 'Places'];
-const pageHeadings = {
-  Characters: ['Role in the story', 'Age and looks', 'Wants', 'Fears', 'How they speak'],
-  Places: ['What it looks like', 'Sounds and smells', 'What happens here']
+// Every project starts with these templates. They too are only stored once they are changed.
+const givenTemplates = {
+  Character: { folder: 'Characters', headings: ['Role in the story', 'Age and looks', 'Wants', 'Fears', 'How they speak'] },
+  Place: { folder: 'Places', headings: ['What it looks like', 'Sounds and smells', 'What happens here'] },
+  Study: { folder: 'Research', headings: ['Source', 'What it says', 'What I can use', 'Still to find out'] }
 };
 function relatedId(project, number) { return project && (parseInt(project[0], 16) ^ number).toString(16) + project.slice(1); }
 // A folder beside Manuscript has this as its parent. No item has this id, so an older version shows such a folder in the novel and loses nothing.
@@ -6006,11 +6048,18 @@ function besideManuscript(project) {
   return besideIds.get(project);
 }
 function outsideFolderId(project, name) { return relatedId(project, outsideFolders.indexOf(name) + 1); }
+// Templates are pages in one more folder beside Manuscript, which the Binder and every list leave out.
+function templatesId(project) { return relatedId(project, 14); }
+function givenTemplateId(project, name) { return relatedId(project, 11 + Object.keys(givenTemplates).indexOf(name)); }
+function isTemplate(item) { return Boolean(item?.projectId) && item.parentId === templatesId(item.projectId); }
+function isGivenTemplate(id, item) {
+  return isTemplate(item) && Object.keys(givenTemplates).some(name => id === givenTemplateId(item.projectId, name));
+}
 function addOutsideFolders(entries) {
   for (const [project, { kind, created, updated }] of [...entries]) {
     if (kind !== 'project') continue;
-    for (const [index, title] of outsideFolders.entries()) {
-      const id = outsideFolderId(project, title);
+    for (const [index, title] of [...outsideFolders, 'Templates'].entries()) {
+      const id = title === 'Templates' ? templatesId(project) : outsideFolderId(project, title);
       const folder = { title, body: '', kind: 'folder', projectId: project, parentId: besideManuscript(project),
         order: (index + 1) * 1024, created: created || updated, updated: created || updated, dirty: false };
       if (!entries.has(id) && !isPurged(id, folder)) entries.set(id, folder);
@@ -6031,7 +6080,7 @@ function isOutside(entries, item) { return Boolean(outsideFolderOf(entries, item
 function isOutsidePlace(entries, parentId) {
   return Boolean(parentId) && (parentId === besideManuscript(projectId) || isOutside(entries, entries.get(parentId)));
 }
-function itemName(entries, item) { return recordKind(item) === 'document' && isOutside(entries, item) ? 'Page' : kindName(recordKind(item)); }
+function itemName(entries, item) { return isTemplate(item) ? 'Template' : recordKind(item) === 'document' && isOutside(entries, item) ? 'Page' : kindName(recordKind(item)); }
 // The novel first, then everything beside it.
 function projectOrder(entries, project = projectId) {
   return [...binderOrder(entries, '', project), ...(project ? binderOrder(entries, besideManuscript(project), project) : [])];
@@ -6044,10 +6093,6 @@ function canHoldItems(entries, parentId, kind) {
   if (parentId === besideManuscript(projectId)) return kind === 'folder';
   const parent = entries.get(parentId);
   return parent?.kind === 'folder' && parent.projectId === projectId && visibleRecord(entries, parent);
-}
-function newPageHeadings(entries, parentId) {
-  const top = outsideFolderOf(entries, { projectId, parentId });
-  return Object.entries(pageHeadings).find(([name]) => top === outsideFolderId(projectId, name))?.[1] || [];
 }
 // A chapter, page or folder has pictures of its own, which show in Details and never in the text. The item only names them, one on
 // each line: the picture's fingerprint and its caption. The picture itself is a file that never changes, kept on each device and once in OneDrive.
@@ -6070,7 +6115,7 @@ let writingOutside = false; // Told to a writing window by the main window, whic
 function standsOutside(entries, item) { return Boolean(item) && (writingId ? writingOutside : isOutside(entries, item)); }
 function takesPictures(entries, id) {
   const item = entries.get(id);
-  return !writingId && Boolean(item) && recordKind(item) !== 'project' && visibleRecord(entries, item);
+  return !writingId && Boolean(item) && recordKind(item) !== 'project' && !isTemplate(item) && visibleRecord(entries, item);
 }
 
 // Each picture is kept in full and small, by project, so a project can leave the device with everything in it.
@@ -6193,16 +6238,18 @@ function renderPanelPictures(doc = records().get(active), entries = records()) {
   if (removedPicture?.page !== active) removedPicture = undefined;
   const pictures = picturesOf(doc);
   const shows = Boolean(doc) && (picturesAsked === active || prefersPictures && Boolean(pictures.length || removedPicture));
-  const adds = shows && takesPictures(entries, active);
+  const takes = takesPictures(entries, active);
+  const adds = shows && takes;
   const index = Math.max(0, pictures.findIndex(({ id }) => id === panelPicture));
   const picture = shows ? pictures[index] : undefined;
-  const state = JSON.stringify([active, shows, adds, picture, index, pictures.length, Boolean(removedPicture)]);
+  const state = JSON.stringify([active, shows, takes, picture, index, pictures.length, Boolean(removedPicture)]);
   if (panelPictures.dataset.state === state) return;
   panelPictures.dataset.state = state;
   panelPictures.hidden = byId('pictures-heading').hidden = !shows;
   inspectorSummary.hidden = document.querySelector('label[for=inspector-summary]').hidden = shows;
   byId('panel-add-picture').hidden = byId('panel-first-picture').hidden = !adds;
   const toggle = byId('toggle-pictures');
+  toggle.hidden = !takes;
   toggle.title = shows ? 'Show Summary' : 'Show Pictures';
   toggle.setAttribute('aria-label', toggle.title);
   toggle.replaceChildren(drawnIcon(shows ? 'lines' : 'picture'));
@@ -6295,7 +6342,8 @@ function changePictures(id, change) {
 
 async function addPictures(files, id, follow = false) {
   if (!takesPictures(records(), id)) {
-    status(writingId ? 'Pictures are added in the main window, under Details.' : 'Open a chapter, page or folder to add a picture.', 'Not added');
+    status(writingId ? 'Pictures are added in the main window, under Details.' :
+      isTemplate(records().get(id)) ? 'A template holds no pictures. Add them to the pages made from it.' : 'Open a chapter, page or folder to add a picture.', 'Not added');
     return;
   }
   const project = records().get(id).projectId;
@@ -6671,7 +6719,7 @@ function fillMoveDestinations(select, entries, itemId) {
   for (const [id, project] of listProjects(entries)) {
     if (isFolder && id !== origin) continue;
     select.add(new Option(label(project) + ' – Manuscript', 'p:' + id));
-    const folders = Array.from(entries).filter(([, entry]) => entry.kind === 'folder' && entry.projectId === id && visibleRecord(entries, entry));
+    const folders = Array.from(entries).filter(([key, entry]) => entry.kind === 'folder' && entry.projectId === id && key !== templatesId(id) && visibleRecord(entries, entry));
     const paths = folders.map(([folderId, folder]) => ({ folderId, trail: folderTrail(entries, folder),
       path: folderPath(entries, folderId), outside: isOutside(entries, folder) }));
     paths.sort((a, b) => a.outside - b.outside || a.path.localeCompare(b.path));
@@ -6714,10 +6762,11 @@ function renderProjects() {
   byId('new').disabled = byId('open-quick-note').disabled = !projectId;
   byId('import').disabled = !projectId;
   renderItemCommands(item);
-  for (const id of ['new-folder', 'new-outside-folder', 'binder-root', 'binder-create', 'binder-search', 'binder-delete']) byId(id).hidden = !projectId;
+  for (const id of ['new-folder', 'new-outside-folder', 'new-from-template', 'binder-root', 'binder-create', 'binder-search', 'binder-delete']) byId(id).hidden = !projectId;
   if (!projectId) byId('binder-create').open = false;
   byId('binder-quick-tools').hidden = !projectId && !unfiledView;
   if (byId('project-library').open) renderProjectLibrary(entries);
+  if (templatesWindow.open) renderTemplates();
 }
 function renderProjectLibrary(entries = records()) {
   const visibleChapter = (project, id) => {
@@ -6771,8 +6820,9 @@ function renderProjectLibrary(entries = records()) {
 }
 function childrenOf(entries, folderId, project = projectId) {
   if (!project && !unfiledView) return [];
+  const templates = templatesId(project);
   return Array.from(entries).filter(([id, item]) =>
-    visibleBinderItem(entries, id, item, project) && parentOf(entries, item) === folderId
+    id !== templates && visibleBinderItem(entries, id, item, project) && parentOf(entries, item) === folderId
   ).sort(([idA, a], [idB, b]) =>
     (a.order ?? Infinity) - (b.order ?? Infinity) ||
     Number(b.kind === 'folder') - Number(a.kind === 'folder') ||
@@ -7039,7 +7089,7 @@ function filteredBinderItems(entries) {
   const visible = new Set();
   let matches = 0;
   for (const [id, item] of entries) {
-    if (!visibleBinderItem(entries, id, item)) continue;
+    if (isTemplate(item) || !visibleBinderItem(entries, id, item)) continue;
     const { writingStatus, colourLabel } = itemProperties(item);
     if (statuses.length && !statuses.includes(writingStatus)) continue;
     if (colours.length && !colours.includes(colourLabel)) continue;
@@ -7202,7 +7252,8 @@ function renderList() {
 }
 function renderChapterSteps(entries) {
   for (const pane of editorPanes) {
-    const order = binderOrder(entries, isOutside(entries, entries.get(pane.id)) ? besideManuscript(projectId) : '');
+    const item = entries.get(pane.id);
+    const order = binderOrder(entries, isTemplate(item) ? templatesId(projectId) : isOutside(entries, item) ? besideManuscript(projectId) : '');
     const current = order.indexOf(pane.id);
     for (const button of pane.steps) {
       const direction = Number(button.dataset.chapterStep);
@@ -7367,19 +7418,18 @@ function show() {
 function currentDestination() {
   const entries = records();
   const item = entries.get(active);
-  return item?.kind === 'folder' ? active : parentOf(entries, item);
+  return item?.kind === 'folder' ? active : isTemplate(item) ? '' : parentOf(entries, item);
 }
-function makeDraft(text = '', name = '', parentId = currentDestination(), formatted = false, rich, trackSetup = true) {
+function makeDraft(text = '', name = '', parentId = currentDestination(), formatted = false, rich, trackSetup = true, more = {}) {
   if (!projectId) return;
   const id = uuid();
   const created = new Date().toISOString();
-  drafts[id] = { title: name, body: text, projectId, parentId, formatted, rich, created, updated: created, dirty: true };
+  drafts[id] = { ...more, title: name, body: text, projectId, parentId, formatted, rich, created, updated: created, dirty: true };
   openDocument(id, { trackSetup });
 }
-// A page beside Manuscript can start with headings.
-function makePage(name, parentId) {
-  const headings = newPageHeadings(records(), parentId);
-  makeDraft(headings.join('\n\n'), name, parentId, false, newDocumentMarkup(headings));
+function makePage(name, parentId, template = folderTemplate(parentId)) {
+  const { body, rich, formatted, ...more } = templateContent(template || {});
+  makeDraft(body, name, parentId, formatted, rich, true, more);
 }
 // New text has the letters and spacing chosen in Settings.
 function newParagraph(text = '', bold = false) {
@@ -10168,9 +10218,9 @@ async function exportCompile(format) {
 function downloadDraft() {
   downloadFile(new Blob([body.innerText], { type: 'text/plain;charset=utf-8' }), title.value.trim(), '.txt');
 }
-function editName(kind, id = '', parentId = currentDestination()) {
+function editName(kind, id = '', parentId = currentDestination(), template) {
   if (kind !== 'project') {
-    beginBinderName(kind, id, parentId);
+    beginBinderName(kind, id, parentId, template);
     return;
   }
   nameAction = { id };
@@ -10179,7 +10229,7 @@ function editName(kind, id = '', parentId = currentDestination()) {
   byId('project-name').value = id ? records().get(id)?.title || '' : '';
   byId('project-dialog').showModal();
 }
-function beginBinderName(kind, id, parentId) {
+function beginBinderName(kind, id, parentId, template) {
   const entries = records();
   const item = entries.get(id);
   if (id ? (!item || !visibleRecord(entries, item) || item.kind === 'project') :
@@ -10190,7 +10240,7 @@ function beginBinderName(kind, id, parentId) {
   const input = document.createElement('input');
   const confirm = document.createElement('button');
   const cancel = document.createElement('button');
-  const type = id ? itemName(entries, item) : kind === 'document' && isOutsidePlace(entries, parentId) ? 'Page' : kindName(kind);
+  const type = template ? label(template) : id ? itemName(entries, item) : kind === 'document' && isOutsidePlace(entries, parentId) ? 'Page' : kindName(kind);
   const name = type + ' name';
   form.className = 'binder-name-form';
   input.maxLength = kind === 'folder' ? 120 : 180;
@@ -10240,7 +10290,7 @@ function beginBinderName(kind, id, parentId) {
     }
     routeBinderToUnpinnedPane();
     if (kind === 'document') {
-      makePage(value, parentId);
+      makePage(value, parentId, template);
       toggleBinder(false);
     } else {
       const key = uuid();
@@ -10307,7 +10357,7 @@ function moveItem(id, value) {
   if (busy || !/^[fp]:/.test(value)) return false;
   const entries = records();
   const item = entries.get(id);
-  if (!item || item.kind === 'project' || !visibleRecord(entries, item)) return false;
+  if (!item || item.kind === 'project' || isTemplate(item) || !visibleRecord(entries, item)) return false;
   const origin = item.projectId || '';
   const parentId = value.startsWith('f:') ? value.slice(2) : '';
   const parent = entries.get(parentId);
@@ -11548,7 +11598,7 @@ function renderInspectorFacts(doc = records().get(active), entries = records()) 
   showGoalBar(progress.firstElementChild, words, target);
   progress.lastElementChild.textContent = wordsTowards(words, target);
   const outside = outsideFolderOf(entries, doc);
-  const kind = outside ? 'Page' : 'Chapter';
+  const kind = isTemplate(doc) ? 'Template' : outside ? 'Page' : 'Chapter';
   const chapters = binderOrder(entries, isFolder ? active : outside).filter(id => recordKind(entries.get(id)) === 'document');
   writeMetadata(byId('inspector-facts'), [
     ['Words:', words],
@@ -11785,7 +11835,7 @@ function renderItemCommands(item) {
   byId('rename-item').textContent = 'Rename ' + type;
   byId('delete-item').textContent = 'Delete ' + type;
   byId('rename-item').disabled = !available;
-  byId('delete-item').disabled = !available || (kind === 'document' && !hasItemData(item) && !cloud.has(active));
+  byId('delete-item').disabled = !available || isGivenTemplate(active, item) || (kind === 'document' && !hasItemData(item) && !cloud.has(active));
 }
 function openWritingItem(id) {
   if (!hasWritingWindow || !idPattern.test(id)) return;
@@ -12254,13 +12304,15 @@ function projectContents(project) {
   const items = [...entries].filter(([, item]) => item.projectId === project);
   const written = items.filter(([, item]) => recordKind(item) === 'document' && hasItemData(item));
   const chapters = written.filter(([, item]) => !isOutside(entries, item));
-  const folders = items.filter(([id, item]) => item.kind === 'folder' && !isUntouched(entries, id));
+  const templates = written.filter(([id, item]) => isTemplate(item) && (item.dirty || cloud.has(id)));
+  const pages = written.filter(([, item]) => isOutside(entries, item) && !isTemplate(item));
+  const folders = items.filter(([id, item]) => item.kind === 'folder' && id !== templatesId(project) && !isUntouched(entries, id));
   const snapshots = new Set([...cloudSnapshots.values(), ...snapshotsOnDevice.values()]
     .filter(item => item.project === project && !item.removed).map(item => item.id));
   const ids = [project, ...items.map(([id]) => id)];
   // The saved versions show a change on another device even where this one still prefers its own copy.
   return { ids, versions: ids.map(id => id + (cloud.get(id)?.[0].id || '')).sort().join() + [...snapshots].sort().join(),
-    text: [chapterCount(chapters.map(([, item]) => item)), ...[[written.length - chapters.length, 'page'], [folders.length, 'folder'], [snapshots.size, 'snapshot']]
+    text: [chapterCount(chapters.map(([, item]) => item)), ...[[pages.length, 'page'], [templates.length, 'template'], [folders.length, 'folder'], [snapshots.size, 'snapshot']]
       .filter(([count]) => count).map(([count, name]) => amount(count, name))].join(', ') };
 }
 function amount(count, name) { return count.toLocaleString() + ' ' + name + (count === 1 ? '' : 's'); }
@@ -12975,6 +13027,170 @@ document.addEventListener('keydown', event => {
   event.preventDefault();
   if (projectId) openQuickNote();
 });
+// Chapter > New from Template, and the Templates window. A template is a page in a folder that only this window shows.
+const templatesWindow = byId('templates-window');
+const templateDialog = byId('template-dialog');
+const templateCommands = [byId('create-template'), byId('open-templates')];
+let renamedTemplate = '';
+// What a page takes from its template. Pictures, status and the like stay out.
+function templateContent({ body = '', rich = newDocumentMarkup(), formatted = false, synopsis = '', notes = '' }) {
+  return { body, rich, formatted, synopsis, notes };
+}
+function originalTemplate(project, name) {
+  const { headings } = givenTemplates[name];
+  return { ...templateContent({ body: headings.join('\n\n'), rich: newDocumentMarkup(headings) }),
+    title: name, projectId: project, parentId: templatesId(project) };
+}
+function givenTemplate(entries, project, name) {
+  const id = givenTemplateId(project, name);
+  const item = entries.get(id);
+  // Only an older version could delete or move one of the three. Another page with its name then takes its place.
+  const gone = purgedItems.has(id) || Boolean(item) && !(isTemplate(item) && visibleRecord(entries, item));
+  const [key, stored] = gone ? childrenOf(entries, templatesId(project), project).find(([, other]) => other.title === name) || [uuid()] : [id, item];
+  const changed = Boolean(stored) && (stored.dirty || cloud.has(key));
+  return { id: key, name, changed, item: changed ? stored : originalTemplate(project, name) };
+}
+function projectTemplates(entries, project = projectId) {
+  const given = Object.keys(givenTemplates).map(name => givenTemplate(entries, project, name));
+  const ids = new Set([...given.map(({ id }) => id), ...Object.keys(givenTemplates).map(name => givenTemplateId(project, name))]);
+  return [...given, ...childrenOf(entries, templatesId(project), project).filter(([id]) => !ids.has(id)).map(([id, item]) => ({ id, item }))];
+}
+// A new page in Characters or Places starts from that folder's template.
+function folderTemplate(parentId) {
+  const entries = records();
+  const top = outsideFolderOf(entries, { projectId, parentId });
+  const name = ['Character', 'Place'].find(name => top === outsideFolderId(projectId, givenTemplates[name].folder));
+  return name && givenTemplate(entries, projectId, name).item;
+}
+function isEmptyPage(item) {
+  return canEditDocument(item) && !item.body.trim() && !item.synopsis && !item.notes && !item.pictures;
+}
+// An empty open page is filled where it stands. Otherwise the Binder asks for the name of a new one.
+function pickTemplate({ item, name }) {
+  const page = editableRecord(active);
+  if (isEmptyPage(page)) {
+    const { body, rich, formatted, synopsis, notes } = templateContent(item);
+    recordChapterEdit(active, { body, rich, formatted });
+    Object.assign(page, { body, rich, formatted, synopsis, notes, updated: new Date().toISOString(), dirty: true });
+    openDocument(active);
+    toggleBinder(false);
+    queueProjectSync();
+    status('“' + label(page) + '” now starts with the template ' + label(item) + '.', 'Filled');
+    return;
+  }
+  const folder = name && outsideFolderId(projectId, givenTemplates[name].folder);
+  editName('document', '', folder && canHoldItems(records(), folder, 'document') ? folder : currentDestination(), item);
+}
+function renderTemplateMenu() {
+  if (!projectId) return;
+  byId('template-choices').replaceChildren(...projectTemplates(records()).map(template => {
+    const choice = document.createElement('button');
+    choice.type = 'button';
+    choice.textContent = choice.title = label(template.item);
+    choice.onclick = () => pickTemplate(template);
+    return choice;
+  }), ...templateCommands);
+}
+byId('new-from-template').parentElement.closest('.command-menu').addEventListener('toggle', renderTemplateMenu);
+
+// One of the three becomes a page of its own when it is opened. Nothing is uploaded until it is changed.
+function keepTemplate({ id, item }) {
+  const created = new Date().toISOString();
+  if (!records().has(id)) drafts[id] = { ...item, created, updated: created, dirty: false };
+  return id;
+}
+function openTemplate(template) {
+  chapterPickerOrigin = { project: paneProjectKey(), jump: captureChapterJump() };
+  const id = keepTemplate(template);
+  templatesWindow.close();
+  jumpToChapter(id);
+}
+function resetTemplate(template) {
+  const { name, item } = template;
+  if (!confirm('Put “' + label(item) + '” back as it was at the beginning? Its text, summary and notes are replaced. Pages made from it stay as they are.')) return;
+  const { title, body, rich, formatted, synopsis, notes } = originalTemplate(projectId, name);
+  const id = keepTemplate(template);
+  const fields = { title, body, rich, formatted };
+  applyItemProperties(id, { synopsis, notes });
+  applyWritingFields(id, fields);
+  publishWritingPatch(id, fields);
+}
+function renderTemplates() {
+  byId('template-list').replaceChildren(...projectTemplates(records()).map(template => {
+    const { id, item, name } = template;
+    const row = document.createElement('li');
+    const about = document.createElement('div');
+    const title = document.createElement('strong');
+    const text = document.createElement('small');
+    title.textContent = label(item);
+    text.textContent = item.body.split('\n').map(line => line.trim()).filter(Boolean).join(', ').slice(0, 200) || 'Empty';
+    about.append(title, text);
+    const actions = document.createElement('div');
+    const last = name ? ['Reset', () => resetTemplate(template)] : ['Delete', () => setRecordTrash(id, true)];
+    for (const [action, act] of [['Open', () => openTemplate(template)], ['Rename', () => askTemplateName(template)], last]) {
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.textContent = action;
+      button.setAttribute('aria-label', action + ' ' + label(item));
+      button.disabled = busy && action !== 'Open' || action === 'Reset' && !template.changed;
+      if (action === last[0]) button.className = 'danger';
+      button.onclick = async () => {
+        await act();
+        if (templatesWindow.open) renderTemplates();
+      };
+      actions.append(button);
+    }
+    row.append(about, actions);
+    return row;
+  }));
+}
+byId('open-templates').onclick = () => {
+  if (!projectId) return;
+  renderTemplates();
+  templatesWindow.showModal();
+};
+byId('close-templates').onclick = () => templatesWindow.close();
+// Asks for the name of a new template and what it starts with, or only for another name.
+function askTemplateName(template) {
+  const entries = records();
+  const page = entries.get(active);
+  const canCopy = Boolean(page) && recordKind(page) === 'document';
+  renamedTemplate = template ? keepTemplate(template) : '';
+  byId('template-dialog-title').textContent = template ? 'Rename Template' : 'New Template';
+  byId('template-save').textContent = template ? 'Rename' : 'Create';
+  byId('template-name').value = template ? label(template.item) : '';
+  byId('template-start').hidden = Boolean(template);
+  byId('template-from-page').parentElement.hidden = !canCopy;
+  byId('template-page-name').textContent = canCopy ? 'A copy of “' + label(page) + '”: its text, summary and notes' : '';
+  // A chapter is seldom what a template should hold, so there an empty one is suggested.
+  byId(canCopy && isOutside(entries, page) ? 'template-from-page' : 'template-from-nothing').checked = true;
+  templateDialog.showModal();
+  if (template) byId('template-name').select();
+}
+byId('create-template').onclick = byId('new-template').onclick = () => { if (projectId) askTemplateName(); };
+byId('cancel-template').onclick = () => templateDialog.close();
+byId('template-form').onsubmit = event => {
+  event.preventDefault();
+  const title = byId('template-name').value.trim();
+  if (!title) return;
+  templateDialog.close();
+  if (renamedTemplate) {
+    renameChapterItem(renamedTemplate, title);
+    if (templatesWindow.open) renderTemplates();
+    return;
+  }
+  const id = uuid();
+  const created = new Date().toISOString();
+  drafts[id] = { ...templateContent(byId('template-from-page').checked && records().get(active) || {}), title,
+    projectId, parentId: templatesId(projectId), created, updated: created, dirty: true };
+  openTemplate({ id });
+  queueProjectSync();
+};
+for (const pane of editorPanes) pane.region.querySelector('.template-note button').onclick = () => {
+  activateTextPane(pane);
+  if (previousChapterJump(records())) chapterBackButton.click();
+  else openDocument('');
+};
 function chapterContent(item) {
   return { title: item.title, body: item.body, formatted: Boolean(item.formatted),
     rich: typeof item.rich === 'string' ? sanitizeRich(item.rich) : undefined, ...itemProperties(item) };
@@ -14024,7 +14240,7 @@ async function restorePictures(data, project) {
   return missing;
 }
 async function projectBackup(project, automatic = false, entries = records()) {
-  const binder = projectOrder(entries, project).filter(id => isBinderItem(id, entries.get(id), project) && !isUntouched(entries, id));
+  const binder = [...projectOrder(entries, project), templatesId(project), ...binderOrder(entries, templatesId(project), project)].filter(id => isBinderItem(id, entries.get(id), project) && !isUntouched(entries, id));
   const ids = new Set(binder);
   const archived = [project, ...binder].map(id => archiveEntry(id, entries.get(id), entries));
   const bookmarks = Object.values(workspace.bookmarks).filter(record => ids.has(record.chapter) && !record.removed)
@@ -14151,6 +14367,8 @@ async function restoreProjectBackup(file) {
   const remap = new Map(Array.from(entries.keys(), id => [id, uuid()]));
   const newProject = remap.get(data.project);
   for (const name of outsideFolders) remap.set(outsideFolderId(data.project, name), outsideFolderId(newProject, name));
+  for (const name of Object.keys(givenTemplates)) remap.set(givenTemplateId(data.project, name), givenTemplateId(newProject, name));
+  remap.set(templatesId(data.project), templatesId(newProject));
   remap.set(besideManuscript(data.project), besideManuscript(newProject));
   const imported = new Map();
   const now = new Date().toISOString();
@@ -14805,6 +15023,7 @@ function renderPaneItem(pane, doc, entries) {
     icon.setAttribute('aria-label', icon.disabled ? (folder ? 'Folder' : 'Chapter') : action);
     icon.title = icon.disabled ? '' : 'Double-click to open in Writing Window';
   }
+  pane.region.querySelector('.template-note').hidden = !isTemplate(doc);
   pane.title.hidden = !doc;
   pane.title.readOnly = !projectId || doc?.trashed === true;
   pane.title.maxLength = folder ? 120 : 180;
