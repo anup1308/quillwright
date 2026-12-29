@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
-<meta name="application-version" content="1.2.54">
+<meta name="application-version" content="1.2.55">
 <meta name="referrer" content="no-referrer">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; font-src data:; img-src 'self' data: blob:; connect-src https:; worker-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'none'">
 <title>Quillwright</title>
@@ -459,9 +459,11 @@ a { color: var(--accent); }
 .item-field :is(textarea, input) { border: 1px solid var(--line); border-radius: 3px; padding: .35rem; background: var(--paper); color: var(--ink); }
 .item-field textarea { resize: vertical; }
 #inspector-notes, #item-notes { background: var(--notes-paper); }
-#inspector-texts:not([hidden]) { flex: 1; min-height: 14rem; display: grid; grid-template-rows: auto minmax(0, 1fr) auto minmax(0, 1fr); }
-#inspector-texts label { padding: .25rem .5rem; border-block-end: 1px solid var(--line); font-size: var(--small-font-size); font-weight: 680; }
-#inspector-texts textarea + label { border-block-start: 1px solid var(--line); }
+#inspector-texts:not([hidden]) { flex: 1; min-height: 14rem; display: grid; grid-template: auto minmax(0, 1fr) auto minmax(0, 1fr) / minmax(0, 1fr); }
+#inspector-texts > .texts-heading { display: flex; align-items: center; border-block-end: 1px solid var(--line); padding-inline: .5rem .2rem; font-size: var(--small-font-size); font-weight: 680; }
+#inspector-texts > .texts-heading:first-child { min-height: 28px; }
+.texts-heading > :is(label, span) { flex: 1; padding-block: .25rem; }
+#inspector-pictures + .texts-heading { border-block-start: 1px solid var(--line); }
 #inspector-texts textarea { width: 100%; min-height: 0; margin: 0; padding: .5rem; border: 0; border-radius: 0; color: var(--ink); resize: none; }
 #inspector-summary { background: var(--paper); }
 .check-field { display: flex; align-items: center; gap: .35rem; min-height: 24px; }
@@ -872,7 +874,7 @@ body.writing-only .chapter-step { display: none; }
 #footer-right select:hover:not(:disabled) { background: var(--active); }
 #footer-colour-dot { position: absolute; inset: 50% auto auto .32rem; width: .5rem; height: .5rem; transform: translateY(-50%); pointer-events: none; }
 #footer-colour-dot:not([hidden]) + select { padding-inline-start: 1.04rem; }
-.topbar-commands > .toolbar-more > summary > :first-child, #phone-message { display: none; }
+.topbar-commands > .toolbar-more > summary > :first-child, :where(body:not(.writing-only)) #phone-message { display: none; }
 .menu-chevron { width: .35rem; height: .35rem; flex: none; border: solid currentColor; border-width: 0 var(--format-stroke-width) var(--format-stroke-width) 0; transform: rotate(45deg); }
 .command-menu[open] > summary .menu-chevron { transform: rotate(225deg); }
 .submenu > summary .menu-chevron,
@@ -1004,7 +1006,7 @@ body.writing-only .topbar, body.writing-only #phone-workspace, body.writing-only
 body.writing-only .panel-divider { display: none !important; }
 body.writing-only .layout { display: flex; flex-direction: column; }
 body.writing-only .workspace { flex: 1; }
-body.writing-only :is(.writing-text, .page-pictures) { --writing-gutter: .85rem; }
+body.writing-only .writing-text { --writing-gutter: .85rem; }
 body:not(.writing-only) #show-bookmarks, body.writing-only :is(#editor-layout, #footer-left, #footer-right) { display: none; }
 body.writing-only #app-footer { grid-template-columns: minmax(0, 1fr); }
 body.writing-only #writing-footer { grid-column: 1; border-inline-end: 0; }
@@ -1083,7 +1085,7 @@ body.writing-only #writing-footer { grid-column: 1; border-inline-end: 0; }
   body:not(.writing-only, .phone-typing, .editing-text) .editor-toolbars { display: none; }
   body:not(.writing-only) .editor-toolbars { order: 1; box-shadow: inset 0 1px var(--line); }
   body:not(.writing-only) #format-actions > .editor-tool-menu > .menu-items { top: auto; bottom: 100%; max-height: min(var(--menu-height), 100dvh - 9rem); }
-  #phone-message:not([hidden]) {
+  #phone-message {
     display: block; inset-block: calc(var(--phone-row-height) + .45rem) auto; padding: .4rem .6rem; pointer-events: none;
   }
   :is(body:has(#trash-undo-notice:not([hidden])), body[data-storage-problem]) #phone-message { display: none; }
@@ -1400,28 +1402,36 @@ body.history-reader { display: block; height: auto; min-height: 100dvh; overflow
   #pane-tabs [aria-selected="true"] { background: var(--active); box-shadow: inset 0 -2px var(--accent); }
   #writing-panes[data-split]:not([data-split="single"]) { grid-template: minmax(0, 1fr) / minmax(0, 1fr); }
   #writing-panes[data-split]:not([data-split="single"]) :is(#writing-divider, .writing-pane:not([data-active])) { display: none; }
-  #writing-panes[data-split=side-by-side] :is(.writing-text, .page-pictures) { padding-inline: .85rem; }
+  #writing-panes[data-split=side-by-side] .writing-text { padding-inline: .85rem; }
   .writing-pane[data-pinned] .pane-heading::after { content: none; }
   .chapter-step { min-width: 36px; }
   .sync-rows > div { grid-template-columns: minmax(6.25rem, .75fr) minmax(0, 1.5fr); }
 }
-/* Pictures stand in one row above the text of a page. More of them are reached by moving the row sideways. */
-.page-pictures { flex: none; padding: .7rem var(--writing-gutter) 0; }
+/* Details shows one picture at a time where the summary stands otherwise. */
+#inspector-pictures { min-height: 0; display: flex; flex-direction: column; justify-content: center; gap: .3rem; padding: .5rem; background: var(--paper); }
+#panel-picture { position: relative; flex: 1; min-height: 0; padding: 0; border: 0; border-radius: 6px; background: none; cursor: zoom-in; }
+#panel-picture > img { position: absolute; inset: 0; margin: auto; max-width: 100%; max-height: 100%; border-radius: 6px; }
+#panel-picture:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+#panel-picture-bar { flex: none; display: flex; align-items: center; justify-content: center; gap: .35rem; margin-inline: -.3rem; color: var(--muted); font-size: var(--small-font-size); }
+#panel-picture-previous { margin-inline-end: auto; }
+#panel-picture-next { margin-inline-start: auto; }
+#panel-picture-caption { min-width: 0; padding: 0 .1rem; border-radius: 3px; text-align: center; }
+#panel-picture-count { flex: none; }
+#panel-picture-caption:not(:empty) + #panel-picture-count::before { content: '· '; }
+#panel-picture-caption.found-caption { background: #ffe3a1; color: #26323a; }
+#no-pictures { display: grid; justify-items: center; gap: .5rem; margin: 0; }
+#no-pictures > button { border: 1px solid var(--line); border-radius: 6px; padding-inline: .8rem; }
+/* A snapshot shows the pictures it kept in one row. More of them are reached by moving the row sideways. */
 .picture-row { --picture-height: clamp(5.5rem, 22.5vh, 11.9rem); display: flex; gap: .65rem; margin: 0; padding: 0 0 .3rem; list-style: none; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: thin; scrollbar-color: var(--scroll-thumb) transparent; }
-[data-split=stacked] .picture-row { --picture-height: 5.5rem; }
 .picture-row > li { flex: none; width: min-content; }
 .picture-row .picture { display: block; min-width: 4.5rem; min-height: 0; padding: 0; border: 0; border-radius: 6px; overflow: hidden; background: var(--strip); }
-.picture-row button.picture { cursor: zoom-in; }
-.picture-row .picture:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
 .picture-row img { display: block; height: var(--picture-height); max-width: none; margin: 0 auto; }
-.picture-row .found-caption > .picture-caption { background: #ffe3a1; color: #26323a; }
 .picture-caption { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; padding: .2rem .1rem 0; color: var(--muted); font: var(--small-font-size)/1.3 var(--interface-font); overflow-wrap: anywhere; white-space: normal; }
 [data-waiting] > img { display: none; }
 [data-waiting]::after { content: 'Waiting for OneDrive'; margin: auto; padding: .4rem; color: var(--muted); font: var(--small-font-size)/1.3 var(--interface-font); text-align: center; white-space: normal; }
 .picture-row .picture[data-waiting] { display: grid; width: 7rem; height: var(--picture-height); }
-.picture-undo { display: flex; align-items: center; gap: .5rem; margin: 0 0 .3rem; }
-.picture-undo[hidden], #layout.focus-mode .page-pictures, body.phone-typing .page-pictures { display: none; }
-.writing-pane[data-drop-picture] { outline: 2px solid var(--accent); outline-offset: -2px; }
+.picture-undo { flex: none; display: flex; align-items: center; justify-content: center; gap: .5rem; margin: 0; }
+[data-drop-picture] { outline: 2px solid var(--accent); outline-offset: -2px; }
 
 .folder-children[data-cards] { display: grid; grid-template-columns: repeat(auto-fill, minmax(clamp(8.5rem, 30%, 12rem), 1fr)); gap: .75rem; padding: .85rem; }
 .folder-children[data-cards] .item { flex-direction: column; align-items: stretch; justify-content: flex-start; height: 100%; padding: 0; border: 1px solid var(--line); border-radius: 8px; background: var(--panel); overflow: hidden; }
@@ -1951,7 +1961,7 @@ async function startQuillwright() {
     <summary>Chapter</summary>
     <div class="menu-items">
       <button id="new" disabled>New Chapter</button><button id="new-folder" hidden>New Folder</button><button id="new-outside-folder" hidden>New Folder Beside Manuscript</button>
-      <button type="button" id="add-picture" title="For pages and folders beside Manuscript" disabled>Add Picture…</button><input type="file" id="picture-files" accept="image/*" multiple hidden>
+      <button type="button" id="add-picture" disabled>Add Picture…</button><input type="file" id="picture-files" accept="image/*" multiple hidden>
       <button type="button" id="open-quick-note" class="menu-section" aria-haspopup="dialog" disabled><span>Quick Note…</span><kbd aria-hidden="true">Ctrl+Shift+N</kbd></button>
       <button id="rename-item" class="menu-section" disabled>Rename Chapter</button><button id="properties-item" disabled>Properties</button>
       <button id="open-writing-window" hidden disabled>Open Writing Window</button>
@@ -2203,7 +2213,6 @@ async function startQuillwright() {
                 </div>
               </details>
             </div>
-            <div class="page-pictures" hidden><ul class="picture-row" aria-label="Pictures on this page"></ul><p class="picture-undo hint" hidden><span role="status">Picture removed.</span> <button type="button">Undo</button></p></div>
             <div id="body" class="writing-text" role="textbox" aria-label="Chapter text" aria-multiline="true" contenteditable="false" autocapitalize="sentences" autocorrect="on" data-placeholder="Start writing here…"></div>
             <div id="folder-view" class="pane-folder" hidden>
               <ul id="folder-children" class="folder-children"></ul>
@@ -2222,7 +2231,6 @@ async function startQuillwright() {
               <input id="split-title" class="writing-title" aria-label="Second chapter title" maxlength="180" placeholder="Untitled">
               <button type="button" class="finish-typing">Done</button>
             </div>
-            <div class="page-pictures" hidden><ul class="picture-row" aria-label="Pictures on this page"></ul><p class="picture-undo hint" hidden><span role="status">Picture removed.</span> <button type="button">Undo</button></p></div>
             <div id="split-body" class="writing-text" role="textbox" aria-label="Second view of chapter text" aria-multiline="true" contenteditable="false" autocapitalize="sentences" autocorrect="on" data-placeholder="Start writing here…"></div>
             <div class="pane-folder" hidden>
               <ul class="folder-children"></ul>
@@ -2243,9 +2251,25 @@ async function startQuillwright() {
     </div>
     <section class="details-panel" id="details-notes" role="tabpanel" aria-labelledby="details-tab-notes">
       <div id="inspector-texts" hidden>
-        <label for="inspector-summary">Summary</label>
+        <div class="texts-heading">
+          <label for="inspector-summary">Summary</label>
+          <span id="pictures-heading" hidden>Pictures</span>
+          <button type="button" id="panel-add-picture" class="icon-button" aria-label="Add Picture" title="Add Picture" hidden><svg class="format-icon" viewBox="0 0 20 20" fill="none" stroke="currentColor" aria-hidden="true"><path d="M10 4v12M4 10h12"/></svg></button>
+          <button type="button" id="toggle-pictures" class="icon-button"></button>
+        </div>
         <textarea id="inspector-summary" placeholder="What happens here" maxlength="2000"></textarea>
-        <label for="inspector-notes">Notes</label>
+        <div id="inspector-pictures" role="group" aria-labelledby="pictures-heading" hidden>
+          <button type="button" id="panel-picture" class="picture" title="Open the large picture"></button>
+          <div id="panel-picture-bar">
+            <button type="button" id="panel-picture-previous" class="icon-button" aria-label="Previous picture" title="Previous picture"><svg class="format-icon" viewBox="0 0 20 20" fill="none" stroke="currentColor" aria-hidden="true"><path d="m12 5-5 5 5 5"/></svg></button>
+            <span id="panel-picture-caption" class="picture-caption"></span>
+            <span id="panel-picture-count"></span>
+            <button type="button" id="panel-picture-next" class="icon-button" aria-label="Next picture" title="Next picture"><svg class="format-icon" viewBox="0 0 20 20" fill="none" stroke="currentColor" aria-hidden="true"><path d="m8 5 5 5-5 5"/></svg></button>
+          </div>
+          <div id="no-pictures" class="hint" hidden>No pictures yet <button type="button" id="panel-first-picture">Add Picture…</button></div>
+          <p class="picture-undo hint" hidden><span role="status">Picture removed.</span> <button type="button">Undo</button></p>
+        </div>
+        <div class="texts-heading"><label for="inspector-notes">Notes</label></div>
         <textarea id="inspector-notes" placeholder="Write notes here" maxlength="20000"></textarea>
       </div>
       <p class="hint">Open a chapter or folder to see its notes.</p>
@@ -5544,7 +5568,7 @@ const editorPanes = ['first-pane', 'second-pane'].map(id => {
     itemIcon: region.querySelector('.pane-item-icon'),
     heading: region.querySelector('.pane-heading'),
     steps: [...region.querySelectorAll('[data-chapter-step]')],
-    pictures: region.querySelector('.page-pictures'), folder: region.querySelector('.pane-folder'), empty: region.querySelector('.pane-empty'), id: '' };
+    folder: region.querySelector('.pane-folder'), empty: region.querySelector('.pane-empty'), id: '' };
 });
 const [firstPane, secondPane] = editorPanes;
 let activePane = firstPane;
@@ -5590,10 +5614,10 @@ for (const field of [footerColour, inspectorColour]) field.replaceChildren(...Ar
 const phoneMessage = byId('phone-message');
 const quietMessages = new Set(['Syncing', 'Loading', 'Completed', 'Pending', 'On device', 'Saved', '']);
 let phoneMessageTimer;
-// A phone has no footer, so a message shows there for a few seconds. The cloud icon already tells how syncing goes,
+// A phone and a writing window have no footer for messages, so one shows there for a few seconds. The cloud icon already tells how syncing goes,
 // and a sync that keeps running into the same problem says so once.
 function showPhoneMessage(message, shortMessage) {
-  if (!compactEditor.matches || !message || quietMessages.has(shortMessage) || (busy && message === phoneMessage.textContent)) return;
+  if (!(compactEditor.matches || writingId) || !message || quietMessages.has(shortMessage) || (busy && message === phoneMessage.textContent)) return;
   phoneMessage.textContent = message;
   phoneMessage.hidden = false;
   clearTimeout(phoneMessageTimer);
@@ -6025,8 +6049,8 @@ function newPageHeadings(entries, parentId) {
   const top = outsideFolderOf(entries, { projectId, parentId });
   return Object.entries(pageHeadings).find(([name]) => top === outsideFolderId(projectId, name))?.[1] || [];
 }
-// Pictures stand in a row above the text of a page beside Manuscript. The page only names them, one on each line: the picture's
-// fingerprint and its caption. The picture itself is a file that never changes, kept on each device and once in OneDrive.
+// A chapter, page or folder has pictures of its own, which show in Details and never in the text. The item only names them, one on
+// each line: the picture's fingerprint and its caption. The picture itself is a file that never changes, kept on each device and once in OneDrive.
 const pictureName = /^[0-9a-f]{64}$/;
 const pictureCaption = byId('picture-caption');
 const pictureSide = 2560;
@@ -6042,13 +6066,11 @@ function picturesOf(item) {
 function picturesText(pictures) {
   return pictures.map(({ id, caption = '' }) => (id + ' ' + caption.replace(/\s+/g, ' ')).trim()).join('\n');
 }
-// A chapter shows none. A page that was moved into Manuscript keeps its pictures for when it leaves again.
 let writingOutside = false; // Told to a writing window by the main window, which has the folders.
 function standsOutside(entries, item) { return Boolean(item) && (writingId ? writingOutside : isOutside(entries, item)); }
-function shownPictures(entries, item) { return recordKind(item) === 'document' && standsOutside(entries, item) ? picturesOf(item) : []; }
 function takesPictures(entries, id) {
   const item = entries.get(id);
-  return standsOutside(entries, item) && visibleRecord(entries, item) && (!writingId || recordKind(item) === 'document');
+  return !writingId && Boolean(item) && recordKind(item) !== 'project' && visibleRecord(entries, item);
 }
 
 // Each picture is kept in full and small, by project, so a project can leave the device with everything in it.
@@ -6135,18 +6157,12 @@ function fillWaitingPictures() {
   for (const image of document.querySelectorAll('[data-waiting] > img[data-picture]')) fillPicture(image).catch(() => {});
 }
 window.addEventListener('focus', fillWaitingPictures);
-function pictureItems(project, pictures, open) {
-  return pictures.map((picture, index) => {
+function pictureItems(project, pictures) {
+  return pictures.map(picture => {
     const item = document.createElement('li');
-    const face = document.createElement(open ? 'button' : 'span');
+    const face = document.createElement('span');
     face.className = 'picture';
-    if (open) {
-      face.type = 'button';
-      face.setAttribute('aria-label', 'Open picture ' + (index + 1) + (picture.caption && ': ' + picture.caption));
-      face.onclick = () => open(picture.id);
-    }
     face.append(pictureImage(project, picture));
-    item.dataset.picture = picture.id;
     item.append(face);
     if (picture.caption) {
       const caption = document.createElement('span');
@@ -6157,20 +6173,86 @@ function pictureItems(project, pictures, open) {
     return item;
   });
 }
-let removedPicture; // Can be brought back until its page is left.
-function renderPagePictures(pane, doc, entries) {
-  if (!editorPanes.some(item => item.id === removedPicture?.page)) removedPicture = undefined;
-  const pictures = shownPictures(entries, doc);
-  const removed = removedPicture?.page === pane.id && removedPicture;
-  pane.pictures.hidden = !pictures.length && !removed;
-  const shows = pane.id + '\n' + picturesText(pictures);
-  pane.pictures.querySelector('.picture-undo').hidden = !removed;
-  if (pane.pictures.dataset.shows === shows) return;
-  pane.pictures.dataset.shows = shows;
-  const page = pane.id;
-  pane.pictures.querySelector('.picture-row').replaceChildren(...pictureItems(doc?.projectId, pictures, id => openPicture(page, id)));
-  if (pictureView.open && pictureView.dataset.page === page) renderPictureView();
+
+// The upper half of Details shows the summary of an item or its pictures, one at a time. One switch decides that for every item.
+const panelPicturesKey = 'quillwright-details-pictures';
+const panelPictures = byId('inspector-pictures');
+const panelFace = byId('panel-picture');
+const panelCaption = byId('panel-picture-caption');
+let prefersPictures = read(localStorage, panelPicturesKey, true) !== false;
+let picturesAsked = ''; // This item shows its pictures whatever the switch says, even when it has none yet.
+let panelPicture = '';
+let removedPicture; // Can be brought back until its item is left.
+function preferPictures(prefers) {
+  prefersPictures = prefers;
+  try { localStorage.setItem(panelPicturesKey, JSON.stringify(prefers)); }
+  catch { /* The switch stays as it is for this session. */ }
 }
+function renderPanelPictures(doc = records().get(active), entries = records()) {
+  if (picturesAsked !== active) picturesAsked = '';
+  if (removedPicture?.page !== active) removedPicture = undefined;
+  const pictures = picturesOf(doc);
+  const shows = Boolean(doc) && (picturesAsked === active || prefersPictures && Boolean(pictures.length || removedPicture));
+  const adds = shows && takesPictures(entries, active);
+  const index = Math.max(0, pictures.findIndex(({ id }) => id === panelPicture));
+  const picture = shows ? pictures[index] : undefined;
+  const state = JSON.stringify([active, shows, adds, picture, index, pictures.length, Boolean(removedPicture)]);
+  if (panelPictures.dataset.state === state) return;
+  panelPictures.dataset.state = state;
+  panelPictures.hidden = byId('pictures-heading').hidden = !shows;
+  inspectorSummary.hidden = document.querySelector('label[for=inspector-summary]').hidden = shows;
+  byId('panel-add-picture').hidden = byId('panel-first-picture').hidden = !adds;
+  const toggle = byId('toggle-pictures');
+  toggle.title = shows ? 'Show Summary' : 'Show Pictures';
+  toggle.setAttribute('aria-label', toggle.title);
+  toggle.replaceChildren(drawnIcon(shows ? 'lines' : 'picture'));
+  panelPictures.querySelector('.picture-undo').hidden = !removedPicture;
+  byId('no-pictures').hidden = Boolean(picture);
+  panelFace.hidden = !picture;
+  const several = Boolean(picture) && pictures.length > 1;
+  byId('panel-picture-bar').hidden = !several && !picture?.caption;
+  byId('panel-picture-count').hidden = byId('panel-picture-previous').hidden = byId('panel-picture-next').hidden = !several;
+  byId('panel-picture-count').textContent = (index + 1) + ' of ' + pictures.length;
+  byId('panel-picture-previous').disabled = !index;
+  byId('panel-picture-next').disabled = index >= pictures.length - 1;
+  panelCaption.textContent = panelCaption.title = picture?.caption || '';
+  if (!picture) { panelFace.replaceChildren(); return; }
+  panelPicture = picture.id;
+  panelFace.setAttribute('aria-label', 'Open picture ' + (index + 1) + (picture.caption && ': ' + picture.caption));
+  if (panelFace.firstElementChild?.dataset.picture === picture.id) return;
+  panelFace.removeAttribute('data-waiting');
+  panelFace.replaceChildren(pictureImage(doc.projectId, picture));
+}
+function showPanelPicture(id) {
+  picturesAsked = active;
+  panelPicture = id;
+  if (!compactEditor.matches) setInspectorHidden(false);
+  selectDetailsTab(byId('details-tab-notes'));
+  renderPanelPictures();
+}
+byId('toggle-pictures').onclick = () => {
+  const shows = panelPictures.hidden;
+  picturesAsked = shows ? active : '';
+  // Looking at an item without pictures says nothing about the others.
+  if (picturesOf(records().get(active)).length || removedPicture) preferPictures(shows);
+  renderPanelPictures();
+};
+for (const [id, step] of [['panel-picture-previous', -1], ['panel-picture-next', 1]]) {
+  byId(id).onclick = () => {
+    const pictures = picturesOf(records().get(active));
+    const next = pictures[pictures.findIndex(picture => picture.id === panelPicture) + step];
+    if (!next) return;
+    panelPicture = next.id;
+    renderPanelPictures();
+  };
+}
+panelFace.onclick = () => openPicture(active, panelPicture);
+panelPictures.querySelector('.picture-undo button').onclick = () => {
+  const { page, index, picture } = removedPicture;
+  removedPicture = undefined;
+  panelPicture = picture.id;
+  changePictures(page, pictures => [...pictures.slice(0, index), picture, ...pictures.slice(index)]);
+};
 // Pages in a folder beside Manuscript show as cards.
 function renderCards(list, children, pane, project) {
   const shows = JSON.stringify([active, children.map(([id, item]) => [id, item.kind, item.title, item.synopsis, item.pictures])]);
@@ -6195,39 +6277,28 @@ function renderCards(list, children, pane, project) {
       button.append(summary);
     }
     row.append(button);
+    row.dataset.item = id;
     return row;
   }));
 }
-function refreshPictures() {
+function changePictures(id, change) {
+  applyItemProperties(id, { pictures: picturesText(change(picturesOf(records().get(id)))) });
+  if (id === active) renderPanelPictures();
+  if (pictureView.open) renderPictureView();
   const entries = records();
   for (const pane of editorPanes) {
-    if (pane.region.hidden) continue;
     const doc = entries.get(pane.id);
-    renderPagePictures(pane, doc, entries);
-    if (doc?.kind === 'folder') renderPaneFolder(pane, doc, entries);
+    if (!pane.region.hidden && doc?.kind === 'folder') renderPaneFolder(pane, doc, entries);
   }
   refreshOpenSearch();
 }
-function changePictures(id, change) {
-  const pictures = picturesText(change(picturesOf(records().get(id))));
-  if (writingId) {
-    drafts[id].pictures = pictures;
-    publishWritingPatch(id, { pictures });
-  } else {
-    applyItemProperties(id, { pictures });
-    announceWritingState(id);
-  }
-  refreshPictures();
-}
 
-// On a page the pictures are added to it. In a folder each one becomes a page of its own.
-async function addPictures(files, id) {
-  const entries = records();
-  if (!takesPictures(entries, id)) {
-    status('Pictures go on pages beside Manuscript, such as Notes or Places.', 'Not added');
+async function addPictures(files, id, follow = false) {
+  if (!takesPictures(records(), id)) {
+    status(writingId ? 'Pictures are added in the main window, under Details.' : 'Open a chapter, page or folder to add a picture.', 'Not added');
     return;
   }
-  const { kind, projectId: project } = entries.get(id);
+  const project = records().get(id).projectId;
   const added = [];
   let problem = '';
   status('Adding picture…', 'Adding');
@@ -6236,38 +6307,50 @@ async function addPictures(files, id) {
       const bytes = await drawPicture(file, pictureSide);
       const picture = { id: await fingerprint(bytes) };
       await keepPicture(project, picture.id, bytes);
-      added.push([file, picture]);
+      added.push(picture);
     } catch (error) {
       problem ||= !(error instanceof TypeError) ? 'Device storage is unavailable or full. “' + file.name + '” was not added.' :
         '“' + file.name + '” cannot be opened as a picture here. ' + (/\.hei[cf]$/i.test(file.name) ?
           'Add it on the iPhone, or save it as JPEG first.' : 'Choose a JPEG or PNG picture.');
     }
   }
-  if (project !== projectId || !takesPictures(records(), id)) problem ||= 'The page changed. Add the picture again.';
-  else if (kind !== 'folder') {
-    if (added.length) changePictures(id, pictures => [...pictures, ...added.map(([, picture]) => picture)]);
-  } else {
-    for (const [file, picture] of added) {
-      routeBinderToUnpinnedPane();
-      makePage(file.name.replace(/\.[^.]+$/, '').replace(/^image$/i, 'Picture').slice(0, 180), id);
-      changePictures(active, () => [picture]);
-      toggleBinder(false);
+  const entries = records();
+  if (project !== projectId || !takesPictures(entries, id)) problem ||= 'The item changed. Add the picture again.';
+  else if (added.length) {
+    changePictures(id, pictures => [...pictures, ...added]);
+    if (id === active) {
+      preferPictures(true);
+      showPanelPicture(added[0].id);
+      if (follow) showPhoneWorkspace('details');
     }
   }
-  status(problem || (added.length > 1 ? added.length + ' pictures added.' : 'Picture added.'), problem ? 'Not added' : 'Saved');
-  if (!problem) phoneMessage.hidden = true; // The picture itself shows it.
+  const seen = id === active && (!compactEditor.matches || byId('layout').dataset.phoneView === 'details');
+  status(problem || (added.length > 1 ? added.length + ' pictures' : 'Picture') + ' added' +
+    (seen ? '.' : id === active ? '. It is under Details.' : ' to “' + label(entries.get(id)) + '”.'), problem ? 'Not added' : 'Added');
+  if (!problem && seen) phoneMessage.hidden = true; // The picture itself shows it.
 }
 const pictureFiles = byId('picture-files');
 let picturePlace = '';
-byId('add-picture').onclick = () => {
-  picturePlace = active;
-  pictureFiles.click();
-};
+for (const id of ['add-picture', 'panel-add-picture', 'panel-first-picture']) {
+  byId(id).onclick = () => {
+    picturePlace = active;
+    pictureFiles.click();
+  };
+}
 pictureFiles.onchange = () => {
   const files = [...pictureFiles.files];
   pictureFiles.value = '';
-  addPictures(files, picturePlace);
+  addPictures(files, picturePlace, true);
 };
+// Copied words can bring a picture of themselves along.
+function pastePictures(event) {
+  const pictures = [...event.clipboardData.files].filter(file => file.type.startsWith('image/'));
+  if (!pictures.length || event.clipboardData.getData('text/plain').trim()) return false;
+  event.preventDefault();
+  addPictures(pictures, active);
+  return true;
+}
+byId('inspector').addEventListener('paste', pastePictures);
 let pictureMark;
 function markPictureDrop(place) {
   if (pictureMark === place?.element) return;
@@ -6281,12 +6364,14 @@ for (const type of ['dragover', 'drop']) {
     if (!event.dataTransfer?.types.includes('Files')) return;
     event.preventDefault();
     const row = event.target.closest?.('[data-binder-id]');
+    const card = event.target.closest?.('[data-item]');
     const pane = editorPanes.find(item => item.region.contains(event.target));
-    const id = row?.dataset.binderId || pane?.id;
-    const place = !document.querySelector('dialog:modal') && takesPictures(records(), id) && { id, row, element: row || pane.region };
+    const panel = event.target.closest?.('#inspector');
+    const id = row?.dataset.binderId || card?.dataset.item || pane?.id || panel && active;
+    const place = !document.querySelector('dialog:modal') && takesPictures(records(), id) && { row, element: row || card || pane?.region || panel };
     event.dataTransfer.dropEffect = place ? 'copy' : 'none';
     markPictureDrop(type === 'dragover' && place);
-    if (type === 'drop' && (place || pane)) addPictures([...event.dataTransfer.files], id);
+    if (type === 'drop' && (place || pane || panel)) addPictures([...event.dataTransfer.files], id);
   });
 }
 document.addEventListener('dragleave', event => { if (!event.relatedTarget) markPictureDrop(); });
@@ -6315,7 +6400,7 @@ function renderPictureView() {
   byId('picture-previous').disabled = !index;
   byId('picture-next').disabled = index === pictures.length - 1;
   byId('picture-first').disabled = !index;
-  byId('picture-tools').hidden = !canEditDocument(doc);
+  byId('picture-tools').hidden = !takesPictures(records(), page);
   if (document.activeElement !== pictureCaption) pictureCaption.value = caption;
   largePicture.alt = caption || 'Picture';
   if (largePicture.dataset.picture !== id) showLargePicture(doc.projectId, id).catch(() => pictureArea.toggleAttribute('data-waiting', true));
@@ -6372,7 +6457,12 @@ byId('picture-larger').onclick = () => zoomPicture(pictureZoom * 1.5);
 byId('picture-previous').onclick = () => stepPicture(-1);
 byId('picture-next').onclick = () => stepPicture(1);
 byId('picture-close').onclick = () => pictureView.close();
-pictureView.addEventListener('close', clearLargePicture);
+pictureView.addEventListener('close', () => {
+  clearLargePicture();
+  const { page, picture } = pictureView.dataset;
+  if (page === active && picturesOf(records().get(page)).some(({ id }) => id === picture)) panelPicture = picture;
+  renderPanelPictures();
+});
 pictureView.addEventListener('keydown', event => {
   if (event.target === pictureCaption || !['ArrowLeft', 'ArrowRight'].includes(event.key)) return;
   event.preventDefault();
@@ -6418,16 +6508,10 @@ byId('picture-first').onclick = () => {
 byId('picture-remove').onclick = () => {
   const { page, pictures, index } = shownPicture();
   removedPicture = { page, index, picture: pictures[index] };
+  panelPicture = (pictures[index + 1] || pictures[index - 1])?.id;
   pictureView.close();
   changePictures(page, () => pictures.filter((picture, place) => place !== index));
 };
-for (const pane of editorPanes) {
-  pane.pictures.querySelector('.picture-undo button').onclick = () => {
-    const { page, index, picture } = removedPicture;
-    removedPicture = undefined;
-    changePictures(page, pictures => [...pictures.slice(0, index), picture, ...pictures.slice(index)]);
-  };
-}
 
 // OneDrive keeps each picture once, in the project's Pictures folder. It goes there before the page or snapshot that names it.
 async function sendPictures(project, item) {
@@ -6810,6 +6894,8 @@ const iconLines = {
   close: 'm5 5 10 10M15 5 5 15',
   accept: 'm4 10.5 4 4 8-9',
   back: 'm12 5-5 5 5 5',
+  picture: 'M3 4.5h14v11H3zM3 13l4-4 3.5 3.5L13 10l4 4M13.25 7.5v.01',
+  lines: 'M4 5.5h12M4 9h12M4 12.5h12M4 16h7',
   more: 'M4.5 10h.01M10 10h.01M15.5 10h.01',
   menus: 'M3.5 5.5h13M3.5 10h13M3.5 14.5h13'
 };
@@ -8363,8 +8449,8 @@ async function uploadProjectRtf(directory, name, content, payload, verify = fals
 }
 async function storeProjectRevision(project, document, id, saved, record, verify = false) {
   const descriptor = projectRecordEntry(document, id, saved, record);
-  if (!descriptor.file) return { descriptor };
   await sendPictures(project, record);
+  if (!descriptor.file) return { descriptor };
   const target = await getProjectTextFolder(project);
   const rtf = await uploadProjectRtf(target, projectRtfName(document, id), record,
     { type: 'revision', document, id, saved, record }, verify);
@@ -11426,6 +11512,7 @@ function renderInspectorProperties(doc, entries = records()) {
     writeMetadata(origin, [['Copied from', itemDate(values.restoredFromDate)],
       ['Source device', deviceNames.get(values.restoredFromDevice) || 'Unknown device']]);
   }
+  renderPanelPictures(doc, entries);
   if (inspectorSummary.value !== values.synopsis) inspectorSummary.value = values.synopsis;
   if (inspectorNotes.value !== values.notes) inspectorNotes.value = values.notes;
   if (Number(inspectorWordTarget.value) !== values.wordTarget) inspectorWordTarget.value = values.wordTarget || '';
@@ -13382,12 +13469,10 @@ function clearHistoryPreview() {
 function renderHistoryText(reader, { entry, content }) {
   if (entry.snapshotKind === 'folder') reader.textContent = content.notes || 'No folder notes saved.';
   else reader.innerHTML = manuscriptMarkup(content);
-  const entries = records();
-  const page = entries.get(chapterHistory?.chapter);
-  if (page && standsOutside(entries, page) && content.pictures) {
+  if (content.pictures) {
     const row = document.createElement('ul');
     row.className = 'picture-row';
-    row.append(...pictureItems(page.projectId, picturesOf(content)));
+    row.append(...pictureItems(chapterHistory.project, picturesOf(content)));
     reader.prepend(row);
   }
   renderReadingColours(reader);
@@ -14698,6 +14783,7 @@ function renderPaneFolder(pane, doc, entries) {
   list.replaceChildren(...children.map(([id, item]) => {
     const row = document.createElement('li');
     row.append(itemButton(id, item, pane));
+    row.dataset.item = id;
     return row;
   }));
 }
@@ -14732,7 +14818,6 @@ function renderPaneItem(pane, doc, entries) {
   if (pane.body.contentEditable !== String(enabled)) pane.body.contentEditable = String(enabled);
   pane.body.setAttribute('aria-readonly', String(!enabled));
   const markupChanged = writePaneDocument(pane, doc);
-  renderPagePictures(pane, doc, entries);
   if (folder) renderPaneFolder(pane, doc, entries);
   restoreChapterPosition(pane, doc, markupChanged);
 }
@@ -16255,12 +16340,7 @@ function previewOrInsertPaste(contents, plain = false) {
 function pasteWriting(event) {
   if (!canEditDocument(drafts[active])) return;
   event.preventDefault();
-  // Copied words can bring a picture of themselves along.
-  const pictures = [...event.clipboardData.files].filter(file => file.type.startsWith('image/'));
-  if (pictures.length && !event.clipboardData.getData('text/plain').trim()) {
-    addPictures(pictures, active);
-    return;
-  }
+  if (pastePictures(event)) return;
   previewOrInsertPaste(clipboardEventContents(event), directPasteTarget === event.currentTarget);
 }
 function writingShortcut(event) {
@@ -17551,15 +17631,12 @@ function collectDocumentMatches(pattern) {
   const { text, parts } = indexedSearchText(body);
   findParts = parts;
   findDocumentText = text;
-  const entries = records();
-  findMatches = searchMatches(active, title.value, text, pattern, shownPictures(entries, entries.get(active)));
+  findMatches = searchMatches(active, title.value, text, pattern, picturesOf(records().get(active)));
 }
 function clearFindMarker() {
   highlightRegistry?.delete('quillwright-current-find');
-  for (const pane of editorPanes) {
-    pane.title.classList.remove('find-title-match');
-    pane.pictures.querySelector('.found-caption')?.classList.remove('found-caption');
-  }
+  for (const pane of editorPanes) pane.title.classList.remove('find-title-match');
+  panelCaption.classList.remove('found-caption');
   if (nativeFindRange) {
     const selection = window.getSelection();
     if (selection.rangeCount && selection.getRangeAt(0) === nativeFindRange) selection.removeAllRanges();
@@ -17570,15 +17647,18 @@ function markDocumentMatch(scroll, nativeSelection = false) {
   clearFindMarker();
   const match = findMatches[findIndex];
   if (match === undefined) return;
+  if (scroll && match.field !== 'caption' && byId('layout').dataset.phoneView === 'details') showPhoneWorkspace('editor');
   if (match.field === 'title') {
     title.classList.add('find-title-match');
     if (scroll) title.scrollIntoView({ block: 'nearest' });
     return;
   }
   if (match.field === 'caption') {
-    const picture = activePane.pictures.querySelector('[data-picture="' + match.picture + '"]');
-    picture?.classList.add('found-caption');
-    if (scroll) picture?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+    if (scroll) {
+      showPanelPicture(match.picture);
+      showPhoneWorkspace('details');
+    }
+    panelCaption.classList.toggle('found-caption', panelPicture === match.picture);
     return;
   }
   const start = findParts.find(part => part.end > match.start);
@@ -17627,7 +17707,7 @@ function collectScopeMatches(pattern) {
     const ancestors = folderTrail(entries, item);
     if (folderScope && id !== findFolder.value && !ancestors.includes(findFolder.value)) continue;
     const text = item.kind === 'folder' ? '' : renderedSearchText(item);
-    const matches = searchMatches(id, item.title, text, pattern, shownPictures(entries, item));
+    const matches = searchMatches(id, item.title, text, pattern, picturesOf(item));
     if (!matches.length) continue;
     const path = ancestors.map(key => label(entries.get(key))).join(' › ');
     findGroups.push({ id, item, text, matches, path, first: findMatches.length });
@@ -17683,7 +17763,7 @@ function renderScopeResults() {
 }
 function showScopeSelection(scroll = false) {
   const match = findMatches[findIndex];
-  if (match?.id === active && !byId('editor').hidden && !body.hidden) {
+  if (match?.id === active && !byId('editor').hidden && (match.field === 'caption' || !body.hidden)) {
     findParts = indexedSearchText(body).parts;
     markDocumentMatch(scroll);
   } else clearFindMarker();
@@ -18469,7 +18549,7 @@ function announceWritingState(id, acknowledged) {
   writingChannel.postMessage({
     kind:'state', from:writingClient, id, acknowledged, children, outside: isOutside(entries, record),
     position: workspace.positions[id],
-    fields:{ kind, title:record.title, body:record.body, rich:record.rich, formatted:record.formatted, pictures:record.pictures, projectId:record.projectId, updated:record.updated }
+    fields:{ kind, title:record.title, body:record.body, rich:record.rich, formatted:record.formatted, projectId:record.projectId, updated:record.updated }
   });
 }
 function publishWritingPatch(id, fields) {
@@ -18537,7 +18617,6 @@ if (writingChannel) writingChannel.onmessage = event => {
     fields.rich = sanitizeRich(data.fields.rich);
     fields.formatted = false;
   }
-  if (typeof data.fields.pictures === 'string') fields.pictures = picturesText(picturesOf(data.fields));
   if (writingId) {
     if (data.id !== writingId) return;
     if (data.acknowledged?.client === writingClient && Number.isSafeInteger(data.acknowledged.sequence)) {
@@ -18576,9 +18655,7 @@ if (writingChannel) writingChannel.onmessage = event => {
     if (!fields.title?.trim()) return;
     applyWritingFields(data.id, { title: fields.title.trim().slice(0, 120) });
   } else if (recordKind(record) === 'document') {
-    const { pictures, ...writing } = fields;
-    applyWritingFields(data.id, writing);
-    if (pictures !== undefined) changePictures(data.id, () => picturesOf(fields));
+    applyWritingFields(data.id, fields);
   } else return;
   if (Number.isSafeInteger(data.sequence)) {
     announceWritingState(data.id, { client:data.from, sequence:data.sequence });
