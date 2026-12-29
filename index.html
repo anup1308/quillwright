@@ -3,9 +3,9 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
-<meta name="application-version" content="1.2.53">
+<meta name="application-version" content="1.2.54">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; font-src data:; img-src 'self' data:; connect-src https:; worker-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; font-src data:; img-src 'self' data: blob:; connect-src https:; worker-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'none'">
 <title>Quillwright</title>
 <meta name="apple-mobile-web-app-title" content="Quillwright">
 <link rel="apple-touch-icon" sizes="180x180" href="quillwright-touch.png">
@@ -1004,7 +1004,7 @@ body.writing-only .topbar, body.writing-only #phone-workspace, body.writing-only
 body.writing-only .panel-divider { display: none !important; }
 body.writing-only .layout { display: flex; flex-direction: column; }
 body.writing-only .workspace { flex: 1; }
-body.writing-only .writing-text { --writing-gutter: .85rem; }
+body.writing-only :is(.writing-text, .page-pictures) { --writing-gutter: .85rem; }
 body:not(.writing-only) #show-bookmarks, body.writing-only :is(#editor-layout, #footer-left, #footer-right) { display: none; }
 body.writing-only #app-footer { grid-template-columns: minmax(0, 1fr); }
 body.writing-only #writing-footer { grid-column: 1; border-inline-end: 0; }
@@ -1400,10 +1400,55 @@ body.history-reader { display: block; height: auto; min-height: 100dvh; overflow
   #pane-tabs [aria-selected="true"] { background: var(--active); box-shadow: inset 0 -2px var(--accent); }
   #writing-panes[data-split]:not([data-split="single"]) { grid-template: minmax(0, 1fr) / minmax(0, 1fr); }
   #writing-panes[data-split]:not([data-split="single"]) :is(#writing-divider, .writing-pane:not([data-active])) { display: none; }
-  #writing-panes[data-split=side-by-side] .writing-text { padding-inline: .85rem; }
+  #writing-panes[data-split=side-by-side] :is(.writing-text, .page-pictures) { padding-inline: .85rem; }
   .writing-pane[data-pinned] .pane-heading::after { content: none; }
   .chapter-step { min-width: 36px; }
   .sync-rows > div { grid-template-columns: minmax(6.25rem, .75fr) minmax(0, 1.5fr); }
+}
+/* Pictures stand in one row above the text of a page. More of them are reached by moving the row sideways. */
+.page-pictures { flex: none; padding: .7rem var(--writing-gutter) 0; }
+.picture-row { --picture-height: clamp(5.5rem, 22.5vh, 11.9rem); display: flex; gap: .65rem; margin: 0; padding: 0 0 .3rem; list-style: none; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: thin; scrollbar-color: var(--scroll-thumb) transparent; }
+[data-split=stacked] .picture-row { --picture-height: 5.5rem; }
+.picture-row > li { flex: none; width: min-content; }
+.picture-row .picture { display: block; min-width: 4.5rem; min-height: 0; padding: 0; border: 0; border-radius: 6px; overflow: hidden; background: var(--strip); }
+.picture-row button.picture { cursor: zoom-in; }
+.picture-row .picture:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+.picture-row img { display: block; height: var(--picture-height); max-width: none; margin: 0 auto; }
+.picture-row .found-caption > .picture-caption { background: #ffe3a1; color: #26323a; }
+.picture-caption { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; padding: .2rem .1rem 0; color: var(--muted); font: var(--small-font-size)/1.3 var(--interface-font); overflow-wrap: anywhere; white-space: normal; }
+[data-waiting] > img { display: none; }
+[data-waiting]::after { content: 'Waiting for OneDrive'; margin: auto; padding: .4rem; color: var(--muted); font: var(--small-font-size)/1.3 var(--interface-font); text-align: center; white-space: normal; }
+.picture-row .picture[data-waiting] { display: grid; width: 7rem; height: var(--picture-height); }
+.picture-undo { display: flex; align-items: center; gap: .5rem; margin: 0 0 .3rem; }
+.picture-undo[hidden], #layout.focus-mode .page-pictures, body.phone-typing .page-pictures { display: none; }
+.writing-pane[data-drop-picture] { outline: 2px solid var(--accent); outline-offset: -2px; }
+
+.folder-children[data-cards] { display: grid; grid-template-columns: repeat(auto-fill, minmax(clamp(8.5rem, 30%, 12rem), 1fr)); gap: .75rem; padding: .85rem; }
+.folder-children[data-cards] .item { flex-direction: column; align-items: stretch; justify-content: flex-start; height: 100%; padding: 0; border: 1px solid var(--line); border-radius: 8px; background: var(--panel); overflow: hidden; }
+.folder-children[data-cards] .item:hover, .folder-children[data-cards] .item[aria-current=true] { border-color: var(--accent); }
+.card-face { position: relative; display: grid; place-items: center; flex: none; aspect-ratio: 3 / 2; overflow: hidden; color: var(--muted); font-size: 1.6rem; font-weight: 680; }
+.card-face > img { position: absolute; width: 100%; height: 100%; object-fit: cover; object-position: 50% 30%; }
+.card-face > svg { width: 2.1rem; height: 2.1rem; }
+.folder-children[data-cards] .item-name { padding: .5rem .6rem 0; font-weight: 680; white-space: normal; }
+.folder-children[data-cards] .item > :last-child { padding-block-end: .55rem; }
+.card-summary { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; padding: .1rem .6rem 0; color: var(--muted); font-size: var(--small-font-size); line-height: 1.35; white-space: normal; }
+
+#picture-view { width: calc(100vw - 3rem); height: calc(100dvh - 3rem); max-width: none; max-height: none; padding: 0; overflow: hidden; }
+#picture-view[open] { display: grid; grid-template: auto minmax(0, 1fr) auto / minmax(0, 1fr); }
+.picture-bar { display: flex; align-items: center; gap: .25rem; padding: .35rem .5rem; background: var(--strip); }
+.picture-bar[hidden] { display: none; }
+.picture-bar .icon-button { flex: none; width: 2.25rem; min-height: 2.25rem; }
+.picture-space { flex: 1; }
+#picture-count { min-width: 3.6rem; text-align: center; }
+#picture-tools { flex-wrap: wrap; justify-content: flex-end; }
+#picture-caption { flex: 1 1 11rem; min-width: 0; width: auto; margin: 0; }
+#picture-first, #picture-remove { flex: none; min-height: 2.25rem; }
+#picture-remove { color: var(--danger); }
+#picture-area { display: flex; overflow: auto; overscroll-behavior: contain; touch-action: pan-x pan-y; background: var(--page); }
+#picture-large { flex: none; margin: auto; cursor: zoom-in; user-select: none; }
+@media screen and (max-width: 650px) {
+  #picture-view { width: 100vw; height: 100dvh; margin: 0; border: 0; border-radius: 0; }
+  #picture-caption { font-size: var(--mobile-input-font-size); }
 }
 </style>
 <!--
@@ -1906,6 +1951,7 @@ async function startQuillwright() {
     <summary>Chapter</summary>
     <div class="menu-items">
       <button id="new" disabled>New Chapter</button><button id="new-folder" hidden>New Folder</button><button id="new-outside-folder" hidden>New Folder Beside Manuscript</button>
+      <button type="button" id="add-picture" title="For pages and folders beside Manuscript" disabled>Add Picture…</button><input type="file" id="picture-files" accept="image/*" multiple hidden>
       <button type="button" id="open-quick-note" class="menu-section" aria-haspopup="dialog" disabled><span>Quick Note…</span><kbd aria-hidden="true">Ctrl+Shift+N</kbd></button>
       <button id="rename-item" class="menu-section" disabled>Rename Chapter</button><button id="properties-item" disabled>Properties</button>
       <button id="open-writing-window" hidden disabled>Open Writing Window</button>
@@ -2157,6 +2203,7 @@ async function startQuillwright() {
                 </div>
               </details>
             </div>
+            <div class="page-pictures" hidden><ul class="picture-row" aria-label="Pictures on this page"></ul><p class="picture-undo hint" hidden><span role="status">Picture removed.</span> <button type="button">Undo</button></p></div>
             <div id="body" class="writing-text" role="textbox" aria-label="Chapter text" aria-multiline="true" contenteditable="false" autocapitalize="sentences" autocorrect="on" data-placeholder="Start writing here…"></div>
             <div id="folder-view" class="pane-folder" hidden>
               <ul id="folder-children" class="folder-children"></ul>
@@ -2175,6 +2222,7 @@ async function startQuillwright() {
               <input id="split-title" class="writing-title" aria-label="Second chapter title" maxlength="180" placeholder="Untitled">
               <button type="button" class="finish-typing">Done</button>
             </div>
+            <div class="page-pictures" hidden><ul class="picture-row" aria-label="Pictures on this page"></ul><p class="picture-undo hint" hidden><span role="status">Picture removed.</span> <button type="button">Undo</button></p></div>
             <div id="split-body" class="writing-text" role="textbox" aria-label="Second view of chapter text" aria-multiline="true" contenteditable="false" autocapitalize="sentences" autocorrect="on" data-placeholder="Start writing here…"></div>
             <div class="pane-folder" hidden>
               <ul class="folder-children"></ul>
@@ -2602,6 +2650,18 @@ async function startQuillwright() {
     </div>
     <div id="find-status-strip" role="status"><span id="find-summary">0 matches</span><span id="find-item-count" hidden></span></div>
   </form>
+</dialog>
+<dialog id="picture-view" aria-labelledby="picture-count">
+  <div class="picture-bar">
+    <button type="button" id="picture-previous" class="icon-button" aria-label="Previous picture" title="Previous picture"><svg class="format-icon" viewBox="0 0 20 20" fill="none" stroke="currentColor" aria-hidden="true"><path d="m12 5-5 5 5 5"/></svg></button><span id="picture-count" role="status"></span><button type="button" id="picture-next" class="icon-button" aria-label="Next picture" title="Next picture"><svg class="format-icon" viewBox="0 0 20 20" fill="none" stroke="currentColor" aria-hidden="true"><path d="m8 5 5 5-5 5"/></svg></button>
+    <span class="picture-space"></span>
+    <button type="button" id="picture-smaller" class="icon-button" aria-label="Smaller" title="Smaller"><svg class="format-icon" viewBox="0 0 20 20" fill="none" stroke="currentColor" aria-hidden="true"><path d="M4.5 10h11"/></svg></button><button type="button" id="picture-larger" class="icon-button" aria-label="Larger" title="Larger"><svg class="format-icon" viewBox="0 0 20 20" fill="none" stroke="currentColor" aria-hidden="true"><path d="M4.5 10h11M10 4.5v11"/></svg></button><button type="button" id="picture-close" class="icon-button" aria-label="Close" title="Close"><svg class="format-icon" viewBox="0 0 20 20" fill="none" stroke="currentColor" aria-hidden="true"><path d="m5 5 10 10M15 5 5 15"/></svg></button>
+  </div>
+  <div id="picture-area"><img id="picture-large" alt="" draggable="false"></div>
+  <div id="picture-tools" class="picture-bar">
+    <input id="picture-caption" aria-label="Caption" placeholder="Caption" maxlength="200" enterkeyhint="done" autocomplete="off">
+    <button type="button" id="picture-first">Make First</button><button type="button" id="picture-remove">Remove</button>
+  </div>
 </dialog>
 <dialog id="quick-note" aria-labelledby="quick-note-heading" aria-describedby="quick-note-about">
   <form id="quick-note-form">
@@ -5484,7 +5544,7 @@ const editorPanes = ['first-pane', 'second-pane'].map(id => {
     itemIcon: region.querySelector('.pane-item-icon'),
     heading: region.querySelector('.pane-heading'),
     steps: [...region.querySelectorAll('[data-chapter-step]')],
-    folder: region.querySelector('.pane-folder'), empty: region.querySelector('.pane-empty'), id: '' };
+    pictures: region.querySelector('.page-pictures'), folder: region.querySelector('.pane-folder'), empty: region.querySelector('.pane-empty'), id: '' };
 });
 const [firstPane, secondPane] = editorPanes;
 let activePane = firstPane;
@@ -5573,7 +5633,7 @@ const snapshotName = new RegExp('^quillwright-snapshot-(removed-)?(' + uuidPatte
 const purgeName = new RegExp('^quillwright-purged-(' + uuidPattern + ')--(' + uuidPattern + ')\\.json$');
 const projectFolderDescription = new RegExp('^Quillwright project (' + uuidPattern + ')$');
 const projectFolderSuffix = new RegExp(' \\[Quillwright (' + uuidPattern + ')\\]$');
-const projectSections = { files: 'Files', snapshots: 'Snapshots', data: 'Data' };
+const projectSections = { files: 'Files', snapshots: 'Snapshots', data: 'Data', pictures: 'Pictures' };
 const projectManifestFormat = 'quillwright-project-folder';
 const settingsFolderName = 'Quillwright Settings (keep)';
 const projectFolderWaiting = ' Sync again to finish organizing its OneDrive files.';
@@ -5965,10 +6025,476 @@ function newPageHeadings(entries, parentId) {
   const top = outsideFolderOf(entries, { projectId, parentId });
   return Object.entries(pageHeadings).find(([name]) => top === outsideFolderId(projectId, name))?.[1] || [];
 }
+// Pictures stand in a row above the text of a page beside Manuscript. The page only names them, one on each line: the picture's
+// fingerprint and its caption. The picture itself is a file that never changes, kept on each device and once in OneDrive.
+const pictureName = /^[0-9a-f]{64}$/;
+const pictureCaption = byId('picture-caption');
+const pictureSide = 2560;
+const smallPictureSide = 800;
+function picturesOf(item) {
+  const found = new Map();
+  for (const line of typeof item?.pictures === 'string' ? item.pictures.split('\n') : []) {
+    const id = line.slice(0, 64);
+    if (pictureName.test(id) && !found.has(id)) found.set(id, { id, caption: line.slice(65).trim().slice(0, pictureCaption.maxLength) });
+  }
+  return [...found.values()];
+}
+function picturesText(pictures) {
+  return pictures.map(({ id, caption = '' }) => (id + ' ' + caption.replace(/\s+/g, ' ')).trim()).join('\n');
+}
+// A chapter shows none. A page that was moved into Manuscript keeps its pictures for when it leaves again.
+let writingOutside = false; // Told to a writing window by the main window, which has the folders.
+function standsOutside(entries, item) { return Boolean(item) && (writingId ? writingOutside : isOutside(entries, item)); }
+function shownPictures(entries, item) { return recordKind(item) === 'document' && standsOutside(entries, item) ? picturesOf(item) : []; }
+function takesPictures(entries, id) {
+  const item = entries.get(id);
+  return standsOutside(entries, item) && visibleRecord(entries, item) && (!writingId || recordKind(item) === 'document');
+}
+
+// Each picture is kept in full and small, by project, so a project can leave the device with everything in it.
+const pictureStorage = (mode, action) => deviceDatabase('quillwright-pictures', 'pictures', mode, action);
+const pictureKey = (project, id, part = '') => project + '/' + id + part;
+// ponytail: small pictures stay in memory until Quillwright closes, about 0.1 MB each. Let go of the oldest if a project has thousands.
+const smallPictures = new Map();
+async function fingerprint(bytes) {
+  return Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256', bytes)), byte => byte.toString(16).padStart(2, '0')).join('');
+}
+// Drawn again at the size asked for, which also leaves out the place where a photo was taken.
+async function drawPicture(file, side) {
+  const url = URL.createObjectURL(file);
+  try {
+    const image = new Image();
+    await new Promise((resolve, reject) => { Object.assign(image, { onload: resolve, onerror: reject, src: url }); });
+    const { naturalWidth, naturalHeight } = image;
+    const scale = Math.min(1, side / Math.max(naturalWidth, naturalHeight));
+    const canvas = document.createElement('canvas');
+    canvas.width = Math.max(1, Math.round(naturalWidth * scale));
+    canvas.height = Math.max(1, Math.round(naturalHeight * scale));
+    const context = canvas.getContext('2d');
+    context.fillStyle = '#fff';
+    context.fillRect(0, 0, canvas.width, canvas.height);
+    context.imageSmoothingQuality = 'high';
+    context.drawImage(image, 0, 0, canvas.width, canvas.height);
+    let drawn;
+    for (const quality of [.88, .78, .68]) {
+      drawn = await new Promise(resolve => canvas.toBlob(resolve, 'image/jpeg', quality));
+      if (!drawn || drawn.size < 1000000) break;
+    }
+    return await drawn.arrayBuffer();
+  } catch { throw new TypeError('This file is not a picture that can be opened here.'); }
+  finally { URL.revokeObjectURL(url); }
+}
+async function keepPicture(project, id, bytes, drive) {
+  const small = await drawPicture(new Blob([bytes]), smallPictureSide);
+  await pictureStorage('readwrite', store => {
+    store.put(bytes, pictureKey(project, id));
+    store.put(small, pictureKey(project, id, '/small'));
+    if (drive) store.put(drive, pictureKey(project, id, '/sent'));
+  });
+}
+async function findPicture(project, id, part = '') {
+  const read = () => pictureStorage('readonly', store => store.get(pictureKey(project, id, part)));
+  const found = await read();
+  if (found) return found;
+  // A page that moved here from another project brings its pictures along.
+  const other = (await pictureStorage('readonly', store => store.getAllKeys())).find(key => key.endsWith('/' + id));
+  if (!other) return;
+  await pictureStorage('readwrite', store => {
+    for (const kept of ['', '/small']) {
+      store.get(other + kept).onsuccess = event => store.put(event.target.result, pictureKey(project, id, kept));
+    }
+  });
+  return read();
+}
+function forgetPictures(project) {
+  return pictureStorage('readwrite', store => store.delete(IDBKeyRange.bound(project + '/', project + '0')));
+}
+
+async function fillPicture(image) {
+  const { project, picture } = image.dataset;
+  if (!smallPictures.has(picture)) {
+    let bytes = await findPicture(project, picture, '/small');
+    if (!bytes && await fetchPicture(project, picture).catch(() => false)) bytes = await findPicture(project, picture, '/small');
+    if (bytes && !smallPictures.has(picture)) smallPictures.set(picture, URL.createObjectURL(new Blob([bytes], { type: 'image/jpeg' })));
+  }
+  const url = smallPictures.get(picture);
+  image.parentElement?.toggleAttribute('data-waiting', !url);
+  if (url) image.src = url;
+}
+function pictureImage(project, { id, caption }) {
+  const image = document.createElement('img');
+  image.alt = caption || 'Picture';
+  image.decoding = 'sync';
+  image.draggable = false;
+  Object.assign(image.dataset, { project, picture: id });
+  if (smallPictures.has(id)) image.src = smallPictures.get(id);
+  else queueMicrotask(() => fillPicture(image).catch(() => image.parentElement?.toggleAttribute('data-waiting', true)));
+  return image;
+}
+function fillWaitingPictures() {
+  for (const image of document.querySelectorAll('[data-waiting] > img[data-picture]')) fillPicture(image).catch(() => {});
+}
+window.addEventListener('focus', fillWaitingPictures);
+function pictureItems(project, pictures, open) {
+  return pictures.map((picture, index) => {
+    const item = document.createElement('li');
+    const face = document.createElement(open ? 'button' : 'span');
+    face.className = 'picture';
+    if (open) {
+      face.type = 'button';
+      face.setAttribute('aria-label', 'Open picture ' + (index + 1) + (picture.caption && ': ' + picture.caption));
+      face.onclick = () => open(picture.id);
+    }
+    face.append(pictureImage(project, picture));
+    item.dataset.picture = picture.id;
+    item.append(face);
+    if (picture.caption) {
+      const caption = document.createElement('span');
+      caption.className = 'picture-caption';
+      caption.textContent = picture.caption;
+      item.append(caption);
+    }
+    return item;
+  });
+}
+let removedPicture; // Can be brought back until its page is left.
+function renderPagePictures(pane, doc, entries) {
+  if (!editorPanes.some(item => item.id === removedPicture?.page)) removedPicture = undefined;
+  const pictures = shownPictures(entries, doc);
+  const removed = removedPicture?.page === pane.id && removedPicture;
+  pane.pictures.hidden = !pictures.length && !removed;
+  const shows = pane.id + '\n' + picturesText(pictures);
+  pane.pictures.querySelector('.picture-undo').hidden = !removed;
+  if (pane.pictures.dataset.shows === shows) return;
+  pane.pictures.dataset.shows = shows;
+  const page = pane.id;
+  pane.pictures.querySelector('.picture-row').replaceChildren(...pictureItems(doc?.projectId, pictures, id => openPicture(page, id)));
+  if (pictureView.open && pictureView.dataset.page === page) renderPictureView();
+}
+// Pages in a folder beside Manuscript show as cards.
+function renderCards(list, children, pane, project) {
+  const shows = JSON.stringify([active, children.map(([id, item]) => [id, item.kind, item.title, item.synopsis, item.pictures])]);
+  if (list.dataset.cards === shows) return;
+  list.dataset.cards = shows;
+  list.replaceChildren(...children.map(([id, item]) => {
+    const row = document.createElement('li');
+    const button = itemButton(id, item, pane);
+    const face = document.createElement('span');
+    const [picture] = recordKind(item) === 'document' ? picturesOf(item) : [];
+    face.className = 'card-face';
+    if (picture) face.append(pictureImage(project, picture));
+    else {
+      face.setAttribute('aria-hidden', 'true');
+      face.append(item.kind === 'folder' ? drawnIcon('folder') : Array.from(label(item))[0].toUpperCase());
+    }
+    button.querySelector('.glyph').replaceWith(face);
+    if (item.synopsis) {
+      const summary = document.createElement('span');
+      summary.className = 'card-summary';
+      summary.textContent = item.synopsis;
+      button.append(summary);
+    }
+    row.append(button);
+    return row;
+  }));
+}
+function refreshPictures() {
+  const entries = records();
+  for (const pane of editorPanes) {
+    if (pane.region.hidden) continue;
+    const doc = entries.get(pane.id);
+    renderPagePictures(pane, doc, entries);
+    if (doc?.kind === 'folder') renderPaneFolder(pane, doc, entries);
+  }
+  refreshOpenSearch();
+}
+function changePictures(id, change) {
+  const pictures = picturesText(change(picturesOf(records().get(id))));
+  if (writingId) {
+    drafts[id].pictures = pictures;
+    publishWritingPatch(id, { pictures });
+  } else {
+    applyItemProperties(id, { pictures });
+    announceWritingState(id);
+  }
+  refreshPictures();
+}
+
+// On a page the pictures are added to it. In a folder each one becomes a page of its own.
+async function addPictures(files, id) {
+  const entries = records();
+  if (!takesPictures(entries, id)) {
+    status('Pictures go on pages beside Manuscript, such as Notes or Places.', 'Not added');
+    return;
+  }
+  const { kind, projectId: project } = entries.get(id);
+  const added = [];
+  let problem = '';
+  status('Adding picture…', 'Adding');
+  for (const file of files) {
+    try {
+      const bytes = await drawPicture(file, pictureSide);
+      const picture = { id: await fingerprint(bytes) };
+      await keepPicture(project, picture.id, bytes);
+      added.push([file, picture]);
+    } catch (error) {
+      problem ||= !(error instanceof TypeError) ? 'Device storage is unavailable or full. “' + file.name + '” was not added.' :
+        '“' + file.name + '” cannot be opened as a picture here. ' + (/\.hei[cf]$/i.test(file.name) ?
+          'Add it on the iPhone, or save it as JPEG first.' : 'Choose a JPEG or PNG picture.');
+    }
+  }
+  if (project !== projectId || !takesPictures(records(), id)) problem ||= 'The page changed. Add the picture again.';
+  else if (kind !== 'folder') {
+    if (added.length) changePictures(id, pictures => [...pictures, ...added.map(([, picture]) => picture)]);
+  } else {
+    for (const [file, picture] of added) {
+      routeBinderToUnpinnedPane();
+      makePage(file.name.replace(/\.[^.]+$/, '').replace(/^image$/i, 'Picture').slice(0, 180), id);
+      changePictures(active, () => [picture]);
+      toggleBinder(false);
+    }
+  }
+  status(problem || (added.length > 1 ? added.length + ' pictures added.' : 'Picture added.'), problem ? 'Not added' : 'Saved');
+  if (!problem) phoneMessage.hidden = true; // The picture itself shows it.
+}
+const pictureFiles = byId('picture-files');
+let picturePlace = '';
+byId('add-picture').onclick = () => {
+  picturePlace = active;
+  pictureFiles.click();
+};
+pictureFiles.onchange = () => {
+  const files = [...pictureFiles.files];
+  pictureFiles.value = '';
+  addPictures(files, picturePlace);
+};
+let pictureMark;
+function markPictureDrop(place) {
+  if (pictureMark === place?.element) return;
+  for (const name of ['data-drop', 'data-drop-picture']) pictureMark?.removeAttribute(name);
+  pictureMark = place?.element;
+  pictureMark?.setAttribute(place.row ? 'data-drop' : 'data-drop-picture', 'inside');
+}
+// Files are never opened in place of Quillwright, wherever they are dropped.
+for (const type of ['dragover', 'drop']) {
+  document.addEventListener(type, event => {
+    if (!event.dataTransfer?.types.includes('Files')) return;
+    event.preventDefault();
+    const row = event.target.closest?.('[data-binder-id]');
+    const pane = editorPanes.find(item => item.region.contains(event.target));
+    const id = row?.dataset.binderId || pane?.id;
+    const place = !document.querySelector('dialog:modal') && takesPictures(records(), id) && { id, row, element: row || pane.region };
+    event.dataTransfer.dropEffect = place ? 'copy' : 'none';
+    markPictureDrop(type === 'dragover' && place);
+    if (type === 'drop' && (place || pane)) addPictures([...event.dataTransfer.files], id);
+  });
+}
+document.addEventListener('dragleave', event => { if (!event.relatedTarget) markPictureDrop(); });
+
+const pictureView = byId('picture-view');
+const pictureArea = byId('picture-area');
+const largePicture = byId('picture-large');
+const largestZoom = 6;
+let pictureZoom = 1;
+function openPicture(page, id) {
+  Object.assign(pictureView.dataset, { page, picture: id });
+  pictureView.showModal();
+  renderPictureView();
+}
+function shownPicture() {
+  const { page, picture } = pictureView.dataset;
+  const pictures = picturesOf(records().get(page));
+  return { page, pictures, index: pictures.findIndex(({ id }) => id === picture) };
+}
+function renderPictureView() {
+  const { page, pictures, index } = shownPicture();
+  if (index < 0) { pictureView.close(); return; }
+  const doc = records().get(page);
+  const { id, caption } = pictures[index];
+  byId('picture-count').textContent = (index + 1) + ' of ' + pictures.length;
+  byId('picture-previous').disabled = !index;
+  byId('picture-next').disabled = index === pictures.length - 1;
+  byId('picture-first').disabled = !index;
+  byId('picture-tools').hidden = !canEditDocument(doc);
+  if (document.activeElement !== pictureCaption) pictureCaption.value = caption;
+  largePicture.alt = caption || 'Picture';
+  if (largePicture.dataset.picture !== id) showLargePicture(doc.projectId, id).catch(() => pictureArea.toggleAttribute('data-waiting', true));
+}
+async function showLargePicture(project, id) {
+  largePicture.dataset.picture = id;
+  let bytes = await findPicture(project, id);
+  if (!bytes && await fetchPicture(project, id).catch(() => false)) bytes = await findPicture(project, id);
+  if (largePicture.dataset.picture !== id) return;
+  clearLargePicture();
+  pictureArea.toggleAttribute('data-waiting', !bytes);
+  if (!bytes) return;
+  largePicture.dataset.picture = id;
+  largePicture.src = URL.createObjectURL(new Blob([bytes], { type: 'image/jpeg' }));
+}
+function clearLargePicture() {
+  URL.revokeObjectURL(largePicture.src);
+  largePicture.removeAttribute('src');
+  largePicture.removeAttribute('style');
+  delete largePicture.dataset.picture;
+}
+// The point under the finger or the mouse stays where it is.
+function zoomPicture(zoom, x, y) {
+  const { naturalWidth, naturalHeight } = largePicture;
+  if (!naturalWidth) return;
+  pictureZoom = Math.max(1, Math.min(largestZoom, zoom));
+  const area = pictureArea.getBoundingClientRect();
+  x ??= area.left + area.width / 2;
+  y ??= area.top + area.height / 2;
+  const before = largePicture.getBoundingClientRect();
+  const width = naturalWidth * Math.min(1, area.width / naturalWidth, area.height / naturalHeight) * pictureZoom;
+  largePicture.style.width = Math.floor(width) + 'px';
+  largePicture.style.height = Math.floor(width * naturalHeight / naturalWidth) + 'px';
+  const after = largePicture.getBoundingClientRect();
+  if (before.width) {
+    pictureArea.scrollLeft += after.left + (x - before.left) / before.width * after.width - x;
+    pictureArea.scrollTop += after.top + (y - before.top) / before.height * after.height - y;
+  }
+  byId('picture-smaller').disabled = pictureZoom === 1;
+  byId('picture-larger').disabled = pictureZoom === largestZoom;
+}
+function stepPicture(step) {
+  const { pictures, index } = shownPicture();
+  const next = pictures[index + step];
+  if (!next) return;
+  pictureCaption.blur();
+  pictureView.dataset.picture = next.id;
+  renderPictureView();
+}
+largePicture.onload = () => zoomPicture(1);
+window.addEventListener('resize', () => { if (pictureView.open) zoomPicture(pictureZoom); });
+byId('picture-smaller').onclick = () => zoomPicture(pictureZoom / 1.5);
+byId('picture-larger').onclick = () => zoomPicture(pictureZoom * 1.5);
+byId('picture-previous').onclick = () => stepPicture(-1);
+byId('picture-next').onclick = () => stepPicture(1);
+byId('picture-close').onclick = () => pictureView.close();
+pictureView.addEventListener('close', clearLargePicture);
+pictureView.addEventListener('keydown', event => {
+  if (event.target === pictureCaption || !['ArrowLeft', 'ArrowRight'].includes(event.key)) return;
+  event.preventDefault();
+  stepPicture(event.key === 'ArrowLeft' ? -1 : 1);
+});
+// A mouse moves an enlarged picture by dragging it. A finger scrolls it.
+let pictureDragged = false;
+pictureArea.onpointerdown = () => { pictureDragged = false; };
+pictureArea.onpointermove = event => {
+  if (event.pointerType !== 'mouse' || event.buttons !== 1 || !event.movementX && !event.movementY) return;
+  pictureDragged = true;
+  pictureArea.scrollLeft -= event.movementX;
+  pictureArea.scrollTop -= event.movementY;
+};
+largePicture.onclick = event => {
+  if (!pictureDragged) zoomPicture(pictureZoom > 1 ? 1 : 2.5, event.clientX, event.clientY);
+};
+pictureArea.addEventListener('wheel', event => {
+  if (!event.ctrlKey) return;
+  event.preventDefault();
+  zoomPicture(pictureZoom * Math.exp(-event.deltaY / 300), event.clientX, event.clientY);
+}, { passive: false });
+// Two fingers on an iPhone.
+let pinchedFrom = 1;
+for (const type of ['gesturestart', 'gesturechange']) {
+  pictureArea.addEventListener(type, event => {
+    event.preventDefault();
+    if (type === 'gesturestart') pinchedFrom = pictureZoom;
+    else zoomPicture(pinchedFrom * event.scale, event.clientX, event.clientY);
+  });
+}
+pictureCaption.oninput = () => {
+  const { page, pictures, index } = shownPicture();
+  if (index >= 0) changePictures(page, () => pictures.map((picture, place) => place === index ? { ...picture, caption: pictureCaption.value } : picture));
+};
+pictureCaption.onkeydown = event => {
+  if (event.key === 'Enter' && !event.isComposing) pictureCaption.blur();
+};
+byId('picture-first').onclick = () => {
+  const { page, pictures, index } = shownPicture();
+  changePictures(page, () => [pictures[index], ...pictures.filter((picture, place) => place !== index)]);
+};
+byId('picture-remove').onclick = () => {
+  const { page, pictures, index } = shownPicture();
+  removedPicture = { page, index, picture: pictures[index] };
+  pictureView.close();
+  changePictures(page, () => pictures.filter((picture, place) => place !== index));
+};
+for (const pane of editorPanes) {
+  pane.pictures.querySelector('.picture-undo button').onclick = () => {
+    const { page, index, picture } = removedPicture;
+    removedPicture = undefined;
+    changePictures(page, pictures => [...pictures.slice(0, index), picture, ...pictures.slice(index)]);
+  };
+}
+
+// OneDrive keeps each picture once, in the project's Pictures folder. It goes there before the page or snapshot that names it.
+async function sendPictures(project, item) {
+  for (const { id } of picturesOf(item)) await sendPicture(project, id);
+}
+async function sendPicture(project, id) {
+  const { drive } = folder;
+  const sent = pictureKey(project, id, '/sent');
+  if (await pictureStorage('readonly', store => store.get(sent)) === drive) return;
+  const bytes = await findPicture(project, id);
+  if (!bytes) return; // It came with the page from another device and is still on its way here.
+  const directory = await getProjectSection(project, 'pictures');
+  const name = id + '.jpg';
+  try {
+    await request(driveItemPath(drive, directory.id) + ':/' + name + ':/content?@microsoft.graph.conflictBehavior=fail', {
+      method: 'PUT', headers: { 'Content-Type': 'image/jpeg', 'If-None-Match': '*' }, body: bytes
+    });
+  } catch (error) {
+    if (![409, 412].includes(error.status) || !await findProjectFile(directory, drive, name)) throw error;
+  }
+  if (folder?.drive !== drive) throw new Error('OneDrive account changed. Try again.');
+  await pictureStorage('readwrite', store => store.put(drive, sent));
+}
+const picturesAskedAt = new Map();
+const picturesOnTheWay = new Map();
+function fetchPicture(project, id) {
+  const key = pictureKey(project, id);
+  if (!picturesOnTheWay.has(key)) picturesOnTheWay.set(key, downloadPicture(project, id).finally(() => picturesOnTheWay.delete(key)));
+  return picturesOnTheWay.get(key);
+}
+async function downloadPicture(project, id) {
+  if (!auth || !navigator.onLine || !folder || Date.now() - picturesAskedAt.get(id) < 30 * 60000) return false;
+  const { drive } = folder;
+  // One that is not in its own project came along with a page from another.
+  for (const [owner, directory] of [...cloudProjectFolders].sort(([a], [b]) => (b === project) - (a === project))) {
+    const file = await findProjectFile(directory, drive, projectSections.pictures + '/' + id + '.jpg');
+    const bytes = file && await (await oneDriveFileResponse(file.id)).arrayBuffer();
+    if (!bytes || await fingerprint(bytes) !== id) continue;
+    await keepPicture(project, id, bytes, owner === project && drive);
+    if (owner !== project) await sendPicture(project, id);
+    return true;
+  }
+  picturesAskedAt.set(id, Date.now());
+  return false;
+}
+// Every picture of every project comes to this device, a few at a time, without holding up a sync.
+let fetchingPictures;
+function fetchPictures() {
+  fetchingPictures ||= (async () => {
+    const kept = new Set(await pictureStorage('readonly', store => store.getAllKeys()));
+    const missing = new Map([...records().values()].flatMap(item => picturesOf(item).map(({ id }) => [pictureKey(item.projectId, id), [item.projectId, id]])));
+    const queue = [...missing].filter(([key]) => !kept.has(key)).map(([, picture]) => picture);
+    let problems = 0;
+    await Promise.all([1, 2, 3].map(async () => {
+      while (queue.length && problems < 3) {
+        const [project, id] = queue.shift();
+        try { if (!await findPicture(project, id)) await fetchPicture(project, id); }
+        catch { problems++; } // Tried again after the next sync.
+      }
+    }));
+    fillWaitingPictures();
+  })().catch(() => {}).finally(() => { fetchingPictures = undefined; });
+}
 function label(doc) { return doc.title.trim() || 'Untitled'; }
 function hasItemData(item) {
   return Boolean(item && (item.title || item.body || item.base || item.writingStatus || item.notes || item.colourLabel ||
-    item.synopsis || item.wordTarget || item.keptEmpty || item.excludeFromCompile === true));
+    item.synopsis || item.pictures || item.wordTarget || item.keptEmpty || item.excludeFromCompile === true));
 }
 function hasChapterBookmarks(id) {
   return Object.values(workspace.bookmarks).some(bookmark => bookmark.chapter === id && !bookmark.removed);
@@ -6763,6 +7289,11 @@ function makeDraft(text = '', name = '', parentId = currentDestination(), format
   const created = new Date().toISOString();
   drafts[id] = { title: name, body: text, projectId, parentId, formatted, rich, created, updated: created, dirty: true };
   openDocument(id, { trackSetup });
+}
+// A page beside Manuscript can start with headings.
+function makePage(name, parentId) {
+  const headings = newPageHeadings(records(), parentId);
+  makeDraft(headings.join('\n\n'), name, parentId, false, newDocumentMarkup(headings));
 }
 // New text has the letters and spacing chosen in Settings.
 function newParagraph(text = '', bold = false) {
@@ -7748,7 +8279,7 @@ async function loadRevision(revision) {
 // The same file is not downloaded again when Quillwright opens and the chapter on this device came from it, unchanged.
 function downloadedHead(id, head) {
   const draft = drafts[id];
-  if (!head.rtf || !head.tag || !draft || draft.dirty || draft.base !== head.id || draft.fileTag !== head.tag || draft.owner !== folder?.drive) return;
+  if (!head.rtf || !head.tag || !draft || draft.pictures === undefined || draft.dirty || draft.base !== head.id || draft.fileTag !== head.tag || draft.owner !== folder?.drive) return;
   const authored = draft.authoredRevision?.id === head.id;
   return normalizeCloudDocument(authored ? { ...draft, parentRevision: draft.authoredRevision.parent, sourceDevice } : draft);
 }
@@ -7795,7 +8326,7 @@ function projectRecordEntry(id, revision, saved, record) {
   const { body, rich, ...metadata } = record;
   if (record.kind !== 'document') return { saved, record: { ...metadata, ...(body ? { body, rich } : {}) } };
   // The project file is read at every sync and lists every version, so what may be long stays in the chapter's own file only.
-  const { notes, synopsis, ...listed } = metadata;
+  const { notes, synopsis, pictures, ...listed } = metadata;
   return { saved, file: projectRevisionPath(id, revision), record: listed };
 }
 async function uploadProjectRtf(directory, name, content, payload, verify = false) {
@@ -7819,9 +8350,9 @@ async function uploadProjectRtf(directory, name, content, payload, verify = fals
     throw new Error('OneDrive could not confirm the RTF upload.');
   }
   if (verify) {
-    // A saved revision lists its details in another order than one read back, so both take the same form first.
+    // A saved version can list its details in another order than one read back, or lack some an older Quillwright did not know, so both take the same form first.
     const comparable = value => value?.type === 'snapshot'
-      ? { ...value, snapshot: { ...value.snapshot, name: undefined, renamedAt: undefined, note: undefined, noteUpdatedAt: undefined } }
+      ? { ...value, snapshot: { ...value.snapshot, content: chapterContent(value.snapshot.content), name: undefined, renamedAt: undefined, note: undefined, noteUpdatedAt: undefined } }
       : { ...value, record: normalizeCloudDocument(value?.record) };
     const downloaded = await downloadOneDriveRtf(uploaded.id);
     if (JSON.stringify(comparable(downloaded)) !== JSON.stringify(comparable(payload))) {
@@ -7833,12 +8364,14 @@ async function uploadProjectRtf(directory, name, content, payload, verify = fals
 async function storeProjectRevision(project, document, id, saved, record, verify = false) {
   const descriptor = projectRecordEntry(document, id, saved, record);
   if (!descriptor.file) return { descriptor };
+  await sendPictures(project, record);
   const target = await getProjectTextFolder(project);
   const rtf = await uploadProjectRtf(target, projectRtfName(document, id), record,
     { type: 'revision', document, id, saved, record }, verify);
   return { descriptor, rtf };
 }
 async function storeProjectSnapshot(snapshot, verify = false) {
+  await sendPictures(snapshot.project, snapshot.content);
   const target = await getProjectSection(snapshot.project, 'snapshots');
   const content = snapshot.kind === 'folder' ? { body: snapshot.content.notes || '' } : snapshot.content;
   return uploadProjectRtf(target, projectRtfName(snapshot.chapter, snapshot.id), content,
@@ -8447,6 +8980,8 @@ async function updateLibrary(restorePosition, follow = true, quick = false) {
       drafts[id] = { ...latest.doc, base: latest.id, owner: folder.drive, dirty: false };
     }
     const kept = drafts[id];
+    // A page kept by an older Quillwright does not know its pictures yet.
+    if (kept.base === latest.id) kept.pictures ??= latest.doc.pictures;
     if (latest.rtf && kept.base === latest.id && !kept.dirty) {
       kept.fileTag = ['title', 'body', 'rich'].every(field => kept[field] === latest.doc[field]) ? latest.tag : undefined;
     }
@@ -8463,6 +8998,7 @@ async function updateLibrary(restorePosition, follow = true, quick = false) {
   if (legacySetup && !workspace.editorSetups[legacySetup.id] && cloud.has(legacySetup.id)) {
     rememberWorkspace(false, { editorSetup: legacySetup });
   }
+  fetchPictures();
   return stylesStored && styles.every(Boolean);
 }
 function fail(error) { status(error.message || String(error), 'Details'); }
@@ -8897,7 +9433,7 @@ function renderSyncConflicts() {
   if (!id) return;
   const local = drafts[id];
   const remote = cloud.get(id)[0].doc;
-  const [left, right] = snapshotDifferences(label(local) + '\n\n' + local.body, label(remote) + '\n\n' + remote.body);
+  const [left, right] = snapshotDifferences(comparedText(local), comparedText(remote));
   byId('conflict-local').replaceChildren(left);
   byId('conflict-remote').replaceChildren(right);
   for (const action of ['keep-both', 'use-local', 'use-remote']) byId('conflict-' + action).disabled = busy || resolvingConflict;
@@ -9618,8 +10154,7 @@ function beginBinderName(kind, id, parentId) {
     }
     routeBinderToUnpinnedPane();
     if (kind === 'document') {
-      const headings = newPageHeadings(current, parentId);
-      makeDraft(headings.join('\n\n'), value, parentId, false, newDocumentMarkup(headings));
+      makePage(value, parentId);
       toggleBinder(false);
     } else {
       const key = uuid();
@@ -10865,6 +11400,7 @@ function itemProperties(item = {}) {
     notes: typeof item.notes === 'string' ? item.notes.slice(0, byId('item-notes').maxLength) : '',
     colourLabel: colourNames.has(item.colourLabel) ? item.colourLabel : '',
     synopsis: typeof item.synopsis === 'string' ? item.synopsis.slice(0, inspectorSummary.maxLength) : '',
+    pictures: picturesText(picturesOf(item)),
     wordTarget: Number.isSafeInteger(item.wordTarget) && item.wordTarget > 0 && item.wordTarget <= 100000000 ? item.wordTarget : 0,
     projectEndDate: validProjectEndDate(item.projectEndDate),
     excludeFromCompile: item.excludeFromCompile === true,
@@ -11148,6 +11684,7 @@ function renderItemCommands(item) {
   const type = kind === 'project' ? 'Chapter' : itemName(entries, item);
   byId('new').textContent = byId('binder-new-document').textContent = isOutsidePlace(entries, currentDestination()) ? 'New Page' : 'New Chapter';
   byId('properties-item').disabled = !available;
+  byId('add-picture').disabled = !available || !takesPictures(entries, active);
   const writingWindow = byId('open-writing-window');
   writingWindow.hidden = !hasWritingWindow;
   writingWindow.disabled = !available || !item?.projectId || kind === 'project';
@@ -11350,7 +11887,7 @@ function keepUnsentWriting(project, snapshots) {
   const entries = new Map([...[...cloud].map(([id, [head]]) => [id, head.doc]), ...Object.entries(drafts)]);
   addOutsideFolders(entries);
   const unsent = Object.entries(drafts).filter(([, item]) => item.projectId === project && item.dirty && recordKind(item) === 'document' &&
-    [item.title, item.body, item.notes, item.synopsis].some(text => text?.trim()));
+    [item.title, item.body, item.notes, item.synopsis, item.pictures].some(text => text?.trim()));
   if (!unsent.length) return;
   const ids = new Set(unsent.flatMap(([id, item]) => [...folderTrail(entries, item), id]));
   const root = entries.get(project) || { title: 'Deleted project', body: '', kind: 'project', updated: new Date().toISOString() };
@@ -11375,6 +11912,7 @@ async function forgetPurgedItems(groups, discard = false) {
     if (root === project) {
       if (!discard) keepUnsentWriting(project, index);
       for (const [id, draft] of Object.entries(drafts)) if (draft.projectId === project) items.add(id);
+      if (!unsentWriting[project]) forgetPictures(project).catch(() => {});
     }
     for (const id of items) {
       const draft = drafts[id];
@@ -11756,9 +12294,9 @@ function askAboutUnsentWriting() {
   byId('unsent-saved').hidden = true;
   if (!dialog.open) dialog.showModal();
 }
-byId('save-unsent').onclick = () => {
+byId('save-unsent').onclick = async () => {
   const backup = unsentWriting[unsentProject];
-  downloadFile(new Blob([JSON.stringify(backup)], { type: 'application/json' }),
+  downloadFile(await backupFile(backup),
     label(backup.entries.find(entry => entry.id === unsentProject)) + ' (unsent writing)', '.quillwright.json');
   byId('unsent-saved').hidden = false;
 };
@@ -11766,6 +12304,7 @@ byId('later-unsent').onclick = () => byId('unsent-dialog').close();
 byId('delete-unsent').onclick = () => {
   if (!confirm('Delete this unsent writing from this device? This cannot be undone.')) return;
   delete unsentWriting[unsentProject];
+  forgetPictures(unsentProject).catch(() => {});
   persist();
   askAboutUnsentWriting();
 };
@@ -12288,6 +12827,9 @@ async function joinQuickNotes(id, library) {
   if (original) {
     const [now, then, next] = [draft, original, latest.doc].map(facts);
     for (const key of Object.keys(now)) if (now[key] === then[key]) draft[key] = next[key];
+    const [here, first, there] = [now, then, next].map(({ pictures }) => pictures.split('\n'));
+    draft.pictures = picturesText(picturesOf({ pictures: [...there.filter(line => here.includes(line) || !first.includes(line)),
+      ...here.filter(line => !first.includes(line))].join('\n') }));
   }
   Object.assign(draft, { base: latest.id, owner: folder.drive });
   const selection = window.getSelection();
@@ -12349,6 +12891,10 @@ document.addEventListener('keydown', event => {
 function chapterContent(item) {
   return { title: item.title, body: item.body, formatted: Boolean(item.formatted),
     rich: typeof item.rich === 'string' ? sanitizeRich(item.rich) : undefined, ...itemProperties(item) };
+}
+function comparedText(item) {
+  const pictures = picturesOf(item).map(({ caption }) => caption || 'no caption');
+  return label(item) + '\n\n' + item.body + (pictures.length ? '\n\nPictures: ' + pictures.length + ' (' + pictures.join('; ') + ')' : '');
 }
 function validArchiveId(id) { return typeof id === 'string' && idPattern.test(id); }
 function validChapterContent(item) {
@@ -12836,6 +13382,14 @@ function clearHistoryPreview() {
 function renderHistoryText(reader, { entry, content }) {
   if (entry.snapshotKind === 'folder') reader.textContent = content.notes || 'No folder notes saved.';
   else reader.innerHTML = manuscriptMarkup(content);
+  const entries = records();
+  const page = entries.get(chapterHistory?.chapter);
+  if (page && standsOutside(entries, page) && content.pictures) {
+    const row = document.createElement('ul');
+    row.className = 'picture-row';
+    row.append(...pictureItems(page.projectId, picturesOf(content)));
+    reader.prepend(row);
+  }
   renderReadingColours(reader);
 }
 function renderHistoryPreviewTitle({ entry, content }) {
@@ -13205,8 +13759,8 @@ byId('history-restore-chapter').onclick = async event => {
         (auth && folder?.drive || '') !== scope.owner || !availablePaneItem(records(), scope.chapter)) {
       throw new Error('The chapter changed during the restore. Select the snapshot again.');
     }
-    const { title, body, rich, formatted } = chapterContent(version.content);
-    drafts[scope.chapter] = { ...source, title, body, rich, formatted, updated, dirty: true };
+    const { title, body, rich, formatted, pictures } = chapterContent(version.content);
+    drafts[scope.chapter] = { ...source, title, body, rich, formatted, pictures, updated, dirty: true };
     if (!persist()) {
       drafts[scope.chapter] = source;
       throw new Error('Device storage is unavailable or full. The chapter could not be restored.');
@@ -13280,10 +13834,11 @@ async function renderHistoryComparison() {
     }
     comparison.versions = versions;
     const [first, second] = versions.map(version => version.content);
-    const [left, right] = snapshotDifferences(label(first) + '\n\n' + first.body, label(second) + '\n\n' + second.body);
+    const [left, right] = snapshotDifferences(comparedText(first), comparedText(second));
     byId('history-left-text').replaceChildren(left);
     byId('history-right-text').replaceChildren(right);
     message.textContent = first.title !== second.title || first.body !== second.body ? 'Highlighted lines differ.' :
+      first.pictures !== second.pictures ? 'The text matches. The pictures differ.' :
       manuscriptMarkup(first) === manuscriptMarkup(second) ? 'The text and formatting match.' : 'The text matches. Formatting differs.';
     for (const [index, button] of buttons.entries()) button.disabled = !versions[index].entry;
   } catch (error) {
@@ -13346,9 +13901,42 @@ async function downloadProjectBackup() {
   const root = records().get(projectId);
   if (!root) return;
   flushChapterPosition();
-  const backup = await projectBackup(projectId);
-  downloadFile(new Blob([JSON.stringify(backup)], { type: 'application/json' }), label(root), '.quillwright.json');
+  downloadFile(await backupFile(await projectBackup(projectId)), label(root), '.quillwright.json');
   status('Project backup downloaded', 'Backup saved');
+}
+function picturesInBackup({ entries, snapshots = [] }) {
+  return [...new Set([...entries, ...snapshots.map(item => item.content)].flatMap(picturesOf).map(({ id }) => id))];
+}
+// One file with everything in it, pictures too. The daily backups on the PC only name theirs and keep each one beside them.
+// ponytail: the whole file is one text, which holds several hundred pictures. Use a zip if a project outgrows that.
+async function backupFile(backup) {
+  const parts = [JSON.stringify(backup).slice(0, -1) + ',"pictures":{'];
+  for (const id of picturesInBackup(backup)) {
+    let bytes = await findPicture(backup.project, id);
+    if (!bytes && await fetchPicture(backup.project, id).catch(() => false)) bytes = await findPicture(backup.project, id);
+    if (!bytes) continue;
+    const text = await new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      Object.assign(reader, { onload: () => resolve(reader.result.split(',')[1]), onerror: reject });
+      reader.readAsDataURL(new Blob([bytes]));
+    });
+    parts.push((parts.length > 1 ? ',' : '') + JSON.stringify(id) + ':' + JSON.stringify(text));
+  }
+  return new Blob([...parts, '}}'], { type: 'application/json' });
+}
+// Returns how many pictures are neither in the file, nor on this device, nor beside the PC's daily backups.
+async function restorePictures(data, project) {
+  let missing = 0;
+  for (const id of picturesInBackup(data)) {
+    try {
+      const inFile = data.pictures?.[id];
+      let bytes = typeof inFile === 'string' ? Uint8Array.from(atob(inFile), letter => letter.charCodeAt(0)).buffer : await findPicture(data.project, id);
+      if (!bytes) bytes = (await window.quillwrightDesktop?.readBackupPicture?.(data.project, id))?.slice().buffer;
+      if (!bytes || await fingerprint(bytes) !== id) throw new Error('This picture is damaged.');
+      await keepPicture(project, id, bytes);
+    } catch { missing++; }
+  }
+  return missing;
 }
 async function projectBackup(project, automatic = false, entries = records()) {
   const binder = projectOrder(entries, project).filter(id => isBinderItem(id, entries.get(id), project) && !isUntouched(entries, id));
@@ -13391,11 +13979,17 @@ async function backUpProject(id, entries = records()) {
   const title = label(entries.get(id));
   const chapters = manuscriptChapters('', entries, id).map(chapter => ({ ...chapter, heading: chapter.title }));
   const json = JSON.stringify(await projectBackup(id, true, entries));
-  if (backedUpProjects.get(id) === json) return;
+  const pictures = (await pictureStorage('readonly', store => store.getAllKeys()))
+    .filter(key => key.startsWith(id + '/') && key.split('/').length === 2).map(key => key.split('/')[1]);
+  const saved = json + pictures.join();
+  if (backedUpProjects.get(id) === saved) return;
   const word = await wordFile({ title, chapters, pageBreaks: true }).arrayBuffer();
-  await window.quillwrightDesktop.saveProjectBackup({ id, title, json, word: new Uint8Array(word) });
+  const missing = await window.quillwrightDesktop.saveProjectBackup({ id, title, json, word: new Uint8Array(word), pictures });
+  for (const picture of missing || []) {
+    await window.quillwrightDesktop.saveBackupPicture({ id, title, picture, bytes: new Uint8Array(await findPicture(id, picture)) });
+  }
   readProjectBackup(JSON.parse(json));
-  backedUpProjects.set(id, json);
+  backedUpProjects.set(id, saved);
 }
 function backUpProjects() {
   if (writingId || !window.quillwrightDesktop?.saveProjectBackup || !ownsDrafts()) return;
@@ -13487,6 +14081,7 @@ async function restoreProjectBackup(file) {
   const newSnapshots = snapshots.map(item => ({ ...parseChapterSnapshot(item), id: uuid(),
     project: newProject, chapter: remap.get(item.chapter) }));
   await writeSnapshots(newSnapshots);
+  const missingPictures = await restorePictures(data, newProject);
   const stamp = { at: Math.max(Date.now(), workspace.at + 1), writer: workspace.device };
   const staged = [];
   const stage = (index, id, value) => {
@@ -13530,6 +14125,7 @@ async function restoreProjectBackup(file) {
   if (!persist()) {
     for (const [index, id] of staged) delete index[id];
     for (const id of collapsed) (id === data.project ? collapsedProjects : collapsedFolders).delete(remap.get(id));
+    forgetPictures(newProject).catch(() => {});
     Object.assign(workspace, formerStamp);
     if (newSnapshots.length) {
       const index = await snapshotIndexOnDevice();
@@ -13541,7 +14137,8 @@ async function restoreProjectBackup(file) {
   showProject(newProject, false);
   rememberWorkspace();
   queueProjectSync(newProject);
-  status('Project backup restored as ' + label(imported.get(newProject)), 'Restored');
+  status('Project backup restored as ' + label(imported.get(newProject)) +
+    (missingPictures ? '. ' + amount(missingPictures, 'picture') + ' could not be found yet.' : ''), 'Restored');
 }
 byId('download-backup').onclick = () => downloadProjectBackup().catch(fail);
 byId('restore-backup').onclick = () => byId('backup-file').click();
@@ -14089,6 +14686,21 @@ function writePaneDocument(pane, doc) {
 function showsManuscript(entries) {
   return Boolean(projectId && !writingId && childrenOf(entries, '').length);
 }
+function renderPaneFolder(pane, doc, entries) {
+  const children = writingId && writingFolderChildren ? writingFolderChildren : childrenOf(entries, pane.id);
+  const list = pane.folder.querySelector('.folder-children');
+  pane.folder.querySelector('.folder-empty').hidden = children.length > 0;
+  if (standsOutside(entries, doc)) {
+    renderCards(list, children, pane, doc.projectId);
+    return;
+  }
+  delete list.dataset.cards;
+  list.replaceChildren(...children.map(([id, item]) => {
+    const row = document.createElement('li');
+    row.append(itemButton(id, item, pane));
+    return row;
+  }));
+}
 function renderPaneItem(pane, doc, entries) {
   const manuscript = !doc && showsManuscript(entries);
   const folder = manuscript || doc?.kind === 'folder';
@@ -14120,15 +14732,8 @@ function renderPaneItem(pane, doc, entries) {
   if (pane.body.contentEditable !== String(enabled)) pane.body.contentEditable = String(enabled);
   pane.body.setAttribute('aria-readonly', String(!enabled));
   const markupChanged = writePaneDocument(pane, doc);
-  if (folder) {
-    const children = writingId && writingFolderChildren ? writingFolderChildren : childrenOf(entries, pane.id);
-    pane.folder.querySelector('.folder-empty').hidden = children.length > 0;
-    pane.folder.querySelector('.folder-children').replaceChildren(...children.map(([id, item]) => {
-      const row = document.createElement('li');
-      row.append(itemButton(id, item, pane));
-      return row;
-    }));
-  }
+  renderPagePictures(pane, doc, entries);
+  if (folder) renderPaneFolder(pane, doc, entries);
   restoreChapterPosition(pane, doc, markupChanged);
 }
 function canEditDocument(doc) {
@@ -15650,6 +16255,12 @@ function previewOrInsertPaste(contents, plain = false) {
 function pasteWriting(event) {
   if (!canEditDocument(drafts[active])) return;
   event.preventDefault();
+  // Copied words can bring a picture of themselves along.
+  const pictures = [...event.clipboardData.files].filter(file => file.type.startsWith('image/'));
+  if (pictures.length && !event.clipboardData.getData('text/plain').trim()) {
+    addPictures(pictures, active);
+    return;
+  }
   previewOrInsertPaste(clipboardEventContents(event), directPasteTarget === event.currentTarget);
 }
 function writingShortcut(event) {
@@ -16918,11 +17529,16 @@ if (hasWritingWindow) {
     await savedOnDevice();
   };
 }
-function searchMatches(id, name, text, pattern) {
+function searchMatches(id, name, text, pattern, pictures = []) {
   const matches = [];
   for (const [field, value] of [['title', name], ['body', text]]) {
     for (const match of value.matchAll(pattern)) {
       matches.push({ id, field, start: match.index, end: match.index + match[0].length, value: match[0] });
+    }
+  }
+  for (const { id: picture, caption } of pictures) {
+    for (const match of caption.matchAll(pattern)) {
+      matches.push({ id, field: 'caption', picture, caption, start: match.index, end: match.index + match[0].length, value: match[0] });
     }
   }
   return matches;
@@ -16935,11 +17551,15 @@ function collectDocumentMatches(pattern) {
   const { text, parts } = indexedSearchText(body);
   findParts = parts;
   findDocumentText = text;
-  findMatches = searchMatches(active, title.value, text, pattern);
+  const entries = records();
+  findMatches = searchMatches(active, title.value, text, pattern, shownPictures(entries, entries.get(active)));
 }
 function clearFindMarker() {
   highlightRegistry?.delete('quillwright-current-find');
-  for (const pane of editorPanes) pane.title.classList.remove('find-title-match');
+  for (const pane of editorPanes) {
+    pane.title.classList.remove('find-title-match');
+    pane.pictures.querySelector('.found-caption')?.classList.remove('found-caption');
+  }
   if (nativeFindRange) {
     const selection = window.getSelection();
     if (selection.rangeCount && selection.getRangeAt(0) === nativeFindRange) selection.removeAllRanges();
@@ -16953,6 +17573,12 @@ function markDocumentMatch(scroll, nativeSelection = false) {
   if (match.field === 'title') {
     title.classList.add('find-title-match');
     if (scroll) title.scrollIntoView({ block: 'nearest' });
+    return;
+  }
+  if (match.field === 'caption') {
+    const picture = activePane.pictures.querySelector('[data-picture="' + match.picture + '"]');
+    picture?.classList.add('found-caption');
+    if (scroll) picture?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
     return;
   }
   const start = findParts.find(part => part.end > match.start);
@@ -17001,7 +17627,7 @@ function collectScopeMatches(pattern) {
     const ancestors = folderTrail(entries, item);
     if (folderScope && id !== findFolder.value && !ancestors.includes(findFolder.value)) continue;
     const text = item.kind === 'folder' ? '' : renderedSearchText(item);
-    const matches = searchMatches(id, item.title, text, pattern);
+    const matches = searchMatches(id, item.title, text, pattern, shownPictures(entries, item));
     if (!matches.length) continue;
     const path = ancestors.map(key => label(entries.get(key))).join(' › ');
     findGroups.push({ id, item, text, matches, path, first: findMatches.length });
@@ -17034,10 +17660,10 @@ function renderScopeResults() {
       location.textContent = path;
       button.append(location);
     }
-    const bodyMatch = current ? (selected.field === 'body' ? selected : undefined) : matches.find(match => match.field === 'body');
-    if (bodyMatch) {
+    const textMatch = current ? (selected.field === 'title' ? undefined : selected) : matches.find(match => match.field !== 'title');
+    if (textMatch) {
       const excerpt = document.createElement('span');
-      writeSearchExcerpt(excerpt, text, bodyMatch, true);
+      writeSearchExcerpt(excerpt, textMatch.caption ?? text, textMatch, true);
       button.append(excerpt);
     }
     button.onclick = () => {
@@ -17097,7 +17723,7 @@ function updateReplaceControls() {
   for (const id of ['replace-one', 'replace-find', 'replace-all']) {
     const button = findControl(id);
     const restricted = id === 'replace-all' && selectedScope;
-    button.disabled = Boolean(blocked) || (restricted ? !count : !findMatches.length);
+    button.disabled = Boolean(blocked) || (restricted ? !count : !findMatches.some(match => match.field !== 'caption'));
     button.title = blocked || (restricted && !count ? 'There are no matches in the saved selection.' : '');
   }
   const available = replaceAllUndo?.project === projectId;
@@ -17282,8 +17908,11 @@ async function replaceMatches(all, jump = false) {
   const replacement = replaceText.value;
   const selected = findMatches[findIndex];
   const restricted = all && findScope.value === 'document' && findSelectedOnly.checked;
-  const matches = restricted ? selectedFindMatches() : all ? findMatches : [selected];
-  if (!matches.length) return;
+  const matches = (restricted ? selectedFindMatches() : all ? findMatches : [selected]).filter(match => match.field !== 'caption');
+  if (!matches.length) {
+    if (selected.field === 'caption') replaceFeedback('Open the picture to change its caption.');
+    return;
+  }
   const hits = matches.filter(match => match && match.value !== replacement);
   if (!hits.length) { replaceFeedback('The matching text already has that value.'); return; }
   const scope = findScope.value;
@@ -17836,11 +18465,11 @@ function announceWritingState(id, acknowledged) {
   if (!visibleRecord(entries, record)) return;
   const kind = recordKind(record);
   const children = kind === 'folder' ? childrenOf(entries, id).map(([key, child]) =>
-    [key, { title: label(child), kind: recordKind(child) }]) : undefined;
+    [key, { title: label(child), kind: recordKind(child), synopsis: child.synopsis, pictures: child.pictures }]) : undefined;
   writingChannel.postMessage({
-    kind:'state', from:writingClient, id, acknowledged, children,
+    kind:'state', from:writingClient, id, acknowledged, children, outside: isOutside(entries, record),
     position: workspace.positions[id],
-    fields:{ kind, title:record.title, body:record.body, rich:record.rich, formatted:record.formatted, projectId:record.projectId, updated:record.updated }
+    fields:{ kind, title:record.title, body:record.body, rich:record.rich, formatted:record.formatted, pictures:record.pictures, projectId:record.projectId, updated:record.updated }
   });
 }
 function publishWritingPatch(id, fields) {
@@ -17908,6 +18537,7 @@ if (writingChannel) writingChannel.onmessage = event => {
     fields.rich = sanitizeRich(data.fields.rich);
     fields.formatted = false;
   }
+  if (typeof data.fields.pictures === 'string') fields.pictures = picturesText(picturesOf(data.fields));
   if (writingId) {
     if (data.id !== writingId) return;
     if (data.acknowledged?.client === writingClient && Number.isSafeInteger(data.acknowledged.sequence)) {
@@ -17916,6 +18546,7 @@ if (writingChannel) writingChannel.onmessage = event => {
     if (acknowledgedWriting < writingSequence) return;
     if (data.kind === 'state' && typeof data.fields.projectId === 'string') {
       projectId = data.fields.projectId;
+      writingOutside = data.outside === true;
       fields.projectId = projectId;
       fields.kind = data.fields.kind === 'folder' ? 'folder' : 'document';
       if (fields.kind === 'folder' && Array.isArray(data.children)) {
@@ -17945,7 +18576,9 @@ if (writingChannel) writingChannel.onmessage = event => {
     if (!fields.title?.trim()) return;
     applyWritingFields(data.id, { title: fields.title.trim().slice(0, 120) });
   } else if (recordKind(record) === 'document') {
-    applyWritingFields(data.id, fields);
+    const { pictures, ...writing } = fields;
+    applyWritingFields(data.id, writing);
+    if (pictures !== undefined) changePictures(data.id, () => picturesOf(fields));
   } else return;
   if (Number.isSafeInteger(data.sequence)) {
     announceWritingState(data.id, { client:data.from, sequence:data.sequence });
