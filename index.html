@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
-<meta name="application-version" content="1.2.57">
+<meta name="application-version" content="1.2.58">
 <meta name="referrer" content="no-referrer">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; font-src data:; img-src 'self' data: blob:; connect-src https:; worker-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'none'">
 <title>Quillwright</title>
@@ -258,6 +258,7 @@ select { background: var(--paper); border-color: var(--line); min-width: 0; }
 .ink-w { --light: #dfb98f; --dark: #8c5c37; }
 .ink-n { --light: #fdfefe; --dark: #7f8d93; }
 .ink-k { --light: #69757b; --dark: #3f494d; }
+:root[data-theme=dark] .ink-k { --dark: #8d999e; }
 
 .workspace { display: flex; flex-direction: column; min-width: 0; }
 .editor-toolbars {
@@ -1263,9 +1264,27 @@ body.phone-typing .finish-typing { grid-area: 1 / 6; min-height: 36px; padding-i
 #template-list { max-height: min(60dvh, 30rem); overflow: auto; list-style: none; margin: .4rem 0; padding: 0; }
 #template-list li { display: flex; flex-wrap: wrap; align-items: center; gap: .1rem .5rem; padding: .45rem .1rem; border-top: 1px solid var(--line); }
 #template-list li > :first-child { flex: 1 1 11rem; min-width: 0; }
-#template-list li > :last-child { flex: none; margin-inline-start: auto; }
+#template-list li > :last-child { margin-inline-start: auto; text-align: end; }
 #template-list :is(strong, small) { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 #template-list small { color: var(--muted); }
+#icon-window { width: min(39rem, calc(100% - 1rem)); max-height: calc(100dvh - 1rem); }
+#icon-window[open] { display: flex; flex-direction: column; }
+#icon-window > .row { flex: none; margin-top: .5rem; padding-top: .4rem; border-top: 1px solid var(--line); }
+#icon-groups { min-height: 0; overflow: auto; overscroll-behavior: contain; }
+#icon-groups h3 { margin: .45rem 0 .1rem; color: var(--muted); font: inherit; font-size: var(--small-font-size); }
+#icon-groups section > div { display: grid; grid-template-columns: repeat(auto-fill, minmax(calc(3.3rem + 5 * var(--app-font-increase)), 1fr)); gap: .1rem; }
+#icon-groups [data-group=Colours] > div { grid-template-columns: repeat(12, minmax(0, 1fr)); }
+#icon-groups button { display: grid; justify-items: center; align-content: start; gap: .15rem; min-width: 0; padding: .35rem 1px; font-size: calc(.66rem + var(--app-font-increase)); line-height: 1.15; text-align: center; }
+#icon-groups button[aria-pressed=true] { border-color: var(--accent); background: var(--active); }
+#icon-groups button > span:last-child { max-width: 100%; }
+#icon-groups .glyph { margin: 0; }
+#icon-groups .item-icon { width: 1.5rem; height: 1.5rem; }
+@media screen and (max-width: 650px) {
+  #icon-window { padding: .7rem .6rem; }
+  #icon-groups button { min-height: 40px; }
+  #icon-groups :is([data-group=Colours], [data-group=Recent]) > div { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+  #icon-groups [data-group=Recent] button > span:last-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+}
 #template-start { min-width: 0; margin: 0 0 .7rem; border: 1px solid var(--line); border-radius: 4px; }
 #template-start label { display: flex; align-items: flex-start; gap: .5rem; padding-block: .3rem; overflow-wrap: anywhere; }
 #template-start label > span { min-width: 0; }
@@ -1994,7 +2013,7 @@ async function startQuillwright() {
       </details>
       <button type="button" id="add-picture" disabled>Add Picture…</button><input type="file" id="picture-files" accept="image/*" multiple hidden>
       <button type="button" id="open-quick-note" class="menu-section" aria-haspopup="dialog" disabled><span>Quick Note…</span><kbd aria-hidden="true">Ctrl+Shift+N</kbd></button>
-      <button id="rename-item" class="menu-section" disabled>Rename Chapter</button><button id="properties-item" disabled>Properties</button>
+      <button id="rename-item" class="menu-section" disabled>Rename Chapter</button><button type="button" id="change-icon" aria-haspopup="dialog" disabled>Change Icon…</button><button id="properties-item" disabled>Properties</button>
       <button id="open-writing-window" hidden disabled>Open Writing Window</button>
       <button id="open-snapshots" class="menu-section" disabled>Take Snapshot</button>
       <button id="open-chapter-history" aria-controls="chapter-history" disabled>Snapshots</button>
@@ -2196,7 +2215,7 @@ async function startQuillwright() {
       <button type="button" id="clear-binder-filters" aria-label="Clear binder filters" hidden>Clear</button>
     </div>
     <div class="panel-bar toolbar-strip" id="selection-tools" data-overflow="More selection actions" hidden>
-      <span id="selection-count" aria-live="polite" data-toolbar-fixed></span><button id="move-selected">Move Selected</button><button id="delete-selected">Delete Selected</button>
+      <span id="selection-count" aria-live="polite" data-toolbar-fixed></span><button id="move-selected">Move</button><button id="icon-selected" title="Change Icon">Icon</button><button id="delete-selected">Delete</button>
     </div>
     <div id="binder-root" hidden>
       <button type="button" class="expand" aria-expanded="true" aria-controls="manuscript-items"></button>
@@ -2754,6 +2773,7 @@ async function startQuillwright() {
   <button type="button" role="menuitem" tabindex="-1" data-item-action="beside">Open Beside</button>
   <button type="button" role="menuitem" tabindex="-1" data-item-action="colour" aria-expanded="false" aria-controls="binder-colour-options">Colour Label <span class="menu-chevron" aria-hidden="true"></span></button>
   <div id="binder-colour-options" class="menu-items" role="group" aria-label="Colour labels" hidden></div>
+  <button type="button" role="menuitem" tabindex="-1" data-item-action="icon">Change Icon…</button>
   <button type="button" role="menuitem" tabindex="-1" data-item-action="rename">Rename</button>
   <button type="button" role="menuitem" tabindex="-1" data-item-action="move">Move to…</button>
   <button type="button" role="menuitem" tabindex="-1" data-item-action="new-document" data-folder-action>New Chapter</button>
@@ -2864,6 +2884,11 @@ async function startQuillwright() {
   <ul id="project-library-list" aria-label="Recent projects"></ul>
   <p id="project-library-empty" class="hint" hidden>No projects yet.</p>
   <div class="row"><button type="button" id="library-new-project">New Project</button><button type="button" id="close-project-library">Close</button></div>
+</dialog>
+<dialog id="icon-window" aria-labelledby="icon-title">
+  <h2 id="icon-title"></h2>
+  <div id="icon-groups"></div>
+  <div class="row"><button type="button" id="reset-icon">Reset Icon</button><button type="button" id="close-icon">Close</button></div>
 </dialog>
 <dialog id="templates-window" aria-labelledby="templates-title">
   <h2 id="templates-title">Templates</h2>
@@ -6150,9 +6175,7 @@ const itemIcons = {
   title: 'nM4.5 2.5h11v15h-11z|BM7 7h6|NM8.2 9.5h3.6M8.7 14.5h2.6',
   sync: 'oM3.5 3h13v14h-13z|OM6.7 9.2a3.4 3.4 0 0 1 6.3-.9M13.3 10.8a3.4 3.4 0 0 1-6.3.9M13.2 6v2.4h-2.4M6.8 14v-2.4h2.4',
   pencil: 'yM4.5 12.5l8-8 3 3-8 8z|pM12.5 4.5L14 3a1 1 0 0 1 1.4 0L17 4.6A1 1 0 0 1 17 6l-1.5 1.5z|nM4.5 12.5L3 17l4.5-1.5z',
-  flagBlue: 'NM5 2.5V18|bM5 3.5c3-1.5 5.5 1.5 11 0v7.5c-5.5 1.5-8-1.5-11 0z',
-  flagRed: 'NM5 2.5V18|rM5 3.5c3-1.5 5.5 1.5 11 0v7.5c-5.5 1.5-8-1.5-11 0z',
-  flagGreen: 'NM5 2.5V18|gM5 3.5c3-1.5 5.5 1.5 11 0v7.5c-5.5 1.5-8-1.5-11 0z',
+  flag: 'NM5 2.5V18|rM5 3.5c3-1.5 5.5 1.5 11 0v7.5c-5.5 1.5-8-1.5-11 0z',
   star: 'yM10 2.3l2.3 4.9 5.3.7-3.9 3.7 1 5.3-4.7-2.6-4.7 2.6 1-5.3L2.4 7.9l5.3-.7z',
   heart: 'rM10 16.7C4.5 12.7 2.5 10.2 2.5 7.3A3.8 3.8 0 0 1 10 5.7a3.8 3.8 0 0 1 7.5 1.6c0 2.9-2 5.4-7.5 9.4z',
   bolt: 'oM11.5 2.3L4.5 11.5H9l-1.2 6.2L15.5 8H11z',
@@ -6181,6 +6204,26 @@ const itemIcons = {
   marks: 'kM3.5 13.5c3-1 4-3 4-6.5h-4v4h2|kM11.5 13.5c3-1 4-3 4-6.5h-4v4h2',
   scissors: 'NM6.5 7.5L16 15M6.5 12.5L16 5|rM5 4.5a2.2 2.2 0 1 1 0 4.4 2.2 2.2 0 0 1 0-4.4z|rM5 11.1a2.2 2.2 0 1 1 0 4.4 2.2 2.2 0 0 1 0-4.4z'
 };
+// What Change Icon offers. The short name is stored with the chapter, so it stays the same for ever.
+const iconGroups = {
+  Writing: { page: 'Page', empty: 'Empty page', folder: 'Folder', manuscript: 'Manuscript', pencil: 'Pencil', marks: 'Speech marks', scissors: 'Scissors', outline: 'Outline', title: 'Title page',
+    front: 'Front matter', back: 'Back matter', research: 'Pictures' },
+  Colours: {},
+  People: { person: 'Person', character: 'Character', heart: 'Heart', eye: 'Eye', speech: 'Speech', thought: 'Thought', crown: 'Crown', skull: 'Skull', paw: 'Animal' },
+  Places: { place: 'Place', pin: 'Pin', house: 'House', castle: 'Castle', mountain: 'Mountain', tree: 'Tree', boat: 'Boat', car: 'Car', map: 'Map', sun: 'Sun', rain: 'Rain', snow: 'Snow', moon: 'Moon', fire: 'Fire' },
+  Things: { sword: 'Sword', shield: 'Shield', key: 'Key', ring: 'Ring', letter: 'Letter', cup: 'Cup', flower: 'Flower', clock: 'Clock', calendar: 'Calendar', music: 'Music', bulb: 'Light bulb', bolt: 'Lightning', tube: 'Test tube' },
+  Marks: { star: 'Star', warning: 'Warning', question: 'Question', info: 'Info', ticked: 'Ticked', unticked: 'Unticked' },
+  Work: { blackboard: 'Blackboard', cabinet: 'Cabinet', cog: 'Cog', lectern: 'Lectern', table: 'Table', television: 'Television', clapper: 'Clapper', chart: 'Statistics', search: 'Magnifier', sync: 'Sync' }
+};
+for (const [shape, called, own] of [['part', 'booklet', 'b'], ['book', 'book', 'b'], ['notes', 'notebook', 'y'], ['flag', 'flag', 'r']]) {
+  for (const colour of ['Red', 'Orange', 'Yellow', 'Green', 'Blue', 'Purple']) {
+    const ink = colour[0];
+    itemIcons[shape + colour] = itemIcons[shape].replace(/(^|\|)(\w)/g, (layer, start, key) =>
+      start + (key.toLowerCase() !== own ? key : key === own ? ink.toLowerCase() : ink));
+    iconGroups.Colours[shape + colour] = colour + ' ' + called;
+  }
+}
+const iconLabels = Object.assign({}, ...Object.values(iconGroups));
 function itemGlyph(name) {
   const glyph = document.createElement('span');
   glyph.className = 'glyph';
@@ -6217,12 +6260,92 @@ function iconName(entries, id, item) {
   if (Object.hasOwn(itemIcons, item.icon || '')) return item.icon;
   if (item.kind === 'folder') return outsideIcons.find((name, index) => id === relatedId(item.projectId, index + 1)) || 'part';
   const place = item.projectId && outsideFolderOf(entries, item);
-  if (place && place === outsideFolderId(item.projectId, 'Characters')) return 'person';
-  if (place && place === outsideFolderId(item.projectId, 'Places')) return 'pin';
+  // Their two templates look like the pages made from them.
+  for (const [folder, template, name] of [['Characters', 'Character', 'person'], ['Places', 'Place', 'pin']]) {
+    if (place && (place === outsideFolderId(item.projectId, folder) || id === givenTemplateId(item.projectId, template))) return name;
+  }
   return item.body?.trim() ? 'page' : 'empty';
 }
 byId('open-manuscript').prepend(itemGlyph('manuscript'));
 document.querySelector('#binder-trash > summary').prepend(itemGlyph('trash'));
+
+const iconWindow = byId('icon-window');
+const recentIconsKey = 'quillwright-recent-icons';
+let iconRows = [];
+function recentIcons() {
+  const names = read(localStorage, recentIconsKey, []);
+  return Array.isArray(names) ? names.filter(name => Object.hasOwn(iconLabels, name)).slice(0, 6) : [];
+}
+function iconChoices(heading, names, used) {
+  const group = document.createElement('section');
+  const title = document.createElement('h3');
+  const list = document.createElement('div');
+  title.textContent = heading;
+  group.dataset.group = heading;
+  list.append(...names.map(name => {
+    const choice = document.createElement('button');
+    choice.type = 'button';
+    choice.title = iconLabels[name];
+    choice.setAttribute('aria-label', iconLabels[name]);
+    choice.setAttribute('aria-pressed', String(used.every(icon => icon === name)));
+    choice.append(itemGlyph(name));
+    // The colours speak for themselves.
+    if (heading !== 'Colours') choice.append(Object.assign(document.createElement('span'), { textContent: iconLabels[name] }));
+    choice.onclick = () => setIcon(iconRows, name);
+    return choice;
+  }));
+  group.append(title, list);
+  return group;
+}
+function openIconWindow(ids) {
+  const entries = records();
+  iconRows = ids.filter(id => entries.has(id));
+  if (!iconRows.length) return;
+  const used = iconRows.map(id => iconName(entries, id, entries.get(id)));
+  const recent = recentIcons();
+  byId('icon-title').textContent = 'Icon for ' + (iconRows.length > 1 ? iconRows.length + ' items' : '“' + label(entries.get(iconRows[0])) + '”');
+  byId('icon-groups').replaceChildren(...(recent.length ? [iconChoices('Recent', recent, used)] : []),
+    ...Object.entries(iconGroups).map(([heading, icons]) => iconChoices(heading, Object.keys(icons), used)));
+  byId('reset-icon').disabled = !iconRows.some(id => itemProperties(entries.get(id)).icon);
+  iconWindow.showModal();
+  (byId('icon-groups').querySelector('[aria-pressed=true]') || byId('icon-groups').querySelector('button')).focus();
+}
+// The row itself, or everything selected when it is one of those.
+function openIconWindowFor(id) { openIconWindow(selectedItems.has(id) ? [...selectedItems] : [id]); }
+// Without a name they get their usual icon back.
+function setIcon(ids, icon) {
+  iconWindow.close();
+  if (icon) {
+    try { localStorage.setItem(recentIconsKey, JSON.stringify([icon, ...recentIcons().filter(name => name !== icon)].slice(0, 6))); }
+    catch { /* Only Recent is not up to date then. */ }
+  }
+  const entries = records();
+  const updated = new Date().toISOString();
+  const row = document.activeElement?.closest('[data-binder-id]')?.dataset.binderId;
+  for (const id of ids) {
+    const item = entries.get(id);
+    if (!item || !visibleRecord(entries, item) || itemProperties(item).icon === icon) continue;
+    const draft = editableRecord(id);
+    Object.assign(draft, { icon, updated, dirty: true });
+    syncItemEdits(id, draft);
+    announceWritingState(id);
+  }
+  if (ids.some(id => selectedItems.has(id))) stopBatchSelection();
+  persist();
+  show();
+  if (row) binderMenuTrigger(row)?.focus({ preventScroll: true });
+  if (templatesWindow.open) renderTemplates();
+  status(icon ? 'Icon changed' : 'Icon reset', 'Saved');
+}
+byId('reset-icon').onclick = () => setIcon(iconRows, '');
+byId('close-icon').onclick = () => iconWindow.close();
+byId('change-icon').onclick = () => openIconWindowFor(active);
+byId('icon-selected').onclick = () => openIconWindow([...selectedItems]);
+if (!writingId) for (const pane of editorPanes) pane.heading.addEventListener('contextmenu', event => {
+  if (!pane.id) return;
+  event.preventDefault();
+  openIconWindowFor(pane.id);
+});
 // A chapter, page or folder has pictures of its own, which show in Details and never in the text. The item only names them, one on
 // each line: the picture's fingerprint and its caption. The picture itself is a file that never changes, kept on each device and once in OneDrive.
 const pictureName = /^[0-9a-f]{64}$/;
@@ -6754,7 +6877,7 @@ function fetchPictures() {
 }
 function label(doc) { return doc.title.trim() || 'Untitled'; }
 function hasItemData(item) {
-  return Boolean(item && (item.title || item.body || item.base || item.writingStatus || item.notes || item.colourLabel ||
+  return Boolean(item && (item.title || item.body || item.base || item.writingStatus || item.notes || item.colourLabel || item.icon ||
     item.synopsis || item.pictures || item.wordTarget || item.keptEmpty || item.excludeFromCompile === true));
 }
 function hasChapterBookmarks(id) {
@@ -8537,7 +8660,7 @@ async function loadRevision(revision) {
 // The same file is not downloaded again when Quillwright opens and the chapter on this device came from it, unchanged.
 function downloadedHead(id, head) {
   const draft = drafts[id];
-  if (!head.rtf || !head.tag || !draft || draft.pictures === undefined || draft.dirty || draft.base !== head.id || draft.fileTag !== head.tag || draft.owner !== folder?.drive) return;
+  if (!head.rtf || !head.tag || !draft || draft.pictures === undefined || draft.icon === undefined || draft.dirty || draft.base !== head.id || draft.fileTag !== head.tag || draft.owner !== folder?.drive) return;
   const authored = draft.authoredRevision?.id === head.id;
   return normalizeCloudDocument(authored ? { ...draft, parentRevision: draft.authoredRevision.parent, sourceDevice } : draft);
 }
@@ -9238,8 +9361,8 @@ async function updateLibrary(restorePosition, follow = true, quick = false) {
       drafts[id] = { ...latest.doc, base: latest.id, owner: folder.drive, dirty: false };
     }
     const kept = drafts[id];
-    // A page kept by an older Quillwright does not know its pictures yet.
-    if (kept.base === latest.id) kept.pictures ??= latest.doc.pictures;
+    // A page kept by an older Quillwright does not know its pictures or its icon yet.
+    if (kept.base === latest.id) for (const field of ['pictures', 'icon']) kept[field] ??= latest.doc[field];
     if (latest.rtf && kept.base === latest.id && !kept.dirty) {
       kept.fileTag = ['title', 'body', 'rich'].every(field => kept[field] === latest.doc[field]) ? latest.tag : undefined;
     }
@@ -11624,6 +11747,7 @@ binderMenu.addEventListener('click', event => {
     case 'open': openWritingItem(id); break;
     case 'beside': openBeside(id); break;
     case 'set-colour': applyItemProperties(id, { colourLabel: button.dataset.colour }); break;
+    case 'icon': openIconWindowFor(id); break;
     case 'rename': editName(recordKind(item), id); break;
     case 'move': openMoveItem(id); break;
     case 'new-document': newDocumentIn(id); break;
@@ -11657,6 +11781,7 @@ function itemProperties(item = {}) {
     writingStatus: propertyStatuses.has(item.writingStatus) ? item.writingStatus : '',
     notes: typeof item.notes === 'string' ? item.notes.slice(0, byId('item-notes').maxLength) : '',
     colourLabel: colourNames.has(item.colourLabel) ? item.colourLabel : '',
+    icon: typeof item.icon === 'string' && Object.hasOwn(itemIcons, item.icon) ? item.icon : '',
     synopsis: typeof item.synopsis === 'string' ? item.synopsis.slice(0, inspectorSummary.maxLength) : '',
     pictures: picturesText(picturesOf(item)),
     wordTarget: Number.isSafeInteger(item.wordTarget) && item.wordTarget > 0 && item.wordTarget <= 100000000 ? item.wordTarget : 0,
@@ -11772,7 +11897,7 @@ function applyItemProperties(id, patch) {
   if (id === active && wasBlank && hasItemData(draft)) rememberWorkspace();
   else persist();
   const statusChangedWhileFiltering = binderFilterCriteria().statuses.length && after.writingStatus !== before.writingStatus;
-  if (wasBlank || id === projectId || after.colourLabel !== before.colourLabel || statusChangedWhileFiltering) {
+  if (wasBlank || id === projectId || after.colourLabel !== before.colourLabel || after.icon !== before.icon || statusChangedWhileFiltering) {
     const restoreFocus = document.activeElement === binderMenuTrigger(id);
     renderList();
     if (restoreFocus) binderMenuTrigger(id)?.focus({ preventScroll: true });
@@ -11943,6 +12068,7 @@ function renderItemCommands(item) {
   const type = kind === 'project' ? 'Chapter' : itemName(entries, item);
   byId('new').textContent = byId('binder-new-document').textContent = isOutsidePlace(entries, currentDestination()) ? 'New Page' : 'New Chapter';
   byId('properties-item').disabled = !available;
+  byId('change-icon').disabled = !available || kind === 'project' || Boolean(writingId);
   byId('add-picture').disabled = !available || !takesPictures(entries, active);
   const writingWindow = byId('open-writing-window');
   writingWindow.hidden = !hasWritingWindow;
@@ -13159,8 +13285,8 @@ const templateDialog = byId('template-dialog');
 const templateCommands = [byId('create-template'), byId('open-templates')];
 let renamedTemplate = '';
 // What a page takes from its template. Pictures, status and the like stay out.
-function templateContent({ body = '', rich = newDocumentMarkup(), formatted = false, synopsis = '', notes = '' }) {
-  return { body, rich, formatted, synopsis, notes };
+function templateContent({ body = '', rich = newDocumentMarkup(), formatted = false, synopsis = '', notes = '', icon = '' }) {
+  return { body, rich, formatted, synopsis, notes, icon };
 }
 function originalTemplate(project, name) {
   const { headings } = givenTemplates[name];
@@ -13195,9 +13321,9 @@ function isEmptyPage(item) {
 function pickTemplate({ item, name }) {
   const page = editableRecord(active);
   if (isEmptyPage(page)) {
-    const { body, rich, formatted, synopsis, notes } = templateContent(item);
+    const { body, rich, formatted, synopsis, notes, icon } = templateContent(item);
     recordChapterEdit(active, { body, rich, formatted });
-    Object.assign(page, { body, rich, formatted, synopsis, notes, updated: new Date().toISOString(), dirty: true });
+    Object.assign(page, { body, rich, formatted, synopsis, notes, icon: page.icon || icon, updated: new Date().toISOString(), dirty: true });
     openDocument(active);
     toggleBinder(false);
     queueProjectSync();
@@ -13233,27 +13359,29 @@ function openTemplate(template) {
 }
 function resetTemplate(template) {
   const { name, item } = template;
-  if (!confirm('Put “' + label(item) + '” back as it was at the beginning? Its text, summary and notes are replaced. Pages made from it stay as they are.')) return;
-  const { title, body, rich, formatted, synopsis, notes } = originalTemplate(projectId, name);
+  if (!confirm('Put “' + label(item) + '” back as it was at the beginning? Its text, summary, notes and icon are replaced. Pages made from it stay as they are.')) return;
+  const { title, body, rich, formatted, synopsis, notes, icon } = originalTemplate(projectId, name);
   const id = keepTemplate(template);
   const fields = { title, body, rich, formatted };
-  applyItemProperties(id, { synopsis, notes });
+  applyItemProperties(id, { synopsis, notes, icon });
   applyWritingFields(id, fields);
   publishWritingPatch(id, fields);
 }
 function renderTemplates() {
-  byId('template-list').replaceChildren(...projectTemplates(records()).map(template => {
+  const entries = records();
+  byId('template-list').replaceChildren(...projectTemplates(entries).map(template => {
     const { id, item, name } = template;
     const row = document.createElement('li');
     const about = document.createElement('div');
     const title = document.createElement('strong');
     const text = document.createElement('small');
-    title.textContent = label(item);
+    title.append(itemGlyph(iconName(entries, id, item)), label(item));
     text.textContent = item.body.split('\n').map(line => line.trim()).filter(Boolean).join(', ').slice(0, 200) || 'Empty';
     about.append(title, text);
     const actions = document.createElement('div');
     const last = name ? ['Reset', () => resetTemplate(template)] : ['Delete', () => setRecordTrash(id, true)];
-    for (const [action, act] of [['Open', () => openTemplate(template)], ['Rename', () => askTemplateName(template)], last]) {
+    for (const [action, act] of [['Open', () => openTemplate(template)], ['Rename', () => askTemplateName(template)],
+      ['Icon', () => openIconWindow([keepTemplate(template)])], last]) {
       const button = document.createElement('button');
       button.type = 'button';
       button.textContent = action;
@@ -13287,7 +13415,7 @@ function askTemplateName(template) {
   byId('template-name').value = template ? label(template.item) : '';
   byId('template-start').hidden = Boolean(template);
   byId('template-from-page').parentElement.hidden = !canCopy;
-  byId('template-page-name').textContent = canCopy ? 'A copy of “' + label(page) + '”: its text, summary and notes' : '';
+  byId('template-page-name').textContent = canCopy ? 'A copy of “' + label(page) + '”: its text, summary, notes and icon' : '';
   // A chapter is seldom what a template should hold, so there an empty one is suggested.
   byId(canCopy && isOutside(entries, page) ? 'template-from-page' : 'template-from-nothing').checked = true;
   templateDialog.showModal();
@@ -14595,7 +14723,7 @@ function renderBatchActions() {
   byId('select-items').setAttribute('aria-pressed', String(selectionMode));
   byId('selection-tools').hidden = !projectId || !selectionMode;
   byId('selection-count').textContent = selectedItems.size + ' selected';
-  for (const id of ['move-selected', 'delete-selected']) byId(id).disabled = !selectedItems.size || busy;
+  for (const id of ['move-selected', 'icon-selected', 'delete-selected']) byId(id).disabled = !selectedItems.size || busy;
   byId('binder-delete').disabled = !projectId || busy ||
     (selectionMode ? !selectedItems.size : byId('delete-item').disabled);
 }
