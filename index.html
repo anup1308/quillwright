@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
-<meta name="application-version" content="1.2.61">
+<meta name="application-version" content="1.2.62">
 <meta name="referrer" content="no-referrer">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; font-src data:; img-src 'self' data: blob:; connect-src https:; worker-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'none'">
 <title>Quillwright</title>
@@ -19,6 +19,7 @@
   --panel: #edf1f1;
   --strip: #e5ecea;
   --day-bar-edge: #557ba8;
+  --name: #245c9c;
   --editor-strip: #eef0f2;
   --paper: #fffefa;
   --line: #cad4d1;
@@ -60,6 +61,7 @@
   --panel: #1d2a2f;
   --strip: #26363a;
   --day-bar-edge: #86a9d1;
+  --name: #9cc4f2;
   --editor-strip: #212e34;
   --paper: #151e23;
   --line: #4b5f65;
@@ -175,7 +177,7 @@ select { background: var(--paper); border-color: var(--line); min-width: 0; }
 }
 .binder, .inspector { min-width: 0; margin: 0; padding: 0; background: var(--panel); }
 .inspector { display: flex; flex-direction: column; }
-.inspector > .inspector-heading { display: grid; grid-template-columns: repeat(3, minmax(max-content, 1fr)); flex: none; padding: 0; gap: 0; }
+.inspector > .inspector-heading { display: grid; grid-template-columns: repeat(4, minmax(max-content, 1fr)); flex: none; padding: 0; gap: 0; }
 .inspector-heading button { display: grid; place-items: center; min-width: 0; padding-inline: .2rem; border-radius: 0; }
 .inspector-heading [aria-selected=true] { background: var(--active); box-shadow: inset 0 -2px var(--accent); }
 .details-panel { flex: 1 1 0; min-height: 0; display: flex; flex-direction: column; overflow: auto; }
@@ -1509,6 +1511,31 @@ body.history-reader { display: block; height: auto; min-height: 100dvh; overflow
   #picture-view { width: 100vw; height: 100dvh; margin: 0; border: 0; border-radius: 0; }
   #picture-caption { font-size: var(--mobile-input-font-size); }
 }
+#other-names { margin: .4rem; }
+#names-heading { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0 .6rem; padding: .35rem .4rem; border-block-end: 1px solid var(--line); }
+#other-names:not([hidden]) + #names-heading { border-block-start: 1px solid var(--line); }
+#names-count { color: var(--muted); font-size: var(--small-font-size); }
+#names-list { list-style: none; margin: 0; padding: 0; }
+#names-list button {
+  display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: .1rem .15rem;
+  width: 100%; padding: .35rem .4rem; border-width: 0 0 1px; border-color: var(--line); border-radius: 0; text-align: start;
+}
+#names-list strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }
+#names-list .item-words { color: var(--muted); font-size: var(--small-font-size); font-variant-numeric: tabular-nums; }
+#names-list small { grid-column: 1 / -1; color: var(--muted); line-height: 1.35; overflow-wrap: anywhere; }
+#names-list mark { background: none; color: var(--name); font-weight: 600; }
+#names-empty { margin: 0; padding: .4rem; }
+/* Only while Ctrl is held over a name. */
+::highlight(quillwright-name) { color: var(--name); text-decoration: underline; }
+.writing-text.over-name { cursor: pointer; }
+/* After a tap on a name. */
+#open-name { position: fixed; z-index: 9; min-height: 42px; max-width: calc(100vw - 12px); padding: 0 .9rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  border-color: transparent; border-radius: 9px; background: var(--ink); color: var(--paper); box-shadow: 0 3px 12px #0005; }
+#open-name:is(:hover, :active) { background: var(--ink); color: var(--paper); }
+@media screen and (max-width: 650px) {
+  #names-list button { min-height: 44px; }
+  #inspector-other-names { min-height: 42px; font-size: var(--mobile-input-font-size); }
+}
 </style>
 <!--
 Source Sans 3
@@ -2315,6 +2342,7 @@ async function startQuillwright() {
       <button id="details-tab-notes" type="button" role="tab" aria-selected="true" aria-controls="details-notes" aria-label="Notes" title="Summary and Notes"><svg class="format-icon" viewBox="0 0 20 20" fill="none" stroke="currentColor" aria-hidden="true"><path d="M4 3.5h12v9l-4 4H4zM16 12.5h-4v4M7 7h6M7 10h4"/></svg></button>
       <button id="details-tab-snapshots" type="button" role="tab" aria-selected="false" aria-controls="details-snapshots" aria-label="Snapshots" title="Snapshots" tabindex="-1"><svg class="format-icon" viewBox="0 0 20 20" fill="none" stroke="currentColor" aria-hidden="true"><path d="M3 6.5h3.25l1.25-2h5l1.25 2H17v9H3zM12.6 10.75a2.6 2.6 0 1 1-5.2 0 2.6 2.6 0 0 1 5.2 0Z"/></svg></button>
       <button id="details-tab-info" type="button" role="tab" aria-selected="false" aria-controls="details-info" aria-label="Info" title="Info" tabindex="-1"><svg class="format-icon" viewBox="0 0 20 20" fill="none" stroke="currentColor" aria-hidden="true"><path d="M16.75 10a6.75 6.75 0 1 1-13.5 0 6.75 6.75 0 0 1 13.5 0ZM10 9.25v4M10 6.5v.25"/></svg></button>
+      <button id="details-tab-names" type="button" role="tab" aria-selected="false" aria-controls="details-names" aria-label="Names" title="Names" tabindex="-1"><svg class="format-icon" viewBox="0 0 20 20" fill="none" stroke="currentColor" aria-hidden="true"><path d="M13 6.5a3 3 0 1 1-6 0 3 3 0 0 1 6 0ZM3.75 16.5c.5-3.2 2.9-5 6.25-5s5.75 1.8 6.25 5"/></svg></button>
     </div>
     <section class="details-panel" id="details-notes" role="tabpanel" aria-labelledby="details-tab-notes">
       <div id="inspector-texts" hidden>
@@ -2393,6 +2421,15 @@ async function startQuillwright() {
       </div>
       <p class="hint">Open a chapter or folder to see its details.</p>
     </section>
+    <section class="details-panel" id="details-names" role="tabpanel" aria-labelledby="details-tab-names" hidden>
+      <div id="inspector-names" hidden>
+        <label id="other-names" class="item-field">Other names<input id="inspector-other-names" type="text" maxlength="500" placeholder="Surname, nickname" autocomplete="off"></label>
+        <div id="names-heading"><strong id="names-title"></strong><span id="names-count"></span></div>
+        <ul id="names-list" aria-labelledby="names-title"></ul>
+        <p id="names-empty" class="hint"></p>
+      </div>
+      <p class="hint">Open a chapter, a character or a place to see its names.</p>
+    </section>
     <input type="file" id="file" accept=".txt,.md,text/plain,text/markdown" hidden>
     <input type="file" id="word-file" accept=".docx,application/vnd.openxmlformats-officedocument.wordprocessingml.document" hidden>
   </aside>
@@ -2443,6 +2480,7 @@ async function startQuillwright() {
   <button type="button" id="undo-trash-move">Undo</button>
   <button type="button" id="dismiss-trash-undo" class="icon-button" aria-label="Dismiss Trash notice" title="Dismiss Trash notice"><svg class="format-icon" viewBox="0 0 20 20" fill="none" stroke="currentColor" aria-hidden="true"><path d="m5 5 10 10M15 5 5 15"/></svg></button>
 </section>
+<button type="button" id="open-name" hidden></button>
 <dialog id="settings-dialog" aria-labelledby="settings-title">
   <form id="settings-form" novalidate>
     <h2 id="settings-title">Settings</h2>
@@ -6972,7 +7010,7 @@ function fetchPictures() {
 function label(doc) { return doc.title.trim() || 'Untitled'; }
 function hasItemData(item) {
   return Boolean(item && (item.title || item.body || item.base || item.writingStatus || item.notes || item.colourLabel || item.icon ||
-    item.synopsis || item.pictures || item.wordTarget || item.keptEmpty || item.excludeFromCompile === true));
+    item.synopsis || item.pictures || item.otherNames || item.wordTarget || item.keptEmpty || item.excludeFromCompile === true));
 }
 function hasChapterBookmarks(id) {
   return Object.values(workspace.bookmarks).some(bookmark => bookmark.chapter === id && !bookmark.removed);
@@ -8762,7 +8800,7 @@ async function loadRevision(revision) {
 // The same file is not downloaded again when Quillwright opens and the chapter on this device came from it, unchanged.
 function downloadedHead(id, head) {
   const draft = drafts[id];
-  if (!head.rtf || !head.tag || !draft || draft.pictures === undefined || draft.icon === undefined || draft.dirty || draft.base !== head.id || draft.fileTag !== head.tag || draft.owner !== folder?.drive) return;
+  if (!head.rtf || !head.tag || !draft || draft.pictures === undefined || draft.icon === undefined || draft.otherNames === undefined || draft.dirty || draft.base !== head.id || draft.fileTag !== head.tag || draft.owner !== folder?.drive) return;
   const authored = draft.authoredRevision?.id === head.id;
   return normalizeCloudDocument(authored ? { ...draft, parentRevision: draft.authoredRevision.parent, sourceDevice } : draft);
 }
@@ -9463,8 +9501,8 @@ async function updateLibrary(restorePosition, follow = true, quick = false) {
       drafts[id] = { ...latest.doc, base: latest.id, owner: folder.drive, dirty: false };
     }
     const kept = drafts[id];
-    // A page kept by an older Quillwright does not know its pictures or its icon yet.
-    if (kept.base === latest.id) for (const field of ['pictures', 'icon']) kept[field] ??= latest.doc[field];
+    // A page kept by an older Quillwright does not know its pictures, its icon or its other names yet.
+    if (kept.base === latest.id) for (const field of ['pictures', 'icon', 'otherNames']) kept[field] ??= latest.doc[field];
     if (latest.rtf && kept.base === latest.id && !kept.dirty) {
       kept.fileTag = ['title', 'body', 'rich'].every(field => kept[field] === latest.doc[field]) ? latest.tag : undefined;
     }
@@ -11939,6 +11977,7 @@ function itemProperties(item = {}) {
     icon: typeof item.icon === 'string' && Object.hasOwn(itemIcons, item.icon) ? item.icon : '',
     synopsis: typeof item.synopsis === 'string' ? item.synopsis.slice(0, inspectorSummary.maxLength) : '',
     pictures: picturesText(picturesOf(item)),
+    otherNames: typeof item.otherNames === 'string' ? item.otherNames.slice(0, byId('inspector-other-names').maxLength) : '',
     wordTarget: Number.isSafeInteger(item.wordTarget) && item.wordTarget > 0 && item.wordTarget <= 100000000 ? item.wordTarget : 0,
     projectEndDate: validProjectEndDate(item.projectEndDate),
     excludeFromCompile: item.excludeFromCompile === true,
@@ -11977,6 +12016,7 @@ function renderInspectorProperties(doc, entries = records()) {
   dot.hidden = !values.colourLabel;
   dot.dataset.colour = values.colourLabel;
   renderInspectorFacts(doc, entries);
+  renderNames(doc, entries);
 }
 function readingTime(words) {
   const minutes = Math.round(words / 250);
@@ -12020,8 +12060,8 @@ const detailsTabKey = 'quillwright-details-tab';
 const selectDetailsTab = bindTabs(byId('inspector'), tab => {
   try { localStorage.setItem(detailsTabKey, JSON.stringify(tab.id)); }
   catch { /* The tab stays chosen for this session. */ }
-  // The tab used last is chosen below while the rest of the code still loads, so the facts wait for all of it.
-  queueMicrotask(() => renderInspectorFacts());
+  // The tab used last is chosen below while the rest of the code still loads, so its contents wait for all of it.
+  queueMicrotask(() => { renderInspectorFacts(); renderNames(); });
 });
 {
   const last = read(localStorage, detailsTabKey, '');
@@ -17825,8 +17865,10 @@ function jumpToBookmark(id) {
   showPhoneWorkspace('editor');
   if (item.projectId !== projectId) showProject(item.projectId, false);
   if (bookmark.chapter !== active) openDocument(bookmark.chapter);
+  showChapterPlace(decodeChapterPoint(bookmark.point, indexedSearchText(body)));
+}
+function showChapterPlace(range) {
   interruptChapterRestore();
-  const range = decodeChapterPoint(bookmark.point, indexedSearchText(body));
   const selection = window.getSelection();
   selection.removeAllRanges();
   selection.addRange(range);
@@ -19078,6 +19120,196 @@ byId('widen-selection').onclick = () => {
     return;
   }
 };
+// Characters and places are found in the text by the titles of their pages and by what else they are called.
+// The text itself is never changed for this: a name is only marked on the screen while it is pointed at.
+const nameFolders = ['Characters', 'Places'];
+const otherNamesField = byId('inspector-other-names');
+const openNameButton = byId('open-name');
+let nameFinder = { key: '', pages: [], owners: new Map(), pattern: null };
+const namesFound = new WeakMap(); // The names in each item, until its text or the names change.
+let pointedAt;
+let tappedName;
+
+function isNamePage(entries, item) {
+  return recordKind(item) === 'document' && nameFolders.some(name => outsideFolderOf(entries, item) === outsideFolderId(item.projectId, name));
+}
+// More capitals than on the page are still that name, fewer make an ordinary word: Rose, but not rose. Only "the" may be small.
+function spellings(name) {
+  const capital = word => word.replace(/^\p{L}/u, letter => letter.toUpperCase());
+  const found = [name, capital(name), name.split(' ').map(capital).join(' '), name.toUpperCase()];
+  return found.flatMap(text => /^the /i.test(text) ? [text, 'the' + text.slice(3), 'The' + text.slice(3)] : [text]);
+}
+const plainName = text => text.replace(/’/g, "'").replace(/\s+/g, ' ').trim();
+function findNames(entries) {
+  const pages = nameFolders.flatMap(name => binderOrder(entries, outsideFolderId(projectId, name)))
+    .filter(id => recordKind(entries.get(id)) === 'document')
+    .map(id => [id, (entries.get(id).title + ',' + itemProperties(entries.get(id)).otherNames).split(',').map(plainName).filter(name => /[\p{L}\p{N}]/u.test(name))]);
+  const key = JSON.stringify(pages);
+  if (key === nameFinder.key) return nameFinder;
+  const owners = new Map();
+  for (const [id, names] of pages) {
+    for (const spelling of new Set(names.flatMap(spellings))) owners.set(spelling, [...(owners.get(spelling) || []), id]);
+  }
+  // The longest comes first, so Mara Stone is not taken for Mara.
+  const words = [...owners.keys()].sort((a, b) => b.length - a.length)
+    .map(name => name.replace(/[.*+?^$(){}|[\]\\]/g, '\\$&').replace(/'/g, "['’]").replace(/ /g, '[ \\u00a0]'));
+  nameFinder = { key, pages: pages.map(([id]) => id), owners, pattern: words.length ? new RegExp('(?<![\\p{L}\\p{M}\\p{N}_])(?:' + words.join('|') + ')(?![\\p{L}\\p{M}\\p{N}_])', 'gu') : null };
+  return nameFinder;
+}
+function namesIn(text, { pattern, owners }) {
+  return pattern ? Array.from(text.matchAll(pattern), ({ 0: name, index }) =>
+    ({ start: index, end: index + name.length, ids: owners.get(plainName(name)) })) : [];
+}
+function namesOf(item, finder) {
+  const kept = namesFound.get(item);
+  if (kept?.finder === finder && kept.body === item.body) return kept.names;
+  const names = namesIn(item.body, finder);
+  namesFound.set(item, { finder, body: item.body, names });
+  return names;
+}
+// This follows every letter typed, so it is only worked out while its tab is shown.
+function renderNames(doc = records().get(active), entries = records()) {
+  if (byId('details-names').hidden) return;
+  const readable = Boolean(doc) && recordKind(doc) === 'document' && !isTemplate(doc);
+  byId('inspector-names').hidden = !readable;
+  if (!readable) return;
+  const finder = findNames(entries);
+  const isPage = isNamePage(entries, doc);
+  byId('other-names').hidden = !isPage;
+  const { otherNames } = itemProperties(doc);
+  if (otherNamesField.value !== otherNames) otherNamesField.value = otherNames;
+  let rows;
+  let count;
+  if (isPage) {
+    const chapters = binderOrder(entries).filter(id => recordKind(entries.get(id)) === 'document')
+      .map(id => ({ id, places: namesOf(entries.get(id), finder).filter(({ ids }) => ids.includes(active)) })).filter(({ places }) => places.length);
+    const times = chapters.reduce((sum, { places }) => sum + places.length, 0);
+    count = chapters.length + (chapters.length === 1 ? ' chapter · ' : ' chapters · ') + times.toLocaleString() + (times === 1 ? ' time' : ' times');
+    rows = chapters.map(({ id, places }) => nameRow(entries, id, places.length, () => openChapterAtName(id, active), places[0]));
+  } else {
+    const found = new Map();
+    for (const { ids } of namesOf(doc, finder)) for (const id of ids) found.set(id, (found.get(id) || 0) + 1);
+    count = found.size + (found.size === 1 ? ' name' : ' names');
+    rows = [...found].sort(([a, timesA], [b, timesB]) => timesB - timesA || finder.pages.indexOf(a) - finder.pages.indexOf(b))
+      .map(([id, times]) => nameRow(entries, id, times, () => jumpToItem(id)));
+  }
+  byId('names-title').textContent = isPage ? 'Appears in' : isOutside(entries, doc) ? 'On this page' : 'In this chapter';
+  byId('names-count').textContent = rows.length ? count : '';
+  byId('names-list').replaceChildren(...rows);
+  const empty = byId('names-empty');
+  empty.hidden = rows.length > 0;
+  empty.textContent = isPage ? 'Not named in the novel yet.' : finder.pattern ? 'None of your characters and places is named here.' : 'Names are the pages in Characters and Places.';
+}
+function nameRow(entries, id, times, open, place) {
+  const item = entries.get(id);
+  const row = document.createElement('li');
+  const button = document.createElement('button');
+  const name = document.createElement('strong');
+  const count = document.createElement('span');
+  button.type = 'button';
+  name.textContent = label(item);
+  count.className = 'item-words';
+  count.textContent = times.toLocaleString();
+  button.append(itemGlyph(iconName(entries, id, item)), name, count);
+  if (place) {
+    const excerpt = document.createElement('small');
+    writeSearchExcerpt(excerpt, item.body, place, true);
+    button.append(excerpt);
+  }
+  button.onclick = open;
+  row.append(button);
+  return row;
+}
+// Go Back returns from here, as it does from Go to Chapter.
+function jumpToItem(id) {
+  chapterPickerOrigin = { project: paneProjectKey(), jump: captureChapterJump() };
+  jumpToChapter(id);
+}
+function openChapterAtName(id, page) {
+  jumpToItem(id);
+  const index = indexedSearchText(body);
+  const place = namesIn(index.text, findNames(records())).find(({ ids }) => ids.includes(page));
+  if (!place) return;
+  // The cursor stands behind the name, so the next letter typed does not replace it.
+  showChapterPlace(chapterIndexRange(index, place.end));
+  highlightRegistry?.set('quillwright-current-find', new Highlight(chapterIndexRange(index, place.start, place.end)));
+}
+
+// The name at a point of the screen. A finger is less exact than a mouse.
+function nameAt(pane, x, y, near = 1) {
+  const caret = document.caretPositionFromPoint?.(x, y);
+  const point = caret ? null : document.caretRangeFromPoint?.(x, y);
+  const node = caret?.offsetNode || point?.startContainer;
+  if (node?.nodeType !== Node.TEXT_NODE || !pane.body.contains(node)) return;
+  const index = indexedSearchText(pane.body);
+  const at = chapterPointIndex(node, caret?.offset ?? point.startOffset, index);
+  const place = namesIn(index.text, findNames(records())).find(({ start, end, ids }) => start <= at && at <= end && ids.some(id => id !== pane.id));
+  if (!place) return;
+  const range = chapterIndexRange(index, place.start, place.end, pane.body);
+  const inside = [...range.getClientRects()].some(({ left, right, top, bottom }) => x >= left - near && x <= right + near && y >= top - near && y <= bottom + near);
+  return inside ? { id: place.ids.find(id => id !== pane.id), range } : undefined;
+}
+function pointAtName(event) {
+  const name = pointedAt && (event.ctrlKey || event.metaKey) ? nameAt(pointedAt.pane, pointedAt.x, pointedAt.y) : undefined;
+  for (const pane of editorPanes) pane.body.classList.toggle('over-name', Boolean(name) && pane === pointedAt.pane);
+  if (name) highlightRegistry?.set('quillwright-name', new Highlight(name.range));
+  else highlightRegistry?.delete('quillwright-name');
+}
+function showOpenName(name) {
+  tappedName = name;
+  if (name) openNameButton.textContent = 'Open ' + label(records().get(name.id));
+  placeOpenName();
+}
+function placeOpenName() {
+  const name = tappedName?.range.getClientRects()[0];
+  const view = body.getBoundingClientRect();
+  openNameButton.hidden = !name || name.bottom < view.top || name.top > view.bottom;
+  if (openNameButton.hidden) return;
+  const { width, height } = openNameButton.getBoundingClientRect();
+  const above = name.top - height - 6;
+  openNameButton.style.top = (above >= view.top ? above : name.bottom + 6) + 'px';
+  openNameButton.style.left = Math.max(6, Math.min(name.left, innerWidth - width - 6)) + 'px';
+}
+// A separate writing window knows only its own chapter.
+if (!writingId) {
+  let touched = false;
+  for (const pane of editorPanes) {
+    pane.body.addEventListener('pointermove', event => {
+      pointedAt = { pane, x: event.clientX, y: event.clientY };
+      pointAtName(event);
+    });
+    pane.body.addEventListener('pointerleave', event => { pointedAt = undefined; pointAtName(event); });
+    pane.body.addEventListener('click', event => {
+      const held = event.ctrlKey || event.metaKey;
+      const name = held || touched ? nameAt(pane, event.clientX, event.clientY, touched ? 7 : 1) : undefined;
+      if (held && name) {
+        jumpToItem(name.id);
+        pointAtName({});
+      } else if (touched) showOpenName(name);
+    });
+    pane.body.addEventListener('input', () => showOpenName());
+    pane.body.addEventListener('scroll', placeOpenName);
+    // The mark on a name found by the list goes with the next touch of the text. An open search keeps its own.
+    for (const change of ['pointerdown', 'input']) pane.body.addEventListener(change, () => { if (!findIsOpen()) clearFindMarker(); });
+  }
+  for (const change of ['keydown', 'keyup']) document.addEventListener(change, event => { if (['Control', 'Meta'].includes(event.key)) pointAtName(event); });
+  window.addEventListener('blur', () => pointAtName({}));
+  document.addEventListener('pointerdown', event => {
+    touched = event.pointerType === 'touch';
+    if (!openNameButton.contains(event.target)) showOpenName();
+  });
+  // The keyboard moves the text a moment after the tap.
+  window.visualViewport?.addEventListener('resize', () => requestAnimationFrame(placeOpenName));
+  openNameButton.onmousedown = event => event.preventDefault();
+  openNameButton.onclick = () => {
+    const { id } = tappedName;
+    showOpenName();
+    jumpToItem(id);
+    // The page is opened to read, so the keyboard goes.
+    document.activeElement.blur();
+  };
+}
+otherNamesField.addEventListener('input', () => applyItemProperties(active, { otherNames: otherNamesField.value }));
 // Each device keeps its own count for each day, words added minus words removed, and OneDrive shares them.
 // "days" holds the novels of all projects together, as versions before 1.2.61 know it. "places" keeps the projects apart,
 // and in each of them the novel, what stands beside it, and the goal of that day.
