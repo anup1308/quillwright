@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
-<meta name="application-version" content="1.2.59">
+<meta name="application-version" content="1.2.60">
 <meta name="referrer" content="no-referrer">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; font-src data:; img-src 'self' data: blob:; connect-src https:; worker-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'none'">
 <title>Quillwright</title>
@@ -203,6 +203,7 @@ select { background: var(--paper); border-color: var(--line); min-width: 0; }
 #binder-quick-tools > .icon-button, #binder-create > summary {
   display: grid; place-items: center; min-width: 0; min-height: calc(var(--format-row-height) - 6px); padding: 0; border-radius: var(--toolbar-field-radius);
 }
+#binder-quick-tools .glyph { margin: 0; }
 #binder-create > .menu-items { width: max-content; min-width: 0; max-width: calc(var(--binder-width) - 1.8rem); }
 .binder-filtered { flex-wrap: nowrap; }
 .binder-filtered:not(:has(> :not([hidden]))) { display: none; }
@@ -221,13 +222,14 @@ select { background: var(--paper); border-color: var(--line); min-width: 0; }
 #documents .entry > .colour-dot { align-self: center; margin-inline-end: .15rem; }
 #documents .entry .expand, #documents .entry .indent { flex: 0 0 1.55rem; padding: 0; text-align: center; color: var(--muted); }
 /* One arrow for everything that folds open in the binder. */
-:is(.binder .expand, #binder-trash summary)::before {
+.binder .expand::before, #binder-trash summary::before {
   content: ''; display: inline-block; flex: none; width: .36rem; height: .36rem; margin-inline: .22rem .5rem;
   border: solid var(--muted); border-width: 0 var(--format-stroke-width) var(--format-stroke-width) 0;
   transform: translateY(-25%) rotate(45deg);
 }
 .binder .expand::before { margin-inline: 0; }
 .binder .expand[aria-expanded=false]::before, #binder-trash details:not([open]) > summary::before, #binder-trash:not([open]) > summary::before { transform: rotate(-45deg); }
+.binder .expand.empty, .empty > summary::before { visibility: hidden; }
 #binder-trash summary { display: flex; align-items: center; list-style: none; }
 #binder-trash summary::-webkit-details-marker { display: none; }
 #documents .entry .indent { display: flex; align-items: center; justify-content: flex-end; padding-inline-end: .15rem; }
@@ -395,6 +397,11 @@ a { color: var(--accent); }
 #binder-divider { grid-column: 2; }
 #inspector-divider { grid-column: 4; }
 .layout.no-inspector #inspector-divider { display: none; }
+#texts-divider { cursor: row-resize; }
+#texts-divider::before { inset-block: -5px; inset-inline: 0; }
+/* A short bar shows that this line can be moved. */
+#texts-divider::after { content: ''; position: absolute; inset-inline: calc(50% - .8rem); top: -1.5px; height: 4px; border-radius: 2px; background: inherit; filter: brightness(.86); }
+@media (pointer: coarse) { #texts-divider::before { inset-block: -14px; } }
 .panel-divider:hover, .panel-divider:focus-visible, .layout.resizing .panel-divider:hover { background: var(--accent); }
 .layout.resizing { user-select: none; cursor: col-resize; }
 .command-menu { position: relative; }
@@ -467,17 +474,17 @@ a { color: var(--accent); }
 #inspector-info > .check-field { margin-block: .45rem .1rem; }
 #inspector-target:not([hidden]) { display: grid; gap: .2rem; margin-block: -.1rem .5rem; }
 #inspector-target > .goal-bar { width: auto; }
-#inspector-facts { margin-block: .6rem 0; padding-block: .35rem; border-block: 1px solid var(--line); border-block-end: 0; }
+#inspector-facts { margin-block: .25rem .4rem; padding-block: .35rem; border-block: 1px solid var(--line); }
+#inspector-compile[hidden] + #inspector-facts { margin-block-start: 0; border-block-start: 0; }
 .item-field { display: grid; gap: .15rem; margin-block: .4rem; }
 .item-field :is(select, textarea, input) { width: 100%; min-width: 0; margin: 0; }
 .item-field :is(textarea, input) { border: 1px solid var(--line); border-radius: 3px; padding: .35rem; background: var(--paper); color: var(--ink); }
 .item-field textarea { resize: vertical; }
 #inspector-notes, #item-notes { background: var(--notes-paper); }
-#inspector-texts:not([hidden]) { flex: 1; min-height: 14rem; display: grid; grid-template: auto minmax(0, 1fr) auto minmax(0, 1fr) / minmax(0, 1fr); }
+#inspector-texts:not([hidden]) { flex: 1; min-height: 14rem; display: grid; grid-template: auto minmax(0, var(--texts-above, 50fr)) 1px auto minmax(0, var(--texts-below, 50fr)) / minmax(0, 1fr); }
 #inspector-texts > .texts-heading { display: flex; align-items: center; border-block-end: 1px solid var(--line); padding-inline: .5rem .2rem; font-size: var(--small-font-size); font-weight: 680; }
 #inspector-texts > .texts-heading:first-child { min-height: 28px; }
 .texts-heading > :is(label, span) { flex: 1; padding-block: .25rem; }
-#inspector-pictures + .texts-heading { border-block-start: 1px solid var(--line); }
 #inspector-texts textarea { width: 100%; min-height: 0; margin: 0; padding: .5rem; border: 0; border-radius: 0; color: var(--ink); resize: none; }
 #inspector-summary { background: var(--paper); }
 .check-field { display: flex; align-items: center; gap: .35rem; min-height: 24px; }
@@ -485,7 +492,7 @@ a { color: var(--accent); }
 #binder-colour-options { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
 #binder-colour-options button { display: flex; gap: .32rem; align-items: center; padding-inline: .38rem; }
 #binder-colour-options button[aria-checked=true] { background: var(--active); }
-#binder-item-menu [data-item-action=colour] { display: flex; align-items: center; justify-content: space-between; }
+#binder-item-menu > [aria-controls] { display: flex; align-items: center; justify-content: space-between; }
 .binder-name-form { display: flex; align-items: center; flex: 1; min-width: 0; gap: .12rem; }
 .binder-name-form input { flex: 1; min-width: 0; padding: .2rem .3rem; border: 1px solid var(--line); border-radius: 3px; background: var(--paper); color: var(--ink); }
 #documents .binder-name-form button { display: grid; place-items: center; min-width: 24px; padding-inline: .2rem; }
@@ -495,7 +502,7 @@ a { color: var(--accent); }
 #trash-dialog ul { list-style: none; padding: 0; }
 #trash-dialog li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .1rem .5rem; padding-block: .2rem; border-top: 1px solid var(--line); overflow-wrap: anywhere; }
 @media screen and (max-width: 650px) {
-  .panel-divider { display: none; }
+  .panel-divider:not(#texts-divider) { display: none; }
   .command-menu summary { min-height: 36px; }
 }
 
@@ -892,7 +899,7 @@ body.writing-only .chapter-step { display: none; }
 .menu-chevron { width: .35rem; height: .35rem; flex: none; border: solid currentColor; border-width: 0 var(--format-stroke-width) var(--format-stroke-width) 0; transform: rotate(45deg); }
 .command-menu[open] > summary .menu-chevron { transform: rotate(225deg); }
 .submenu > summary .menu-chevron,
-#binder-item-menu [data-item-action=colour] .menu-chevron { transform: rotate(-45deg); }
+#binder-item-menu > [aria-controls] .menu-chevron { transform: rotate(-45deg); }
 .command-menu[data-flyout-side=left] > summary .menu-chevron,
 #binder-item-menu [data-flyout-side=left] .menu-chevron { transform: rotate(135deg); }
 .command-menu[data-flyout-side=right] > summary .menu-chevron { transform: rotate(-45deg); }
@@ -1267,24 +1274,17 @@ body.phone-typing .finish-typing { grid-area: 1 / 6; min-height: 36px; padding-i
 #template-list li > :last-child { margin-inline-start: auto; text-align: end; }
 #template-list :is(strong, small) { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 #template-list small { color: var(--muted); }
-#icon-window { width: min(39rem, calc(100% - 1rem)); max-height: calc(100dvh - 1rem); }
-#icon-window[open] { display: flex; flex-direction: column; }
-#icon-window > .row { flex: none; margin-top: .5rem; padding-top: .4rem; border-top: 1px solid var(--line); }
-#icon-groups { min-height: 0; overflow: auto; overscroll-behavior: contain; }
-#icon-groups h3 { margin: .45rem 0 .1rem; color: var(--muted); font: inherit; font-size: var(--small-font-size); }
-#icon-groups section > div { display: grid; grid-template-columns: repeat(auto-fill, minmax(calc(3.3rem + 5 * var(--app-font-increase)), 1fr)); gap: .1rem; }
-#icon-groups [data-group=Colours] > div { grid-template-columns: repeat(12, minmax(0, 1fr)); }
-#icon-groups button { display: grid; justify-items: center; align-content: start; gap: .15rem; min-width: 0; padding: .35rem 1px; font-size: calc(.66rem + var(--app-font-increase)); line-height: 1.15; text-align: center; }
-#icon-groups button[aria-pressed=true] { border-color: var(--accent); background: var(--active); }
-#icon-groups button > span:last-child { max-width: 100%; }
-#icon-groups .glyph { margin: 0; }
-#icon-groups .item-icon { width: 1.5rem; height: 1.5rem; }
-@media screen and (max-width: 650px) {
-  #icon-window { padding: .7rem .6rem; }
-  #icon-groups button { min-height: 40px; }
-  #icon-groups :is([data-group=Colours], [data-group=Recent]) > div { grid-template-columns: repeat(6, minmax(0, 1fr)); }
-  #icon-groups [data-group=Recent] button > span:last-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-}
+/* Group name, then its icons under each other. The rows fill the height of the screen, see layIconColumns. */
+#icon-menu { display: grid; grid: repeat(var(--icon-rows, 1), calc(24px + var(--interface-row-increase))) / auto-flow max-content; padding: 3px; overscroll-behavior: contain; }
+#icon-menu section { display: contents; }
+#icon-menu h3 { display: flex; align-items: flex-end; margin: 0; padding: 0 .5rem .1rem; color: var(--muted); font: inherit; font-size: var(--small-font-size); font-weight: 680; }
+#icon-menu button { display: flex; align-items: center; gap: .4rem; min-height: 0; padding-inline: .5rem .8rem; font-size: var(--control-font-size); white-space: nowrap; }
+#icon-menu button[aria-checked=true] { background: var(--active); box-shadow: inset 2px 0 var(--accent); }
+#icon-menu .glyph { margin: 0; }
+#icon-menu[data-flyout=drill] { grid: auto-flow auto / repeat(auto-fill, minmax(8.5rem, 1fr)); }
+#icon-menu[data-flyout=drill] :is(h3, #reset-icon, [data-submenu-back]) { grid-area: auto / 1 / auto / -1 !important; }
+#icon-menu[data-flyout=drill] h3 { padding-block: .6rem .2rem; }
+#icon-menu[data-flyout=drill] button { min-height: 40px; white-space: normal; }
 #template-start { min-width: 0; margin: 0 0 .7rem; border: 1px solid var(--line); border-radius: 4px; }
 #template-start label { display: flex; align-items: flex-start; gap: .5rem; padding-block: .3rem; overflow-wrap: anywhere; }
 #template-start label > span { min-width: 0; }
@@ -1735,6 +1735,8 @@ const ownerKey = 'quillwright-editing-tab';
 const changesKey = 'quillwright-changes-v1';
 const movedKey = 'quillwright-writing-moved';
 const oldCopyKept = 30 * 86400000;
+// What the second copy of the settings leaves out: the writing, which has its own copies, and the OneDrive connection.
+const notSettings = /^quillwright-(drafts-|changes-|editing-tab|writing-moved|read-settings-|client|connected)/;
 const itemEntry = 'item ';
 const editorId = Date.now() + '-' + Math.random();
 const uuidPattern = '[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}';
@@ -1865,6 +1867,21 @@ async function moveEntries(entries) {
     return true;
   } catch { return false; }
 }
+// Chromium empties localStorage when another program holds its files at the start. The settings are therefore kept beside the writing as well.
+let keptSettings;
+async function keepSettings() {
+  if (writingId || !databaseReady || editorBlocked) return;
+  try {
+    const text = JSON.stringify(Object.fromEntries(Object.entries(localStorage)
+      .filter(([name]) => name.startsWith('quillwright-') && !notSettings.test(name)).sort()));
+    if (text === keptSettings) return;
+    await writeEntries(new Map([['settings', text]]));
+    keptSettings = text;
+  } catch { /* It is tried again in a moment. */ }
+}
+function bringBackSettings(text) {
+  for (const [name, value] of Object.entries(JSON.parse(text || '{}'))) if (storedText(name) === null) localStorage.setItem(name, value);
+}
 function askAboutStorage() {
   return new Promise(resolve => {
     const ask = () => {
@@ -1903,7 +1920,10 @@ async function openWriting() {
     if (databaseReady) {
       const movedAt = Number(entries.get('movedAt'));
       try {
-        if (!movedBefore) localStorage.setItem(movedKey, String(movedAt));
+        if (!movedBefore) {
+          bringBackSettings(entries.get('settings'));
+          localStorage.setItem(movedKey, String(movedAt));
+        }
         if (Date.now() - movedAt > oldCopyKept) localStorage.removeItem(key);
       } catch {}
     } else if (opened && await moveEntries(entries)) {
@@ -2013,7 +2033,9 @@ async function startQuillwright() {
       </details>
       <button type="button" id="add-picture" disabled>Add Picture…</button><input type="file" id="picture-files" accept="image/*" multiple hidden>
       <button type="button" id="open-quick-note" class="menu-section" aria-haspopup="dialog" disabled><span>Quick Note…</span><kbd aria-hidden="true">Ctrl+Shift+N</kbd></button>
-      <button id="rename-item" class="menu-section" disabled>Rename Chapter</button><button type="button" id="change-icon" aria-haspopup="dialog" disabled>Change Icon…</button><button id="properties-item" disabled>Properties</button>
+      <button id="rename-item" class="menu-section" disabled>Rename Chapter</button>
+      <details id="change-icon" class="command-menu submenu" hidden><summary>Change Icon<span class="menu-chevron" aria-hidden="true"></span></summary></details>
+      <button id="properties-item" disabled>Properties</button>
       <button id="open-writing-window" hidden disabled>Open Writing Window</button>
       <button id="open-snapshots" class="menu-section" disabled>Take Snapshot</button>
       <button id="open-chapter-history" aria-controls="chapter-history" disabled>Snapshots</button>
@@ -2184,30 +2206,18 @@ async function startQuillwright() {
       <button type="button" id="binder-project" aria-haspopup="dialog"><span></span><span class="menu-chevron" aria-hidden="true"></span></button>
       <div id="binder-quick-tools" role="group" aria-label="Binder actions" hidden>
         <details id="binder-create" class="command-menu" hidden>
-          <summary aria-label="Add to Binder" title="Add to Binder">
-            <svg class="format-icon" viewBox="0 0 20 20" fill="none" stroke="currentColor" aria-hidden="true"><path d="M10 4v12M4 10h12"/></svg>
-          </summary>
+          <summary aria-label="Add to Binder" title="Add to Binder"></summary>
           <div class="menu-items">
             <button type="button" id="binder-new-document">New Chapter</button>
             <button type="button" id="binder-new-folder">New Folder</button>
             <button type="button" id="binder-new-outside-folder">New Folder Beside Manuscript</button>
           </div>
         </details>
-        <button type="button" id="toggle-binder-filters" class="icon-button" aria-label="Filter binder" title="Filter binder" aria-haspopup="dialog" aria-describedby="binder-active-view" hidden>
-          <svg class="format-icon" viewBox="0 0 20 20" fill="none" stroke="currentColor" aria-hidden="true"><path d="M3 4h14l-5.25 6.25v4.5L8.25 17v-6.75z"/></svg>
-        </button>
-        <button type="button" id="binder-search" class="icon-button" aria-label="Search project" title="Search project" aria-haspopup="dialog" hidden>
-          <svg class="format-icon" viewBox="0 0 20 20" fill="none" stroke="currentColor" aria-hidden="true"><circle cx="8.75" cy="8.75" r="5.25"/><path d="M12.6 12.6 17 17"/></svg>
-        </button>
-        <button type="button" id="binder-delete" class="icon-button" aria-label="Move selected items to Trash" title="Move selected items to Trash" hidden disabled>
-          <svg class="format-icon" viewBox="0 0 20 20" fill="none" stroke="currentColor" aria-hidden="true"><path d="M3.5 5.5h13M7.5 5.5V3h5v2.5M5 5.5 5.75 17h8.5L15 5.5M8.4 8.75v5M11.6 8.75v5"/></svg>
-        </button>
-        <button type="button" id="open-active-writing-window" class="icon-button" aria-label="Open Writing Window" title="Open Writing Window" hidden disabled>
-          <svg class="format-icon" viewBox="0 0 20 20" fill="none" stroke="currentColor" aria-hidden="true"><path d="M10 4H4.5a1 1 0 0 0-1 1v10.5a1 1 0 0 0 1 1H15a1 1 0 0 0 1-1V10M12.5 3.5h4v4M16.5 3.5 9.75 10.25"/></svg>
-        </button>
-        <button type="button" id="select-items" class="icon-button" aria-label="Select multiple items" title="Select multiple items" aria-pressed="false" hidden>
-          <svg class="format-icon" viewBox="0 0 20 20" fill="none" stroke="currentColor" aria-hidden="true"><path d="M7.5 7.5H4a1 1 0 0 0-1 1V16a1 1 0 0 0 1 1h7.5a1 1 0 0 0 1-1v-3.5"/><rect x="7.5" y="3" width="9.5" height="9.5" rx="1"/><path d="m10 7.75 1.5 1.5 3-3"/></svg>
-        </button>
+        <button type="button" id="toggle-binder-filters" class="icon-button" aria-label="Filter binder" title="Filter binder" aria-haspopup="dialog" aria-describedby="binder-active-view" hidden></button>
+        <button type="button" id="binder-search" class="icon-button" aria-label="Search project" title="Search project" aria-haspopup="dialog" hidden></button>
+        <button type="button" id="binder-delete" class="icon-button" aria-label="Move selected items to Trash" title="Move selected items to Trash" hidden disabled></button>
+        <button type="button" id="open-active-writing-window" class="icon-button" aria-label="Open Writing Window" title="Open Writing Window" hidden disabled></button>
+        <button type="button" id="select-items" class="icon-button" aria-label="Select multiple items" title="Select multiple items" aria-pressed="false" hidden></button>
       </div>
     </div>
     <div class="panel-bar binder-filtered">
@@ -2321,6 +2331,7 @@ async function startQuillwright() {
           <div id="no-pictures" class="hint" hidden>No pictures yet <button type="button" id="panel-first-picture">Add Picture…</button></div>
           <p class="picture-undo hint" hidden><span role="status">Picture removed.</span> <button type="button">Undo</button></p>
         </div>
+        <div id="texts-divider" class="panel-divider" role="separator" aria-orientation="horizontal" aria-label="Resize Summary and Notes" aria-valuemin="15" aria-valuemax="85" tabindex="0"></div>
         <div class="texts-heading"><label for="inspector-notes">Notes</label></div>
         <textarea id="inspector-notes" placeholder="Write notes here" maxlength="20000"></textarea>
       </div>
@@ -2367,13 +2378,13 @@ async function startQuillwright() {
         <dl class="compact-metadata" id="inspector-metadata"></dl>
         <dl class="compact-metadata" id="revision-origin" hidden></dl>
         <label id="inspector-compile" class="check-field"><input id="inspector-exclude-compile" type="checkbox">Exclude from Compile</label>
+        <dl class="compact-metadata" id="inspector-facts"></dl>
         <label class="item-field">Label<select id="inspector-colour"></select></label>
         <label class="item-field">Status<select id="inspector-status"></select></label>
         <div id="inspector-chapter-fields">
           <label class="item-field">Word target<input id="inspector-word-target" type="number" min="0" max="100000000" step="1" inputmode="numeric" placeholder="Not set"></label>
           <div id="inspector-target" class="hint" hidden><span class="goal-bar" aria-hidden="true"></span><span></span></div>
         </div>
-        <dl class="compact-metadata" id="inspector-facts"></dl>
       </div>
       <p class="hint">Open a chapter or folder to see its details.</p>
     </section>
@@ -2773,7 +2784,7 @@ async function startQuillwright() {
   <button type="button" role="menuitem" tabindex="-1" data-item-action="beside">Open Beside</button>
   <button type="button" role="menuitem" tabindex="-1" data-item-action="colour" aria-expanded="false" aria-controls="binder-colour-options">Colour Label <span class="menu-chevron" aria-hidden="true"></span></button>
   <div id="binder-colour-options" class="menu-items" role="group" aria-label="Colour labels" hidden></div>
-  <button type="button" role="menuitem" tabindex="-1" data-item-action="icon">Change Icon…</button>
+  <button type="button" role="menuitem" tabindex="-1" data-item-action="icon" aria-expanded="false" aria-controls="icon-menu">Change Icon <span class="menu-chevron" aria-hidden="true"></span></button>
   <button type="button" role="menuitem" tabindex="-1" data-item-action="rename">Rename</button>
   <button type="button" role="menuitem" tabindex="-1" data-item-action="move">Move to…</button>
   <button type="button" role="menuitem" tabindex="-1" data-item-action="new-document" data-folder-action>New Chapter</button>
@@ -2885,11 +2896,7 @@ async function startQuillwright() {
   <p id="project-library-empty" class="hint" hidden>No projects yet.</p>
   <div class="row"><button type="button" id="library-new-project">New Project</button><button type="button" id="close-project-library">Close</button></div>
 </dialog>
-<dialog id="icon-window" aria-labelledby="icon-title">
-  <h2 id="icon-title"></h2>
-  <div id="icon-groups"></div>
-  <div class="row"><button type="button" id="reset-icon">Reset Icon</button><button type="button" id="close-icon">Close</button></div>
-</dialog>
+<div id="icon-menu" class="menu-items" role="menu" hidden></div>
 <dialog id="templates-window" aria-labelledby="templates-title">
   <h2 id="templates-title">Templates</h2>
   <ul id="template-list" aria-labelledby="templates-title"></ul>
@@ -5876,6 +5883,7 @@ function ownsDrafts() {
   return false;
 }
 window.addEventListener('storage', event => { if (event.key === ownerKey) ownsDrafts(); });
+setInterval(keepSettings, 3000);
 byId('other-tab').addEventListener('cancel', event => event.preventDefault());
 byId('other-tab').addEventListener('close', () => { if (editorBlocked) byId('other-tab').showModal(); });
 byId('use-this-tab').onclick = () => location.reload();
@@ -6144,6 +6152,11 @@ const itemIcons = {
   place: 'gM2.5 6h15v11.5h-15z|bM2.5 13.5c3-2 5 .8 8-.5s4-2 7-1.2v5.7h-15z|rM10 2a3 3 0 0 1 3 3c0 2.3-3 5.8-3 5.8S7 7.3 7 5a3 3 0 0 1 3-3z',
   notes: 'yM5 2.5h11.5v15H5z|YM3.3 5.5h3.2M3.3 8.5h3.2M3.3 11.5h3.2M3.3 14.5h3.2|YM9.5 7h4.5M9.5 10h4.5',
   research: 'wM3 5h9v12.5H3z|nM6 2.5h10.5v12.5H6z|oM7.5 12.5l2.7-4.5 2.2 3 1-1.2 1.8 2.7z',
+  add: 'gM8 3h4v5h5v4h-5v5H8v-5H3V8h5z',
+  filter: 'oM3 3.5h14l-5.2 6.4v5L8.2 17.3V9.9z|OM5.4 6.4h9.2',
+  remove: 'rM4.5 6h11l-1 11.5h-9z|RM3 6h14M8 6V3.5h4V6|RM8 9v5.5M12 9v5.5M10 9v5.5',
+  window: 'nM2.5 5h12v12.5h-12z|bM2.5 5h12v3.3h-12z|PM12.6 2.5h4.9v4.9M17.3 2.7l-7.5 7.5',
+  several: 'yM2.5 7.5h10v10h-10z|nM7 2.5h10.5V13H7z|GM9.4 7.6l2 2.2 3.7-4.3',
   trash: 'nM4.5 6h11l-1 11.5h-9z|NM3 6h14M8 6V3.5h4V6|BM8 9v5.5M12 9v5.5M10 9v5.5',
   person: 'oM4 17.5c.4-4 2.8-5.7 6-5.7s5.6 1.7 6 5.7z|oM10 2.7a3.6 3.6 0 1 1 0 7.2 3.6 3.6 0 0 1 0-7.2z',
   pin: 'rM10 2.3a5.2 5.2 0 0 1 5.2 5.2c0 4-5.2 10.2-5.2 10.2S4.8 11.5 4.8 7.5A5.2 5.2 0 0 1 10 2.3z|nM10 5.5a2 2 0 1 1 0 4 2 2 0 0 1 0-4z',
@@ -6268,53 +6281,111 @@ function iconName(entries, id, item) {
 }
 byId('open-manuscript').prepend(itemGlyph('manuscript'));
 document.querySelector('#binder-trash > summary').prepend(itemGlyph('trash'));
+for (const [button, name] of [['#binder-create > summary', 'add'], ['#toggle-binder-filters', 'filter'], ['#binder-search', 'search'], ['#binder-delete', 'remove'],
+  ['#open-active-writing-window', 'window'], ['#select-items', 'several']]) document.querySelector(button).append(itemGlyph(name));
 
-const iconWindow = byId('icon-window');
+// One list of icons for every place that offers it. It moves to where it is asked for.
+const iconMenu = byId('icon-menu');
 const recentIconsKey = 'quillwright-recent-icons';
 let iconRows = [];
 function recentIcons() {
   const names = read(localStorage, recentIconsKey, []);
   return Array.isArray(names) ? names.filter(name => Object.hasOwn(iconLabels, name)).slice(0, 6) : [];
 }
-function iconChoices(heading, names, used) {
+function iconGroup(heading, names, used) {
   const group = document.createElement('section');
   const title = document.createElement('h3');
-  const list = document.createElement('div');
   title.textContent = heading;
   group.dataset.group = heading;
-  list.append(...names.map(name => {
-    const choice = document.createElement('button');
-    choice.type = 'button';
-    choice.title = iconLabels[name];
-    choice.setAttribute('aria-label', iconLabels[name]);
-    choice.setAttribute('aria-pressed', String(used.every(icon => icon === name)));
-    choice.append(itemGlyph(name));
-    // The colours speak for themselves.
-    if (heading !== 'Colours') choice.append(Object.assign(document.createElement('span'), { textContent: iconLabels[name] }));
-    choice.onclick = () => setIcon(iconRows, name);
+  group.setAttribute('role', 'group');
+  group.setAttribute('aria-label', heading);
+  group.append(title, ...names.map(name => {
+    const choice = iconChoice(iconLabels[name], () => setIcon(iconRows, name));
+    choice.setAttribute('role', 'menuitemradio');
+    choice.setAttribute('aria-checked', String(used.every(icon => icon === name)));
+    choice.prepend(itemGlyph(name));
     return choice;
   }));
-  group.append(title, list);
   return group;
 }
-function openIconWindow(ids) {
+function iconChoice(name, choose) {
+  const choice = document.createElement('button');
+  choice.type = 'button';
+  choice.tabIndex = -1;
+  choice.setAttribute('role', 'menuitem');
+  choice.append(name);
+  choice.onclick = choose;
+  return choice;
+}
+function fillIconMenu(ids, host) {
+  closeIconMenu();
+  if (host.id !== 'change-icon') byId('change-icon').open = false;
   const entries = records();
   iconRows = ids.filter(id => entries.has(id));
-  if (!iconRows.length) return;
   const used = iconRows.map(id => iconName(entries, id, entries.get(id)));
   const recent = recentIcons();
-  byId('icon-title').textContent = 'Icon for ' + (iconRows.length > 1 ? iconRows.length + ' items' : '“' + label(entries.get(iconRows[0])) + '”');
-  byId('icon-groups').replaceChildren(...(recent.length ? [iconChoices('Recent', recent, used)] : []),
-    ...Object.entries(iconGroups).map(([heading, icons]) => iconChoices(heading, Object.keys(icons), used)));
-  byId('reset-icon').disabled = !iconRows.some(id => itemProperties(entries.get(id)).icon);
-  iconWindow.showModal();
-  (byId('icon-groups').querySelector('[aria-pressed=true]') || byId('icon-groups').querySelector('button')).focus();
+  const reset = iconChoice('Reset Icon', () => setIcon(iconRows, ''));
+  reset.id = 'reset-icon';
+  reset.disabled = !iconRows.some(id => itemProperties(entries.get(id)).icon);
+  iconMenu.setAttribute('aria-label', 'Icon for ' + (iconRows.length === 1 ? '“' + label(entries.get(iconRows[0])) + '”' : iconRows.length + ' items'));
+  iconMenu.replaceChildren(reset, ...(recent.length ? [iconGroup('Recent', recent, used)] : []),
+    ...Object.entries(iconGroups).map(([heading, icons]) => iconGroup(heading, Object.keys(icons), used)));
+  host.append(iconMenu);
+  iconMenu.hidden = false;
 }
 // The row itself, or everything selected when it is one of those.
-function openIconWindowFor(id) { openIconWindow(selectedItems.has(id) ? [...selectedItems] : [id]); }
+function iconRowsFor(id) { return selectedItems.has(id) ? [...selectedItems] : [id]; }
+// As many rows as the screen is high, then the next column. A heading never stands alone at the end of one. Returns the width.
+function layIconColumns(height) {
+  iconMenu.dataset.flyout = 'side';
+  iconMenu.style.setProperty('--flyout-width', 'max-content');
+  const style = getComputedStyle(iconMenu);
+  const rows = Math.max(1, Math.floor((height - iconMenu.offsetHeight + iconMenu.clientHeight - parseFloat(style.paddingTop) * 2) / parseFloat(style.gridTemplateRows)));
+  iconMenu.style.setProperty('--icon-rows', rows);
+  let row = 0;
+  for (const cell of iconMenu.querySelectorAll('h3, button:not([data-submenu-back])')) {
+    const next = cell.localName === 'h3' && row === rows - 1;
+    cell.style.gridRow = next ? 1 : '';
+    row = next ? 1 : (row + 1) % rows;
+  }
+  return Math.ceil(iconMenu.getBoundingClientRect().width);
+}
+function focusIconMenu() {
+  if (iconMenu.dataset.flyout === 'drill') iconMenu.scrollTop = 0;
+  else (iconMenu.querySelector('[aria-checked=true]') || iconMenu.querySelector('button:not(:disabled)')).focus({ preventScroll: true });
+}
+// On its own, where no menu is open: under a button, or where the heading was pressed.
+let iconSpot;
+function openIconMenu(ids, near, press) {
+  const { left, bottom } = near.getBoundingClientRect();
+  const at = new DOMRect(press?.clientX || left, press?.clientY || bottom);
+  const focused = document.activeElement;
+  fillIconMenu(ids, near.closest('dialog') || document.body);
+  iconSpot = { dataset: {}, getBoundingClientRect: () => at, focused };
+  positionFlyout(iconSpot, iconMenu, iconSpot, iconSpot, () => closeIconMenu(true));
+  focusIconMenu();
+}
+function closeIconMenu(restoreFocus = false) {
+  if (!iconSpot) return;
+  iconMenu.hidden = true;
+  resetFlyout(iconMenu, iconSpot);
+  if (restoreFocus) iconSpot.focused.focus({ preventScroll: true });
+  iconSpot = undefined;
+}
+iconMenu.addEventListener('keydown', event => {
+  const choices = [...iconMenu.querySelectorAll('button:not(:disabled)')].filter(choice => !choice.hidden);
+  const index = choices.indexOf(document.activeElement);
+  const next = { ArrowDown: index + 1, ArrowUp: index - 1 + choices.length, Home: 0, End: choices.length - 1 }[event.key];
+  if (next !== undefined) choices[next % choices.length].focus();
+  else if (iconSpot && ['Escape', 'Tab', 'ArrowLeft'].includes(event.key)) closeIconMenu(true);
+  else return;
+  event.preventDefault();
+  event.stopPropagation();
+});
 // Without a name they get their usual icon back.
 function setIcon(ids, icon) {
-  iconWindow.close();
+  closeIconMenu(true);
+  closeBinderMenu(true);
   if (icon) {
     try { localStorage.setItem(recentIconsKey, JSON.stringify([icon, ...recentIcons().filter(name => name !== icon)].slice(0, 6))); }
     catch { /* Only Recent is not up to date then. */ }
@@ -6337,14 +6408,12 @@ function setIcon(ids, icon) {
   if (templatesWindow.open) renderTemplates();
   status(icon ? 'Icon changed' : 'Icon reset', 'Saved');
 }
-byId('reset-icon').onclick = () => setIcon(iconRows, '');
-byId('close-icon').onclick = () => iconWindow.close();
-byId('change-icon').onclick = () => openIconWindowFor(active);
-byId('icon-selected').onclick = () => openIconWindow([...selectedItems]);
+byId('change-icon').addEventListener('toggle', event => { if (event.target.open) fillIconMenu(iconRowsFor(active), event.target); });
+byId('icon-selected').onclick = event => openIconMenu([...selectedItems], event.currentTarget);
 if (!writingId) for (const pane of editorPanes) pane.heading.addEventListener('contextmenu', event => {
   if (!pane.id) return;
   event.preventDefault();
-  openIconWindowFor(pane.id);
+  openIconMenu(iconRowsFor(pane.id), pane.heading, event);
 });
 // A chapter, page or folder has pictures of its own, which show in Details and never in the text. The item only names them, one on
 // each line: the picture's fingerprint and its caption. The picture itself is a file that never changes, kept on each device and once in OneDrive.
@@ -7390,8 +7459,14 @@ function renderList() {
   if (filtered) {
     for (const id of selectedItems) if (!filtered.has(id)) selectedItems.delete(id);
   }
+  // Only what holds something to show has an arrow.
+  const filled = new Set();
+  for (const [id, item] of entries) {
+    if (id !== templatesId(projectId) && (!filtered || filtered.has(id)) && visibleBinderItem(entries, id, item)) filled.add(parentOf(entries, item));
+  }
   const expanded = !projectId || Boolean(naming) || binderBranchExpanded(projectId, true);
   const rootToggle = byId('binder-root').querySelector('.expand');
+  rootToggle.classList.toggle('empty', !filled.has(''));
   rootToggle.setAttribute('aria-expanded', String(expanded));
   rootToggle.setAttribute('aria-label', (expanded ? 'Collapse' : 'Expand') + ' Manuscript');
   const manuscript = byId('open-manuscript');
@@ -7419,7 +7494,7 @@ function renderList() {
       if (isFolder) {
         const toggle = document.createElement('button');
         const expanded = namingTrail.has(id) || binderBranchExpanded(id);
-        toggle.className = 'expand';
+        toggle.className = filled.has(id) ? 'expand' : 'expand empty';
         toggle.setAttribute('aria-expanded', String(expanded));
         toggle.setAttribute('aria-label', (expanded ? 'Collapse ' : 'Expand ') + label(item));
         toggle.onclick = () => toggleFolder(id);
@@ -7541,7 +7616,7 @@ function closeBinderMenu(restoreFocus = false) {
   const trigger = binderMenuTrigger(binderMenuId);
   trigger?.setAttribute('aria-expanded', 'false');
   binderMenuId = '';
-  closeBinderColours();
+  closeBinderSubmenu();
   binderMenu.hidden = true;
   if (restoreFocus) trigger?.focus({ preventScroll: true });
 }
@@ -11221,18 +11296,17 @@ function setPanelWidth(panel, width) {
 function savePanelWidths() {
   try { localStorage.setItem(panelSizeKey, JSON.stringify(panelWidths)); } catch {}
 }
-for (const [panel, handle] of Object.entries(divider)) {
+// begin() looks at the start and returns what each step of the pointer does.
+function dragLine(handle, begin) {
   handle.addEventListener('pointerdown', event => {
     if (event.button !== 0) return;
     const pointerId = event.pointerId;
-    const startX = event.clientX;
-    const width = byId(panel).getBoundingClientRect().width;
-    const side = panel === 'binder' ? 1 : -1;
+    const step = begin();
     handle.setPointerCapture(pointerId);
     panelLayout.classList.add('resizing');
     event.preventDefault();
     function move(change) {
-      if (change.pointerId === pointerId) setPanelWidth(panel, width + side * (change.clientX - startX));
+      if (change.pointerId === pointerId) step(change.clientX - event.clientX, change.clientY - event.clientY);
     }
     function finish() {
       handle.removeEventListener('pointermove', move);
@@ -11241,6 +11315,13 @@ for (const [panel, handle] of Object.entries(divider)) {
     }
     handle.addEventListener('pointermove', move);
     handle.addEventListener('lostpointercapture', finish, { once: true });
+  });
+}
+for (const [panel, handle] of Object.entries(divider)) {
+  dragLine(handle, () => {
+    const width = byId(panel).getBoundingClientRect().width;
+    const side = panel === 'binder' ? 1 : -1;
+    return x => setPanelWidth(panel, width + side * x);
   });
   handle.addEventListener('keydown', event => {
     const steps = { ArrowLeft: -16, ArrowRight: 16 };
@@ -11255,6 +11336,27 @@ for (const [panel, handle] of Object.entries(divider)) {
 }
 window.addEventListener('resize', applyPanelWidths);
 applyPanelWidths();
+// The line between Summary, or the pictures, and Notes. What is above it gets this share of the height, in percent.
+const textsDivider = byId('texts-divider');
+function setTextsShare(share) {
+  panelWidths.texts = Math.max(15, Math.min(85, Math.round(share)));
+  byId('inspector-texts').style.setProperty('--texts-above', panelWidths.texts + 'fr');
+  byId('inspector-texts').style.setProperty('--texts-below', 100 - panelWidths.texts + 'fr');
+  textsDivider.setAttribute('aria-valuenow', panelWidths.texts);
+}
+setTextsShare(Number.isFinite(savedWidths.texts) ? savedWidths.texts : 50);
+dragLine(textsDivider, () => {
+  const above = panelWidths.texts;
+  const height = byId('inspector-notes').offsetHeight / (100 - above) * 100;
+  return (x, y) => setTextsShare(above + y / height * 100);
+});
+textsDivider.addEventListener('keydown', event => {
+  const share = { ArrowUp: panelWidths.texts - 5, ArrowDown: panelWidths.texts + 5, Home: 15, End: 85 }[event.key];
+  if (share === undefined) return;
+  event.preventDefault();
+  setTextsShare(share);
+  savePanelWidths();
+});
 
 const workspaceSearchText = byId('workspace-search-text');
 
@@ -11415,7 +11517,8 @@ document.fonts.ready.then(fitAllToolbars);
 window.addEventListener('resize', fitAllToolbars);
 window.visualViewport?.addEventListener('resize', positionOpenToolbars);
 window.visualViewport?.addEventListener('scroll', positionOpenToolbars);
-document.addEventListener('scroll', positionOpenToolbars, { capture: true, passive: true });
+// Scrolling the list of icons moves nothing else, and measuring it again would start a new scroll each time.
+document.addEventListener('scroll', event => { if (event.target !== iconMenu) positionOpenToolbars(); }, { capture: true, passive: true });
 
 const editingPins = byId('editing-pins');
 const pinChoices = new Map();
@@ -11492,15 +11595,18 @@ function positionFlyout(anchor, panel, parent, owner, onBack) {
   const top = viewportTop + 4;
   const right = viewportLeft + (view?.width || document.documentElement.clientWidth) - 4;
   const bottom = viewportTop + (view?.height || window.innerHeight) - 4;
-  const preferredWidth = Math.max(0, Math.min(258, right - left));
+  const icons = panel === iconMenu;
+  const { scrollTop } = panel;
+  const preferredWidth = icons ? layIconColumns(bottom - top) : Math.max(0, Math.min(258, right - left));
   const parentBounds = parent.getBoundingClientRect();
   const gap = 3;
   const roomRight = right - parentBounds.right - gap;
   const roomLeft = parentBounds.left - gap - left;
   const opensLeft = roomRight < Math.min(144, preferredWidth) && roomLeft > roomRight;
   const room = opensLeft ? roomLeft : roomRight;
-  const drill = room < Math.min(144, preferredWidth);
-  const width = drill ? Math.min(Math.max(parentBounds.width, 180), right - left) : Math.min(preferredWidth, room);
+  // The columns of icons may lie on the menu they belong to. A finger needs the higher rows of the other form.
+  const drill = icons ? compactEditor.matches || preferredWidth > right - left : room < Math.min(144, preferredWidth);
+  const width = icons ? Math.min(preferredWidth, right - left) : drill ? Math.min(Math.max(parentBounds.width, 180), right - left) : Math.min(preferredWidth, room);
   const wanted = drill ? parentBounds.left : opensLeft ? parentBounds.left - gap - width : parentBounds.right + gap;
   panel.dataset.flyout = drill ? 'drill' : 'side';
   owner.dataset.flyoutSide = opensLeft && !drill ? 'left' : 'right';
@@ -11527,6 +11633,7 @@ function positionFlyout(anchor, panel, parent, owner, onBack) {
   const height = panel.getBoundingClientRect().height;
   const anchorTop = drill ? parentBounds.top : anchor.getBoundingClientRect().top;
   panel.style.setProperty('--flyout-top', Math.max(top, Math.min(anchorTop, bottom - height)) + 'px');
+  panel.scrollTop = scrollTop;
   if (drill && document.activeElement === anchor) back.focus({ preventScroll: true });
 }
 function positionCommandSubmenu(menu) {
@@ -11550,20 +11657,35 @@ function closeCommandMenu(menu, restoreFocus = false) {
   positionCommandSubmenu(menu);
   if (restoreFocus) menu.querySelector(':scope > summary').focus({ preventScroll: true });
 }
-function positionBinderColours() {
-  const trigger = binderMenu.querySelector('[data-item-action=colour]');
-  positionFlyout(trigger, binderColours, binderMenu, trigger, () => closeBinderColours(true));
+// Colour Label and Change Icon open beside the row's menu.
+function binderSubmenu() {
+  return [binderColours, iconMenu].find(panel => !panel.hidden && binderMenu.contains(panel));
 }
-function closeBinderColours(restoreFocus = false) {
-  const trigger = binderMenu.querySelector('[data-item-action=colour]');
-  binderColours.hidden = true;
+function binderSubmenuTrigger(panel) {
+  return binderMenu.querySelector('[aria-controls=' + panel.id + ']');
+}
+function positionBinderSubmenu(panel) {
+  const trigger = binderSubmenuTrigger(panel);
+  positionFlyout(trigger, panel, binderMenu, trigger, () => closeBinderSubmenu(true));
+}
+function openBinderSubmenu(panel) {
+  closeBinderSubmenu();
+  panel.hidden = false;
+  binderSubmenuTrigger(panel).setAttribute('aria-expanded', 'true');
+  positionBinderSubmenu(panel);
+}
+function closeBinderSubmenu(restoreFocus = false) {
+  const panel = binderSubmenu();
+  if (!panel) return;
+  const trigger = binderSubmenuTrigger(panel);
+  panel.hidden = true;
   trigger.setAttribute('aria-expanded', 'false');
-  resetFlyout(binderColours, trigger);
+  resetFlyout(panel, trigger);
   if (restoreFocus) trigger.focus({ preventScroll: true });
 }
 function positionSideMenus() {
   for (const menu of commandMenus) if (menu.open || menu.dataset.flyoutSide) positionCommandSubmenu(menu);
-  if (!binderMenu.hidden && !binderColours.hidden) positionBinderColours();
+  if (!binderMenu.hidden && binderSubmenu()) positionBinderSubmenu(binderSubmenu());
 }
 for (const menu of commandMenus) {
   menu.addEventListener('toggle', () => {
@@ -11707,9 +11829,9 @@ for (const [value, name] of colourNames) {
   binderColours.append(button);
 }
 binderMenu.addEventListener('keydown', event => {
-  if (event.key === 'Escape' || event.key === 'Tab' || (event.key === 'ArrowLeft' && !binderColours.hidden)) {
-    if (event.key !== 'Tab' && !binderColours.hidden) {
-      closeBinderColours(true);
+  if (event.key === 'Escape' || event.key === 'Tab' || (event.key === 'ArrowLeft' && binderSubmenu())) {
+    if (event.key !== 'Tab' && binderSubmenu()) {
+      closeBinderSubmenu(true);
     } else closeBinderMenu(true);
     if (event.key !== 'Tab') {
       event.preventDefault();
@@ -11734,12 +11856,17 @@ binderMenu.addEventListener('click', event => {
   const button = event.target.closest('button[data-item-action]');
   if (!button || button.disabled) return;
   const id = binderMenuId;
+  if (button.getAttribute('aria-expanded') === 'true') return closeBinderSubmenu(true);
   if (button.dataset.itemAction === 'colour') {
-    if (!binderColours.hidden) return closeBinderColours(true);
-    binderColours.hidden = false;
-    button.setAttribute('aria-expanded', 'true');
-    positionBinderColours();
+    openBinderSubmenu(binderColours);
     if (binderColours.dataset.flyout !== 'drill') binderColours.querySelector('[aria-checked=true]')?.focus({ preventScroll: true });
+    return;
+  }
+  if (button.dataset.itemAction === 'icon') {
+    closeBinderSubmenu();
+    fillIconMenu(iconRowsFor(id), binderMenu);
+    openBinderSubmenu(iconMenu);
+    focusIconMenu();
     return;
   }
   const entries = records();
@@ -11752,7 +11879,6 @@ binderMenu.addEventListener('click', event => {
     case 'open': openWritingItem(id); break;
     case 'beside': openBeside(id); break;
     case 'set-colour': applyItemProperties(id, { colourLabel: button.dataset.colour }); break;
-    case 'icon': openIconWindowFor(id); break;
     case 'rename': editName(recordKind(item), id); break;
     case 'move': openMoveItem(id); break;
     case 'new-document': newDocumentIn(id); break;
@@ -11762,11 +11888,13 @@ binderMenu.addEventListener('click', event => {
 });
 document.addEventListener('pointerdown', event => {
   if (!binderMenu.contains(event.target)) closeBinderMenu();
+  if (!iconMenu.contains(event.target)) closeIconMenu();
 });
 document.addEventListener('scroll', event => {
   if (!binderMenu.contains(event.target)) closeBinderMenu();
+  if (!iconMenu.contains(event.target)) closeIconMenu();
 }, true);
-window.addEventListener('resize', () => closeBinderMenu());
+window.addEventListener('resize', () => { closeBinderMenu(); closeIconMenu(); });
 
 function recordKind(item) { return item?.kind || 'document'; }
 function kindName(kind) { return { project: 'Project', folder: 'Folder' }[kind] || 'Chapter'; }
@@ -12073,7 +12201,7 @@ function renderItemCommands(item) {
   const type = kind === 'project' ? 'Chapter' : itemName(entries, item);
   byId('new').textContent = byId('binder-new-document').textContent = isOutsidePlace(entries, currentDestination()) ? 'New Page' : 'New Chapter';
   byId('properties-item').disabled = !available;
-  byId('change-icon').disabled = !available || kind === 'project' || Boolean(writingId);
+  byId('change-icon').hidden = !available || kind === 'project' || Boolean(writingId);
   byId('add-picture').disabled = !available || !takesPictures(entries, active);
   const writingWindow = byId('open-writing-window');
   writingWindow.hidden = !hasWritingWindow;
@@ -12175,6 +12303,7 @@ function renderProjectTrash(entries) {
     list.replaceChildren();
   }
   binderTrash.hidden = !projectId;
+  binderTrash.classList.toggle('empty', ![...entries.keys()].some(id => inProjectTrash(entries, id, projectId)));
   if (binderTrash.hidden || !binderTrash.open) return;
   const opened = new Set([...list.querySelectorAll('details[open]')].map(folder => folder.dataset.trashId));
   const items = new Map();
@@ -12225,6 +12354,7 @@ function renderProjectTrash(entries) {
       const details = document.createElement('details');
       const children = items.get(id);
       details.dataset.trashId = id;
+      details.className = children ? '' : 'empty';
       details.open = opened.has(id);
       details.append(row, actions);
       if (children?.length) {
@@ -13386,7 +13516,7 @@ function renderTemplates() {
     const actions = document.createElement('div');
     const last = name ? ['Reset', () => resetTemplate(template)] : ['Delete', () => setRecordTrash(id, true)];
     for (const [action, act] of [['Open', () => openTemplate(template)], ['Rename', () => askTemplateName(template)],
-      ['Icon', () => openIconWindow([keepTemplate(template)])], last]) {
+      ['Icon', button => openIconMenu([keepTemplate(template)], button)], last]) {
       const button = document.createElement('button');
       button.type = 'button';
       button.textContent = action;
@@ -13394,7 +13524,7 @@ function renderTemplates() {
       button.disabled = busy && action !== 'Open' || action === 'Reset' && !template.changed;
       if (action === last[0]) button.className = 'danger';
       button.onclick = async () => {
-        await act();
+        await act(button);
         if (templatesWindow.open) renderTemplates();
       };
       actions.append(button);
