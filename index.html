@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
-<meta name="application-version" content="1.2.58">
+<meta name="application-version" content="1.2.59">
 <meta name="referrer" content="no-referrer">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; font-src data:; img-src 'self' data: blob:; connect-src https:; worker-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'none'">
 <title>Quillwright</title>
@@ -7971,7 +7971,12 @@ async function restoreSignIn() {
   if (!auth && window.quillwrightDesktop) {
     try {
       const saved = JSON.parse(await window.quillwrightDesktop.loadSignIn());
-      if (saved?.client && saved.access && Number.isFinite(saved.expires)) auth = saved;
+      if (saved?.client && saved.access && Number.isFinite(saved.expires)) {
+        auth = saved;
+        // Chromium empties localStorage when another program holds its files at the start. The saved login still knows both.
+        localStorage.setItem(clientKey, JSON.stringify(saved.client));
+        localStorage.setItem(connectedKey, 'true');
+      }
     } catch {}
   }
   if (auth && Date.now() + 60000 >= auth.expires) await refreshSignIn().catch(() => {});
