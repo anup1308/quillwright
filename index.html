@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
-<meta name="application-version" content="1.2.60">
+<meta name="application-version" content="1.2.61">
 <meta name="referrer" content="no-referrer">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; font-src data:; img-src 'self' data: blob:; connect-src https:; worker-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'none'">
 <title>Quillwright</title>
@@ -18,6 +18,7 @@
   --muted: #505e67;
   --panel: #edf1f1;
   --strip: #e5ecea;
+  --day-bar-edge: #557ba8;
   --editor-strip: #eef0f2;
   --paper: #fffefa;
   --line: #cad4d1;
@@ -58,6 +59,7 @@
   --muted: #adbdc2;
   --panel: #1d2a2f;
   --strip: #26363a;
+  --day-bar-edge: #86a9d1;
   --editor-strip: #212e34;
   --paper: #151e23;
   --line: #4b5f65;
@@ -865,23 +867,26 @@ body.writing-only .chapter-step { display: none; }
   --footer-zoom-width: calc(4rem + max(0px, var(--interface-size-step) * 2px));
   display: grid;
   grid-column: 2;
-  grid-template-columns: minmax(var(--footer-zoom-width), 1fr) minmax(0, max-content) minmax(0, 1fr);
+  grid-template-columns: minmax(var(--footer-zoom-width), 1fr) minmax(0, max-content);
   min-width: 0;
   border: 0;
   border-inline-end: 1px solid var(--line);
 }
 #footer-zoom { grid-area: 1 / 1; justify-self: start; width: var(--footer-zoom-width); max-width: 100%; }
-#words { grid-area: 1 / 2; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-/* The bar takes the place of the dot between the chapter's words and today's. */
+#words { grid-area: 1 / 2; min-width: 0; overflow: hidden; white-space: nowrap; }
+#words:not([hidden]) { display: flex; align-items: center; gap: .5rem; }
 .goal-bar { flex: none; width: 5.6rem; height: 5px; border-radius: 3px; background: linear-gradient(90deg, var(--accent) var(--done), var(--line) 0); }
 .goal-bar[hidden] { display: none; }
 #writing-footer { container: writing-footer / inline-size; }
-#word-count-full { display: inline-flex; align-items: center; white-space: pre; }
-#word-count-full > .goal-bar { order: 1; margin-inline: .55rem; }
-#word-count-full > .goal-dot + span { order: 2; }
-#word-count-full:has(> .goal-bar:not([hidden])) > .goal-dot { display: none; }
+#word-count-full, #picker-words > :first-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+/* Today's part of the goal. The blue is the user's own choice; the edge keeps it visible on every strip. */
+.day-bar {
+  flex: none; box-sizing: border-box; width: 6.2rem; height: 1rem; border: 1px solid var(--day-bar-edge); border-radius: 99px;
+  background: linear-gradient(90deg, #dae5f1 calc(var(--done) - 1px), var(--day-bar-edge) 0 var(--done), var(--paper) 0);
+  color: var(--ink); font-size: .7rem; line-height: calc(1rem - 2px); text-align: center; font-variant-numeric: tabular-nums;
+}
+.day-bar[hidden] { display: none; }
 #word-count-short { display: none; }
-#word-count-short::after { content: attr(data-unit); }
 #footer-right { grid-column: 3; }
 #footer-right > .footer-choice { flex: 1 0 3.8rem; }
 #footer-right > .footer-choice + .footer-choice { border-inline-start: 1px solid var(--line); }
@@ -933,8 +938,8 @@ body.writing-only .chapter-step { display: none; }
 .settings-parameters { min-width: 0; padding: .6rem .8rem; }
 .settings-parameters h3 { margin: 0 0 .42rem; font-size: calc(var(--control-font-size) + 2px); }
 .settings-fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 9rem), 1fr)); gap: .3rem .6rem; }
-.settings-fields label { display: grid; gap: .14rem; }
-.settings-fields :is(input, select) { width: 100%; margin: 0; }
+.settings-fields label { display: grid; grid-template-columns: minmax(0, 1fr); gap: .14rem; }
+.settings-fields :is(input, select) { width: 100%; min-width: 0; margin: 0; }
 .settings-fields label.check-field { display: flex; }
 .settings-fields .check-field input { width: auto; }
 .paper-choices { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(auto-fill, minmax(4.4rem, 1fr)); gap: .4rem; min-width: 0; max-width: 26rem; margin: 0; padding: .1rem 0 .3rem; border: 0; }
@@ -944,6 +949,13 @@ body.writing-only .chapter-step { display: none; }
 .paper-choice span { display: grid; place-items: center; width: 100%; height: 2.6rem; border: 1px solid var(--line); border-radius: 5px; background: var(--page); color: var(--page-ink); font: 1.2rem var(--writing-font); }
 .paper-choice :checked + span { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent); }
 .paper-choice :focus-visible + span { outline: 2px solid var(--accent); outline-offset: 4px; }
+#settings-goals fieldset { min-width: 0; margin: 0; padding: 0; border: 0; }
+#settings-goals legend { padding: 0; margin-block-end: .14rem; }
+#goal-project-name { font-weight: 650; overflow-wrap: anywhere; }
+#writing-days { display: flex; flex-wrap: wrap; gap: .1rem .8rem; }
+#settings-goals #writing-days { margin-block: .6rem .4rem; }
+#writing-days label { display: flex; align-items: center; gap: .25rem; }
+#writing-days input { margin: 0; accent-color: var(--accent); }
 #settings-dialog .check-field { margin-block: .45rem 0; }
 #settings-dialog .hint { margin-block: .35rem 0; }
 .settings-actions { padding: .5rem .8rem; border-top: 1px solid var(--line); justify-content: flex-end; }
@@ -981,11 +993,14 @@ body.writing-only .chapter-step { display: none; }
 #spelling-message, #paste-status { margin-block: .38rem; }
 #stats-dialog { width: min(44rem, calc(100% - 1.25rem)); max-height: calc(100dvh - 1.25rem); overflow: hidden; }
 #stats-dialog[open] { display: flex; flex-direction: column; }
-#stats-close { flex: none; align-self: end; margin-top: .4rem; }
+#stats-foot { flex: none; justify-content: space-between; margin: .4rem 0 0; }
+#stats-foot #stats-close { margin-inline-start: auto; }
 #stats-body { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 20rem); gap: 1rem 2rem; min-height: 0; overflow: auto; }
-#daily-goal-field { display: flex; align-items: center; justify-content: space-between; gap: 1rem; font-weight: 650; }
-#daily-goal-field > span { font-weight: 400; }
-#daily-goal { width: 5.6rem; margin: 0; text-align: end; }
+#stats-novel { grid-column: 1 / -1; display: flex; flex-wrap: wrap; justify-content: space-between; gap: .35rem 1rem; padding: .5rem .65rem; border: 1px solid var(--line); border-radius: 6px; }
+#stats-novel :is(strong, #stats-novel-words) { min-width: 0; overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
+#stats-novel > :is(.goal-bar, dl) { flex: 1 0 100%; margin: 0; }
+#stats-novel dl { display: grid; grid-template-columns: fit-content(50%) minmax(0, 1fr); gap: .2rem 1rem; }
+#stats-novel dd { margin: 0; text-align: end; font-variant-numeric: tabular-nums; }
 #stats-list { display: grid; grid-template-columns: 1fr auto; gap: .4rem 1rem; margin: .6rem 0 0; }
 #stats-list dd { margin: 0; text-align: end; font-variant-numeric: tabular-nums; }
 #month-heading { display: grid; grid-template-columns: auto 1fr auto; align-items: center; text-align: center; }
@@ -1014,7 +1029,9 @@ body.writing-only .chapter-step { display: none; }
 @media screen and (max-width: 650px) {
   #stats-dialog { padding: .8rem; }
   #stats-body { grid-template-columns: minmax(0, 1fr); gap: .8rem; }
-  #daily-goal { font-size: var(--mobile-input-font-size); }
+  #stats-foot button { min-height: 36px; }
+  #settings-goals :is(input, select) { font-size: var(--mobile-input-font-size); }
+  #writing-days label { min-height: 34px; }
   #month-days td { height: calc(1.9rem + var(--app-font-increase)); }
   #month-heading .icon-button { min-width: 44px; min-height: 38px; }
 }
@@ -1063,8 +1080,7 @@ body.writing-only #writing-footer { grid-column: 1; border-inline-end: 0; }
   #words { padding-inline: .12rem; }
   #word-count-full { display: none; }
   #word-count-short { display: inline; }
-  #picker-words .goal-bar { display: block; width: min(8.5rem, 100%); height: 3px; margin-top: 2px; }
-  #picker-words .goal-bar[hidden] { display: none; }
+  #picker-words .day-bar { width: 5.4rem; height: 12px; font-size: 10px; line-height: 10px; }
   .footer-choice::after { inset-inline-end: .28rem; width: .29rem; height: .29rem; }
   #text-zoom, #footer-right select { padding-inline: .22rem .69rem; }
   #footer-colour-dot { inset-inline-start: .22rem; width: .42rem; height: .42rem; }
@@ -1088,7 +1104,7 @@ body.writing-only #writing-footer { grid-column: 1; border-inline-end: 0; }
   .workspace-actions, #toggle-inspector { display: none; }
   #picker-chapter { display: block; overflow: hidden; text-overflow: ellipsis; font-weight: 680; }
   #open-chapter-picker .menu-chevron { display: block; margin-block-end: .2rem; }
-  #picker-words { display: block; grid-column: 1 / -1; overflow: hidden; text-overflow: ellipsis; color: var(--muted); font-size: calc(.72rem + min(1px, var(--app-font-increase))); }
+  #picker-words:not([hidden]) { display: flex; align-items: center; gap: .45rem; grid-column: 1 / -1; overflow: hidden; white-space: nowrap; color: var(--muted); font-size: calc(.72rem + min(1px, var(--app-font-increase))); }
   #go-back-chapter { justify-content: center; width: 2.4rem; padding: 0; font-size: 0; }
   #phone-onedrive { display: grid; padding-block-end: .25rem; }
   #binder-project { flex: 1 1 0; display: flex; align-items: center; gap: .4rem; min-width: 0; min-height: 40px; padding-inline: .2rem; font-weight: 680; }
@@ -1119,7 +1135,6 @@ body.writing-only #writing-footer { grid-column: 1; border-inline-end: 0; }
   #app-footer { --footer-left-width: min(5.25rem, 29%); --footer-label-width: 39%; }
   #writing-footer { column-gap: .05rem; padding-inline: .08rem; }
   #words { padding-inline: 0; }
-  #word-count-short::after { content: none; }
 }
 #binder-root:not([hidden]) { position: relative; display: flex; align-items: stretch; }
 #binder-root > .goal-bar { position: absolute; inset: auto .25rem 0 1.48rem; width: auto; height: 2px; }
@@ -1157,8 +1172,7 @@ body.writing-only #format-tools { border-block-start: 1px solid var(--line); }
 body.focus-mode :is(#toggle-inspector, #phone-workspace), body:not(.focus-mode) #show-menus { display: none; }
 #toggle-focus[aria-pressed="true"] { color: var(--accent); box-shadow: inset 0 -2px; }
 body.focus-mode { --menu-row-height: var(--workspace-row-height); }
-#layout.focus-mode + #app-footer .goal-bar { display: none; }
-#layout.focus-mode + #app-footer #word-count-full > .goal-dot { display: inline; }
+#layout.focus-mode + #app-footer .day-bar { display: none; }
 @media screen { body.focus-mode { background: var(--page); } }
 body.focus-mode :is(.topbar, .editor-toolbars) { position: absolute; inset: 0 0 auto; z-index: 8; background: var(--strip); }
 body.focus-mode .editor-toolbars { top: var(--menu-row-height); z-index: 7; background: var(--editor-strip); box-shadow: 0 3px 10px var(--menu-shadow); }
@@ -1195,11 +1209,8 @@ body.focus-mode #show-menus { pointer-events: none; position: absolute; inset: 0
   #show-menus .for-touch { display: block; }
 }
 #binder-filter-dialog { width: min(22rem, calc(100% - 1rem)); padding: 0; }
-/* A narrow footer keeps the dot, then only the numbers. */
-@container writing-footer (max-width: 25rem) {
-  #word-count-full > .goal-bar { display: none; }
-  #word-count-full:has(> .goal-bar) > .goal-dot { display: inline; }
-}
+/* A narrow footer keeps the number without the word, then loses the bar. */
+@container writing-footer (max-width: 12rem) { .day-bar { display: none; } }
 @container writing-footer (max-width: 18rem) {
   #layout:not(.focus-mode) + #app-footer #word-count-full { display: none; }
   #layout:not(.focus-mode) + #app-footer #word-count-short { display: inline; }
@@ -1261,7 +1272,9 @@ body.phone-typing .finish-typing { grid-area: 1 / 6; min-height: 36px; padding-i
 #chapter-picker-query { margin-block: 0 .4rem; }
 @media screen and (max-width: 650px) {
   #chapter-picker-query { font-size: var(--mobile-input-font-size); }
+  #picker-today:not([hidden]) { display: block; width: 100%; min-height: 44px; margin: 0; border-radius: 0; border-bottom: 1px solid var(--line); text-align: start; }
 }
+#picker-today { display: none; }
 #chapter-picker-results { list-style: none; padding: 0; margin: 0; max-height: min(50dvh, 23rem); overflow: auto; }
 #chapter-picker-results button {
   display: grid; grid-template-columns: 2.6em auto minmax(0, 1fr); gap: .35rem; align-items: center;
@@ -1338,21 +1351,13 @@ body.phone-typing .template-note, body.writing-only .template-note > button { di
 :root[data-theme=dark] [data-status=revised] { --status-back: #23425f; --status-ink: #c0dcf6; }
 :root[data-theme=dark] [data-status=final] { --status-back: #1f5042; --status-ink: #b9ecd8; }
 #outline-foot { flex: none; align-items: end; justify-content: space-between; margin: 0; }
-#outline-project-form { align-items: end; gap: .35rem .65rem; margin: 0; }
-#outline-project-form label { display: grid; gap: .2rem; }
-#outline-project-form input { width: min(11rem, 100%); height: calc(1.6rem + var(--app-font-increase) * 2); margin: 0; }
 @media screen and (max-width: 650px) {
   #project-outline { padding: .7rem; }
   #project-outline-chapters li { grid-template-columns: minmax(0, 1fr) auto auto; gap: 0 .5rem; align-items: center; }
   #project-outline-chapters .outline-summary { grid-area: 2 / 1 / 3 / -1; padding-inline-start: calc(var(--depth) * .9rem); padding-bottom: .25rem; }
   #project-outline-chapters :is(textarea, h3, .outline-name), #project-outline-chapters .outline-summary::after { font-size: var(--mobile-input-font-size); }
   #project-outline-chapters select { min-height: 36px; }
-  /* The goals take one line, and their button shares the last line with Close. */
-  #outline-foot { display: grid; grid-template-columns: 1fr 1fr; gap: .2rem .6rem; }
-  #outline-project-form { display: contents; }
-  #outline-project-form input { width: 100%; height: 36px; font-size: var(--mobile-input-font-size); }
-  #outline-foot button { justify-self: start; padding-inline: 0; }
-  #outline-foot #outline-close { justify-self: end; padding-inline: .6rem; }
+  #outline-foot button { min-height: 36px; }
 }
 #chapter-history { flex: 1 0 17rem; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: auto auto minmax(3.5rem, .75fr) auto minmax(9.5rem, 1fr); }
 #history-views { grid-row: 1; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); margin: .3rem .4rem 0; border: 1px solid var(--line); border-radius: var(--toolbar-field-radius); overflow: hidden; }
@@ -2081,7 +2086,7 @@ async function startQuillwright() {
   <div class="topbar-tools">
     <button type="button" id="go-back-chapter" hidden><svg class="format-icon" viewBox="0 0 20 20" fill="none" stroke="currentColor" aria-hidden="true"><path d="m12 5-5 5 5 5"/></svg>Go Back</button>
     <button type="button" id="open-chapter-picker" aria-haspopup="dialog" title="Go to Chapter (Ctrl+K)" disabled>
-      <span id="picker-chapter"><span class="glyph" id="picker-icon" aria-hidden="true"></span><span id="picker-name"></span></span><span class="menu-chevron" aria-hidden="true"></span><small id="picker-words"><span></span><span class="goal-dot"></span><span></span><span class="goal-bar" aria-hidden="true" hidden></span></small>
+      <span id="picker-chapter"><span class="glyph" id="picker-icon" aria-hidden="true"></span><span id="picker-name"></span></span><span class="menu-chevron" aria-hidden="true"></span><small id="picker-words"><span></span><span class="day-bar" aria-hidden="true" hidden></span></small>
     </button>
     <button type="button" id="phone-onedrive" class="icon-button onedrive-indicator" aria-label="OneDrive" aria-haspopup="dialog"><span class="onedrive-icon" aria-hidden="true"><svg class="format-icon" viewBox="0 0 20 20" fill="none" stroke="currentColor"><path d="M5.5 15.5a3.5 3.5 0 0 1-.6-6.9 5.2 5.2 0 0 1 9.8-.9 3.9 3.9 0 0 1 .3 7.8z"/></svg></span></button>
     <div class="workspace-actions">
@@ -2410,7 +2415,7 @@ async function startQuillwright() {
         <option value="1.75">175%</option><option value="2">200%</option>
       </select>
     </div>
-    <button id="words" type="button" title="Writing statistics"><span id="word-count-full"><span></span><span class="goal-dot"></span><span></span><span class="goal-bar" aria-hidden="true" hidden></span></span><span id="word-count-short" data-unit=" words" aria-hidden="true">0</span></button>
+    <button id="words" type="button" title="Writing statistics"><span id="word-count-full"></span><span id="word-count-short" aria-hidden="true">0</span><span class="day-bar" aria-hidden="true" hidden></span></button>
   </div>
   <div id="footer-right" class="toolbar-strip" role="group" aria-label="Item labels" data-overflow="More labels" hidden>
     <div class="footer-choice">
@@ -2445,6 +2450,7 @@ async function startQuillwright() {
       <div class="settings-categories" role="tablist" aria-label="Settings categories" aria-orientation="vertical">
         <button id="settings-tab-appearance" type="button" role="tab" aria-selected="true" aria-controls="settings-appearance">Appearance</button>
         <button id="settings-tab-writing" type="button" role="tab" aria-selected="false" aria-controls="settings-writing" tabindex="-1">Writing</button>
+        <button id="settings-tab-goals" type="button" role="tab" aria-selected="false" aria-controls="settings-goals" tabindex="-1">Goals</button>
         <button id="settings-tab-chapters" type="button" role="tab" aria-selected="false" aria-controls="settings-chapters" tabindex="-1">New Chapters</button>
         <button id="settings-tab-sync" type="button" role="tab" aria-selected="false" aria-controls="settings-sync" tabindex="-1">OneDrive Sync</button>
         <button id="settings-tab-shortcuts" type="button" role="tab" aria-selected="false" aria-controls="settings-shortcuts" tabindex="-1">Keyboard Shortcuts</button>
@@ -2482,6 +2488,24 @@ async function startQuillwright() {
           <label class="check-field"><input id="paste-preview-setting" type="checkbox">Preview formatted and multiline pastes</label>
           <label class="check-field"><input id="device-spelling-setting" type="checkbox">Use the device’s spelling marks while typing</label>
           <button type="button" id="settings-manage-paragraph-styles" aria-haspopup="dialog">Manage Paragraph Styles…</button>
+        </section>
+        <section id="settings-goals" role="tabpanel" aria-labelledby="settings-tab-goals" hidden>
+          <h3>Goals</h3>
+          <fieldset id="goal-project"><legend id="goal-project-name"></legend>
+            <div class="settings-fields">
+              <label>Word target <input id="project-target" type="number" inputmode="numeric" min="0" max="100000000" step="1" placeholder="Not set"></label>
+              <label>Finish by <input id="project-end-date" type="date" min="0001-01-01" max="9999-12-31"></label>
+            </div>
+          </fieldset>
+          <p id="goal-sum" class="hint" aria-live="polite"></p>
+          <fieldset id="writing-days"><legend>Writing days</legend><label><input type="checkbox">Mon</label><label><input type="checkbox">Tue</label><label><input type="checkbox">Wed</label><label><input type="checkbox">Thu</label><label><input type="checkbox">Fri</label><label><input type="checkbox">Sat</label><label><input type="checkbox">Sun</label></fieldset>
+          <div class="settings-fields">
+            <label>What counts <select id="words-counted"><option value="novel">Only Manuscript</option><option value="all">Everything you write</option></select></label>
+          </div>
+          <label class="check-field"><input id="fixed-goal" type="checkbox">Fixed daily goal when the novel has no target</label>
+          <div class="settings-fields">
+            <label>Words a day <input id="daily-goal" type="number" inputmode="numeric" min="1" max="100000" step="1" required disabled></label>
+          </div>
         </section>
         <section id="settings-chapters" role="tabpanel" aria-labelledby="settings-tab-chapters" hidden>
           <h3>New Chapters</h3>
@@ -2820,8 +2844,12 @@ async function startQuillwright() {
 <dialog id="stats-dialog" aria-labelledby="stats-title">
   <h2 id="stats-title">Writing Statistics</h2>
   <div id="stats-body">
+    <section id="stats-novel" aria-labelledby="stats-novel-name">
+      <strong id="stats-novel-name"></strong> <span id="stats-novel-words"></span>
+      <span class="goal-bar" hidden></span>
+      <dl id="stats-novel-list"></dl>
+    </section>
     <div>
-      <label id="daily-goal-field">Daily goal <span><input id="daily-goal" type="number" inputmode="numeric" min="0" max="100000" step="1" placeholder="None"> words</span></label>
       <dl id="stats-list"></dl>
     </div>
     <section id="stats-month" aria-labelledby="month-title">
@@ -2839,7 +2867,7 @@ async function startQuillwright() {
       <p id="month-legend" aria-hidden="true">Less <i data-level="1"></i><i data-level="2"></i><i data-level="3"></i><i data-level="4"></i> <span></span></p>
     </section>
   </div>
-  <button id="stats-close" autofocus>Close</button>
+  <div class="row" id="stats-foot"><button type="button" id="open-goals" aria-haspopup="dialog">Goals…</button><button id="stats-close" autofocus>Close</button></div>
 </dialog>
 <dialog id="batch-move-dialog" aria-labelledby="batch-move-title">
   <form id="batch-move-form">
@@ -2919,6 +2947,7 @@ async function startQuillwright() {
 <dialog id="chapter-picker" aria-labelledby="chapter-picker-heading">
   <h2 id="chapter-picker-heading">Go to Chapter</h2>
   <input type="search" id="chapter-picker-query" aria-label="Chapter title or number" placeholder="Chapter title or number" autocomplete="off" maxlength="180">
+  <button type="button" id="picker-today" aria-haspopup="dialog"></button>
   <p class="hint" id="chapter-picker-empty" role="status" hidden></p>
   <ul id="chapter-picker-results" aria-label="Matching chapters"></ul>
   <div class="row"><button type="button" id="close-chapter-picker">Close</button></div>
@@ -2955,11 +2984,7 @@ async function startQuillwright() {
   <ul id="project-outline-chapters" aria-label="Chapters in binder order"></ul>
   <p class="hint" id="outline-empty" hidden>Add a chapter in the binder to outline it here.</p>
   <div class="row" id="outline-foot">
-    <form class="row" id="outline-project-form">
-      <label>Project word target <input id="outline-project-target" type="number" min="0" max="100000000" step="1" placeholder="Not set"></label>
-      <label>Project end date <input id="outline-project-end-date" type="date" min="0001-01-01" max="9999-12-31"></label>
-      <button type="submit">Save Project Goals</button>
-    </form>
+    <button type="button" id="outline-goals" aria-haspopup="dialog">Goals…</button>
     <button id="outline-close">Close</button>
   </div>
 </dialog>
@@ -7673,23 +7698,20 @@ function updateSelectionCount() {
     selection.toString() : '';
   const total = documentWordCount.toLocaleString();
   const selected = text.trim() ? countWords(text) : null;
-  const { today, goal } = dailyProgress();
+  const progress = dailyProgress();
+  const { today, goal } = progress;
   const count = selected === null ? total + (documentWordCount === 1 ? ' word' : ' words') : selected.toLocaleString() + ' of ' + total + ' words selected';
-  const day = selected === null ? today.toLocaleString() + (goal ? ' of ' + goal.toLocaleString() : '') + ' today' : '';
-  for (const place of [byId('word-count-full'), byId('picker-words')]) {
-    const [words, dot, written, bar] = place.children;
-    words.textContent = count;
-    dot.textContent = day && ' · ';
-    written.textContent = day;
-    bar.hidden = !day || !goal;
-    bar.style.setProperty('--done', (goal ? Math.min(100, today / goal * 100) : 0) + '%');
+  for (const place of [byId('words'), byId('picker-words')]) {
+    const bar = place.querySelector('.day-bar');
+    place.firstElementChild.textContent = count;
+    bar.hidden = !goal;
+    // Removed words stand in the empty bar until new ones have made up for them.
+    bar.textContent = goal && today < 0 ? signed(today) : '';
+    bar.style.setProperty('--done', (goal ? Math.max(0, Math.min(100, today / goal * 100)) : 0) + '%');
   }
-  const full = [count, day].filter(Boolean).join(' · ');
   const compact = byId('word-count-short');
   compact.textContent = selected === null ? total : selected.toLocaleString() + '/' + total;
-  compact.dataset.unit = selected === null ? ' · ' + today.toLocaleString() + ' today' : '';
-  byId('words').setAttribute('aria-label', full + ' · Writing statistics');
-  byId('words').title = full + ' · Writing statistics';
+  byId('words').setAttribute('aria-label', count + ' · ' + todaysWords(progress) + ' today · Writing statistics');
 }
 function counts() {
   documentWordCount = wordsIn(active, body.innerText);
@@ -7808,7 +7830,7 @@ function applyWritingFields(id, fields, typedIn) {
   const draft = drafts[id];
   if (!Object.keys(fields).some(key => draft[key] !== fields[key])) return;
   const hadData = hasItemData(draft);
-  if (Object.hasOwn(fields, 'body') && !isOutside(records(), draft)) recordWriting(draft.body, fields.body);
+  if (Object.hasOwn(fields, 'body')) recordWriting(draft.body, fields.body, draft);
   Object.assign(draft, fields, { updated: new Date().toISOString(), dirty: true });
   if (!writingId && id === active && !hadData && (draft.title || draft.body)) {
     rememberWorkspace(false, { editorSetup: changedEditorSetup() });
@@ -13093,6 +13115,8 @@ function renderChapterPicker(entries = records()) {
     const lastRead = id => workspace.positions[id]?.at || 0;
     matches.sort((a, b) => age(a.id) - age(b.id) || lastRead(b.id) - lastRead(a.id) || a.at - b.at);
   }
+  byId('picker-today').textContent = 'Today: ' + todaysWords();
+  byId('picker-today').hidden = Boolean(query);
   const empty = byId('chapter-picker-empty');
   empty.hidden = matches.length > 0;
   empty.textContent = query ? 'No chapters match.' : 'No chapters yet.';
@@ -13129,6 +13153,7 @@ function openChapterPicker() {
 }
 byId('open-chapter-picker').onclick = byId('go-to-chapter').onclick = openChapterPicker;
 byId('close-chapter-picker').onclick = () => chapterPicker.close();
+byId('picker-today').onclick = () => { chapterPicker.close(); openWritingStats(); };
 chapterPickerInput.oninput = () => renderChapterPicker();
 chapterPicker.addEventListener('keydown', event => {
   if (event.isComposing) return;
@@ -13263,22 +13288,10 @@ function renderOutline() {
 byId('open-outline').onclick = () => {
   outlineProject = projectId;
   if (!renderOutline()) return;
-  const { wordTarget, projectEndDate } = itemProperties(records().get(projectId));
-  byId('outline-project-target').value = wordTarget || '';
-  byId('outline-project-end-date').value = projectEndDate;
   byId('project-outline').showModal();
   const current = outlineList.querySelector('[aria-current]');
   current?.focus();
   current?.scrollIntoView({ block: 'center' });
-};
-byId('outline-project-form').onsubmit = event => {
-  event.preventDefault();
-  if (projectId !== outlineProject) return;
-  applyItemProperties(outlineProject, {
-    wordTarget: Number(byId('outline-project-target').value),
-    projectEndDate: byId('outline-project-end-date').value
-  });
-  renderOutline();
 };
 byId('outline-close').onclick = () => byId('project-outline').close();
 // A thought written down without leaving the chapter. Every project keeps them on one page in Notes, newest on top.
@@ -16138,7 +16151,7 @@ function bindTabs(root, selected = () => {}) {
   }
   return select;
 }
-byId('open-settings').onclick = () => {
+function openSettings(page = 'appearance') {
   applicationTheme.value = settings.theme;
   settingsForm.elements.lightPaper.value = settings.lightPaper;
   settingsForm.elements.darkPaper.value = settings.darkPaper;
@@ -16160,11 +16173,13 @@ byId('open-settings').onclick = () => {
   byId('settings-error').hidden = true;
   shortcutQuery.value = '';
   renderKeyboardShortcuts();
-  const tab = byId('settings-tab-appearance');
+  showGoals();
+  const tab = byId('settings-tab-' + page);
   selectSettingsTab(tab);
   settingsDialog.showModal();
   tab.focus();
-};
+}
+byId('open-settings').onclick = () => openSettings();
 byId('close-settings').onclick = () => settingsDialog.close();
 syncSchedule.onchange = updateSettingsSchedule;
 defaultDocumentFont.onchange = async () => {
@@ -16226,6 +16241,7 @@ settingsForm.onsubmit = event => {
     message.hidden = false;
     return;
   }
+  saveGoals();
   settingsDialog.close();
 };
 const applicationTheme = byId('application-theme');
@@ -18481,15 +18497,13 @@ function applyReplacementPlan(plan, nextUndo = replaceAllUndo) {
   const previous = plan.map(({ id }) => [id, drafts[id]]);
   const previousUndo = replaceAllUndo;
   const updated = new Date().toISOString();
-  const before = new Map();
+  const progress = { ...workspace.progress };
   for (const { id, fields } of plan) {
-    before.set(id, editableRecord(id).body);
+    const item = editableRecord(id);
+    if (Object.hasOwn(fields, 'body')) recordWriting(item.body, fields.body, item);
     drafts[id] = { ...drafts[id], ...fields, updated, dirty: true };
   }
   replaceAllUndo = nextUndo;
-  const progress = { ...workspace.progress };
-  const entries = records();
-  for (const { id, fields } of plan) if (Object.hasOwn(fields, 'body') && !isOutside(entries, drafts[id])) recordWriting(before.get(id), fields.body);
   if (!persist()) {
     workspace.progress = progress;
     for (const [id, draft] of previous) {
@@ -18889,32 +18903,30 @@ function writingStats() {
     sentences: sentenceSegmenter ? [...sentenceSegmenter.segment(trimmed)].filter(segment=>segment.segment.trim()).length : trimmed.split(/[.!?。！？]+/u).filter(value=>value.trim()).length
   };
 }
-function openWritingStats() {
+function statsRow([name, value]) {
+  const term = document.createElement('dt');
+  const count = document.createElement('dd');
+  term.textContent = name;
+  count.textContent = value.toLocaleString();
+  return [term, count];
+}
+function renderWritingStats() {
   const stats = writingStats();
-  const { today, streak } = dailyProgress();
-  const values = [
-    ['Today', wordAmount(today)], ['Streak', streak + (streak === 1 ? ' day' : ' days')],
+  const { streak } = dailyProgress();
+  renderNovelStats();
+  byId('stats-list').replaceChildren(...[
+    ['Streak', streak + (streak === 1 ? ' day' : ' days')],
     ['Words',stats.words], ['Characters',stats.characters],
     ['Characters without spaces',stats.noSpaces], ['Paragraphs',stats.paragraphs], ['Sentences',stats.sentences],
     ['Estimated reading time', stats.words ? Math.max(1,Math.round(stats.words/220)) + ' min' : '0 min']
-  ];
-  byId('stats-list').replaceChildren(...values.flatMap(([name,value])=>{
-    const label = document.createElement('dt');
-    const count = document.createElement('dd');
-    label.textContent = name;
-    count.textContent = value.toLocaleString();
-    return [label,count];
-  }));
-  const goal = byId('daily-goal');
-  goal.value = goalOn(writingDay()) || '';
-  goal.disabled = Boolean(writingId);
-  goal.title = writingId ? 'Change the goal in the main window.' : '';
+  ].flatMap(statsRow));
+  byId('open-goals').hidden = Boolean(writingId);
   showMonth(new Date());
+}
+function openWritingStats() {
+  renderWritingStats();
   statsCaret = editorFormatRange();
   byId('stats-dialog').showModal();
-}
-function wordAmount(words) {
-  return words.toLocaleString() + (words === 1 ? ' word' : ' words');
 }
 let shownMonth;
 let statsCaret;
@@ -18927,11 +18939,12 @@ function showMonth(date) {
   const dates = Array.from({ length: new Date(year, month + 1, 0).getDate() }, (_, i) => writingDay(new Date(year, month, i + 1)));
   const written = dates.filter(day => day in days);
   const best = Math.max(0, ...written.map(day => days[day]));
-  const met = day => goalOn(day) > 0 && days[day] >= goalOn(day);
+  const goals = Object.fromEntries(written.map(day => [day, goalOf(day)]));
+  const met = day => goals[day] > 0 && days[day] >= goals[day];
   // 0 is a day without writing, 4 a day that met its goal. Without a goal, the best day of the month takes its place.
   const level = day => {
     if (!(day in days)) return 0;
-    const share = days[day] / (goalOn(day) || best || 1);
+    const share = days[day] / (goals[day] || best || 1);
     return share >= 1 ? 4 : share >= 2 / 3 ? 3 : share >= 1 / 3 ? 2 : 1;
   };
   const cells = dates.map((day, i) => {
@@ -18960,25 +18973,16 @@ function showMonth(date) {
   byId('month-title').textContent = date.toLocaleDateString('en-GB', { month: 'long', year: 'numeric' });
   byId('month-summary').textContent = written.length ? [written.length + (written.length === 1 ? ' writing day' : ' writing days'),
     best && 'best day ' + wordAmount(best), times && 'goal met ' + (times === 1 ? 'once' : times + ' times')].filter(Boolean).join(' · ') : 'No writing yet this month.';
-  byId('month-legend').lastElementChild.textContent = dates.some(goalOn) ? 'Goal met' : 'More';
+  byId('month-legend').lastElementChild.textContent = [...written, now].some(goalOf) ? 'Goal met' : 'More';
   byId('month-day').textContent = 'Press a day to see its words.';
   byId('month-back').disabled = !Object.keys(days).some(day => day < dates[0]);
   byId('month-next').disabled = dates.at(-1) >= now;
 }
-function changeDailyGoal() {
-  const goal = byId('daily-goal');
-  if (goal.disabled) return;
-  if (goal.validity.valid) setDailyGoal(Number(goal.value));
-  goal.value = goalOn(writingDay()) || '';
-  showMonth(shownMonth);
-}
-byId('daily-goal').onchange = changeDailyGoal;
 byId('month-back').onclick = () => showMonth(new Date(shownMonth.getFullYear(), shownMonth.getMonth() - 1, 1));
 byId('month-next').onclick = () => showMonth(new Date(shownMonth.getFullYear(), shownMonth.getMonth() + 1, 1));
 byId('words').onclick = openWritingStats;
 byId('stats-dialog').onclose = () => {
-  changeDailyGoal();
-  // Typing a goal takes the cursor out of the text.
+  // Typing a goal in Settings takes the cursor out of the text.
   if (document.activeElement !== body || !selectionInEditor(statsCaret)) return;
   getSelection().removeAllRanges();
   getSelection().addRange(statsCaret);
@@ -19075,58 +19079,208 @@ byId('widen-selection').onclick = () => {
   }
 };
 // Each device keeps its own count for each day, words added minus words removed, and OneDrive shares them.
-// A day is in the list once any chapter's text has changed, which is what keeps the streak.
+// "days" holds the novels of all projects together, as versions before 1.2.61 know it. "places" keeps the projects apart,
+// and in each of them the novel, what stands beside it, and the goal of that day.
+const dayPattern = /^\d{4}-\d\d-\d\d$/;
 function writingDay(date = new Date()) {
   return [date.getFullYear(), date.getMonth() + 1, date.getDate()].map(part => String(part).padStart(2, '0')).join('-');
 }
-function validProgress({ days }) {
-  return Boolean(days) && typeof days === 'object' &&
-    Object.entries(days).every(([day, words]) => /^\d{4}-\d\d-\d\d$/.test(day) && Number.isSafeInteger(words));
+function validProgress({ days, places = {} }) {
+  const every = (group, fits) => Boolean(group) && typeof group === 'object' && Object.entries(group).every(([key, value]) => fits(value, key));
+  return every(days, (words, day) => dayPattern.test(day) && Number.isSafeInteger(words)) &&
+    every(places, (projects, day) => dayPattern.test(day) && every(projects, count => manifestObject(count) &&
+      [count.novel, count.other, count.goal].every(words => words === undefined || Number.isSafeInteger(words))));
 }
-function recordWriting(before = '', after = '') {
+// Called before the changed text is kept, so the goal of the day is worked out from what the morning began with.
+function recordWriting(before = '', after = '', item) {
   // The main window counts what is written in a separate writing window.
   if (writingId || before === after) return;
   const own = workspace.progress[workspace.device];
   const day = writingDay();
+  const project = item.projectId || '';
+  const place = isOutside(records(), item) ? 'other' : 'novel';
+  const words = countWords(after) - countWords(before);
+  // What an earlier version has counted today was all in the novel.
+  const today = own?.places?.[day] || (own && day in own.days ? { [project]: { novel: own.days[day] } } : {});
+  const count = today[project] || {};
+  const goal = count.goal ?? (project === projectId ? todaysGoal() : undefined);
   workspace.at = Math.max(Date.now(), workspace.at + 1, (own?.at || 0) + 1);
   workspace.writer = workspace.device;
   workspace.pending = true;
   workspace.progress[workspace.device] = { at: workspace.at, writer: workspace.device,
-    days: { ...own?.days, [day]: (own?.days[day] || 0) + countWords(after) - countWords(before) } };
+    days: { ...own?.days, ...(place === 'novel' ? { [day]: (own?.days[day] || 0) + words } : {}) },
+    // ponytail: about 90 bytes for each writing day, 30 KB a year. Put old years together if that is ever felt.
+    places: { ...own?.places, [day]: { ...today, [project]: { ...count, [place]: (count[place] || 0) + words, goal } } } };
 }
-// The goal is the same on both devices. Each day keeps the goal it had, so a day that met it stays met when the goal is raised.
-const startingGoal = 250;
+function wordsByDay(everything = Boolean(workspace.goal?.everything)) {
+  const total = {};
+  for (const { days, places = {} } of Object.values(workspace.progress)) {
+    for (const day of new Set([...Object.keys(days), ...Object.keys(places)])) {
+      const words = !places[day] ? days[day] : !everything ? places[day][projectId]?.novel :
+        Object.values(places[day]).reduce((sum, { novel = 0, other = 0 }) => sum + novel + other, 0);
+      if (words !== undefined) total[day] = (total[day] || 0) + words;
+    }
+  }
+  return total;
+}
+// Shared by both devices: the days off (0 is Monday), what counts, and the fixed goal with the day it began. 0 words is no fixed goal.
 const largestGoal = 100000;
 function validGoal(goal) {
+  const { restDays = [], everything = false } = goal || {};
   return validProgress({ days: goal?.since }) && Object.values(goal.since).every(words => words >= 0 && words <= largestGoal) &&
+    Array.isArray(restDays) && restDays.length < 7 && restDays.every(day => Number.isInteger(day) && day >= 0 && day < 7) && typeof everything === 'boolean' &&
     Number.isSafeInteger(goal.at) && goal.at > 0 && validArchiveId(goal.writer);
 }
-function goalOn(day) {
+function fixedGoal(day, atFirst = 0) {
   const since = workspace.goal?.since || {};
   const start = Object.keys(since).filter(from => from <= day).sort().at(-1);
-  return start ? since[start] : startingGoal;
+  return start ? since[start] : atFirst;
 }
-function setDailyGoal(words) {
-  const today = writingDay();
-  if (words === goalOn(today)) return;
-  rememberWorkspace(false, { goal: { since: { ...workspace.goal?.since, [today]: words } } });
-  updateSelectionCount();
+const dayNumber = day => Date.parse(day) / 86400000;
+const weekday = number => (number + 3) % 7;
+function isDayOff(day) {
+  return Boolean(workspace.goal?.restDays?.includes(weekday(dayNumber(day))));
+}
+// From today to the finish date, both included.
+function writingDaysLeft(end, restDays = workspace.goal?.restDays || []) {
+  const today = dayNumber(writingDay());
+  const days = end ? dayNumber(end) - today + 1 : 0;
+  if (days < 1) return 0;
+  const rest = Array.from({ length: days % 7 }, (_, i) => weekday(today + i)).filter(day => !restDays.includes(day)).length;
+  return Math.floor(days / 7) * (7 - restDays.length) + rest;
+}
+function novelProgress(entries = records()) {
+  const { wordTarget, projectEndDate } = itemProperties(entries.get(projectId));
+  return { words: wordTotals(entries).get('') || 0, target: wordTarget, end: projectEndDate };
+}
+// The words that were missing this morning, shared over the writing days left. 0 when the novel gives no goal.
+function wordsPerDay({ words, target, end }, restDays) {
+  const missing = target - words + (wordsByDay(false)[writingDay()] || 0);
+  const left = writingDaysLeft(end, restDays);
+  return target && missing > 0 && left ? Math.ceil(missing / left) : 0;
+}
+function todaysGoal() {
+  return isDayOff(writingDay()) ? 0 : wordsPerDay(novelProgress()) || fixedGoal(writingDay());
+}
+// A past day keeps the goal it had, so a day that met it stays met.
+function goalOf(day) {
+  const devices = Object.values(workspace.progress).filter(({ places }) => places?.[day]);
+  const kept = devices.flatMap(({ places }) => places[day][projectId]?.goal ?? []);
+  // A separate writing window has only its own chapter up to date, so it takes the goal from the main one.
+  if (day === writingDay() && !(writingId && kept.length)) return todaysGoal();
+  // Versions before 1.2.61 began with 250 words.
+  return kept.length ? Math.max(...kept) : fixedGoal(day, devices.length ? 0 : 250);
 }
 function dailyProgress() {
-  const total = {};
-  for (const { days } of Object.values(workspace.progress)) {
-    for (const [day, words] of Object.entries(days)) total[day] = (total[day] || 0) + words;
-  }
+  const days = wordsByDay();
   const date = new Date();
-  const today = Math.max(0, total[writingDay(date)] || 0);
   // Noon stays on the same date when the clocks change. Today only counts against the streak once it is over.
   date.setHours(12);
   const back = () => date.setDate(date.getDate() - 1);
-  if (!(writingDay(date) in total)) back();
+  if (!(writingDay(date) in days)) back();
   let streak = 0;
-  for (; writingDay(date) in total; back()) streak++;
-  return { today, streak, days: total, goal: goalOn(writingDay()) };
+  for (; writingDay(date) in days || isDayOff(writingDay(date)); back()) if (writingDay(date) in days) streak++;
+  return { today: days[writingDay()] || 0, streak, days, goal: goalOf(writingDay()) };
 }
+const signed = number => number.toLocaleString().replace('-', '−');
+function wordAmount(words) {
+  return signed(words) + (Math.abs(words) === 1 ? ' word' : ' words');
+}
+function todaysWords({ today, goal } = dailyProgress()) {
+  return goal ? signed(today) + ' of ' + goal.toLocaleString() + ' words' : wordAmount(today);
+}
+function longDate(date) {
+  return date.toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' });
+}
+// How long the rest takes at the pace of the last thirty days, today left out because it is not over.
+function probableFinish({ words, target }) {
+  if (words >= target) return 'Target reached';
+  const today = dayNumber(writingDay());
+  const recent = Object.entries(wordsByDay(false)).map(([day, words]) => [today - dayNumber(day), words]).filter(([ago]) => ago > 0 && ago <= 30);
+  const span = Math.max(0, ...recent.map(([ago]) => ago));
+  if (span < 3) return 'Known after a few writing days';
+  const wait = Math.ceil((target - words) * span / recent.reduce((sum, [, words]) => sum + words, 0));
+  if (!(wait > 0 && wait <= 3650)) return 'Not at this pace';
+  const date = new Date();
+  date.setHours(12);
+  date.setDate(date.getDate() + wait);
+  return longDate(date);
+}
+function renderNovelStats() {
+  const entries = records();
+  const novel = novelProgress(entries);
+  const { words, target, end } = novel;
+  const left = writingDaysLeft(end);
+  byId('stats-novel-name').textContent = projectId ? label(entries.get(projectId)) : 'All writing';
+  byId('stats-novel-words').textContent = projectId ? wordsTowards(words, target) + (target ? ' · ' + Math.floor(words / target * 100) + '%' : '') : '';
+  showGoalBar(byId('stats-novel').querySelector('.goal-bar'), words, target);
+  const rows = [
+    target && ['Finish by', !end ? 'No date yet' : longDate(new Date(end + 'T12:00')) + ' · ' + (left ? left.toLocaleString() + (left === 1 ? ' writing day left' : ' writing days left') : 'no writing day left')],
+    ['Today' + (workspace.goal?.everything ? ', all writing' : ''), todaysWords() + (isDayOff(writingDay()) ? ', a day off' : '')],
+    target && ['At your pace you finish', probableFinish(novel)]
+  ].filter(Boolean);
+  byId('stats-novel-list').replaceChildren(...rows.flatMap(statsRow));
+}
+
+// The Goals page in Settings. The target and the finish date belong to the project, everything else to all of them.
+const targetField = byId('project-target');
+const endField = byId('project-end-date');
+const fixedField = byId('daily-goal');
+const dayFields = [...byId('writing-days').querySelectorAll('input')];
+let goalsAtFirst = '';
+function goalsTyped() {
+  return {
+    target: targetField.validity.valid ? Number(targetField.value) : 0, end: endField.value,
+    restDays: dayFields.flatMap((field, day) => field.checked ? [] : [day]), everything: byId('words-counted').value === 'all',
+    fixed: byId('fixed-goal').checked ? Number(fixedField.value) : 0
+  };
+}
+function renderGoalSum() {
+  const { target, end, restDays } = goalsTyped();
+  fixedField.disabled = !byId('fixed-goal').checked;
+  dayFields[0].setCustomValidity(restDays.length < 7 ? '' : 'Choose at least one writing day.');
+  const { words } = novelProgress();
+  const share = wordsPerDay({ words, target, end }, restDays);
+  byId('goal-sum').textContent = !target ? 'Without a target there is no bar, unless you use the fixed goal.' :
+    words >= target ? 'The target is reached.' :
+    !end ? 'Choose a finish date, and Quillwright works out the words for each day.' :
+    !share ? 'There is no writing day left before the finish date.' :
+    wordAmount(words) + (words === 1 ? ' is' : ' are') + ' written and ' + (target - words).toLocaleString() + ' are left. That makes ' + wordAmount(share) + ' on each writing day.';
+}
+function showGoals() {
+  const entries = records();
+  const { target, end } = novelProgress(entries);
+  const fixed = fixedGoal(writingDay());
+  byId('goal-project').hidden = byId('goal-project').disabled = !projectId;
+  byId('goal-project-name').textContent = projectId ? label(entries.get(projectId)) : '';
+  targetField.value = target || '';
+  endField.value = end;
+  dayFields.forEach((field, day) => { field.checked = !workspace.goal?.restDays?.includes(day); });
+  byId('words-counted').value = workspace.goal?.everything ? 'all' : 'novel';
+  byId('fixed-goal').checked = fixed > 0;
+  fixedField.value = fixed || 250;
+  renderGoalSum();
+  goalsAtFirst = JSON.stringify(goalsTyped());
+}
+function saveGoals() {
+  const { target, end, restDays, everything, fixed } = goalsTyped();
+  // Unchanged fields must not undo what the other device has set in the meantime.
+  if (JSON.stringify(goalsTyped()) === goalsAtFirst) return;
+  const today = writingDay();
+  if (projectId) applyItemProperties(projectId, { wordTarget: target, projectEndDate: end });
+  const since = { ...workspace.goal?.since, ...(fixed === fixedGoal(today) ? {} : { [today]: fixed }) };
+  workspace.goal = { ...workspace.goal, since, restDays, everything };
+  const own = workspace.progress[workspace.device];
+  const count = own?.places?.[today]?.[projectId];
+  if (count) workspace.progress[workspace.device] = { ...own, at: Math.max(Date.now(), own.at + 1),
+    places: { ...own.places, [today]: { ...own.places[today], [projectId]: { ...count, goal: todaysGoal() } } } };
+  rememberWorkspace(false, { goal: { since, restDays, everything } });
+  updateSelectionCount();
+}
+byId('settings-goals').addEventListener('input', renderGoalSum);
+byId('open-goals').onclick = byId('outline-goals').onclick = () => openSettings('goals');
+settingsDialog.addEventListener('close', () => { if (byId('stats-dialog').open) renderWritingStats(); });
+
 // A window left open past midnight starts the new day by itself.
 setInterval(updateSelectionCount, 60000);
 if (writingId) window.addEventListener('storage', event => {
