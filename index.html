@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
-<meta name="application-version" content="1.2.65">
+<meta name="application-version" content="1.2.66">
 <meta name="referrer" content="no-referrer">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; font-src data:; img-src 'self' data: blob:; connect-src https:; worker-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'none'">
 <title>Quillwright</title>
@@ -1624,9 +1624,9 @@ body.comment-open .writing-text { padding-block-end: var(--comment-card); }
 #draft-dialog h2 .hint { margin-inline-start: .4rem; font-weight: 400; }
 #draft-choices { gap: .5rem .8rem; margin-block-end: .5rem; }
 #draft-choices label { display: flex; align-items: center; gap: .5rem; white-space: nowrap; }
-#draft-views { display: inline-flex; border: 1px solid var(--line); border-radius: 5px; overflow: hidden; }
-#draft-views button { padding-inline: .8rem; border: 0; border-radius: 0; }
-#draft-views [aria-pressed=true] { background: var(--accent); color: var(--accent-text); font-weight: 600; }
+.view-choice { display: inline-flex; border: 1px solid var(--line); border-radius: 5px; overflow: hidden; }
+.view-choice button { padding-inline: .8rem; border: 0; border-radius: 0; }
+.view-choice [aria-pressed=true] { background: var(--accent); color: var(--accent-text); font-weight: 600; }
 #draft-chapter { display: none; }
 #draft-pages { display: grid; grid-template-columns: 15rem minmax(0, 1fr); height: min(62dvh, 46rem); border: 1px solid var(--line); border-radius: 5px; overflow: hidden; }
 #draft-chapters { list-style: none; margin: 0; padding: 0; overflow: auto; border-inline-end: 1px solid var(--line); background: var(--panel); }
@@ -1657,6 +1657,78 @@ body.comment-open .writing-text { padding-block-end: var(--comment-card); }
   #draft-chapters { display: none; }
   #draft-pages { grid-template-columns: minmax(0, 1fr); height: auto; }
   #draft-text { height: max(14rem, calc(100dvh - 19.5rem)); padding: .8rem .8rem 1.5rem; }
+}
+:root { --sentence: #dff0e6; --spoken: #8fcfaa; --spoken-ink: #12291f; }
+:root[data-theme=dark] { --sentence: #2c4338; --spoken: #41785c; --spoken-ink: #fff; }
+/* Only inside the text: a rule for every element makes typing slower. */
+:is(.writing-text, .writing-text *)::highlight(quillwright-sentence) { background-color: var(--sentence); color: var(--ink); }
+:is(.writing-text, .writing-text *)::highlight(quillwright-spoken) { background-color: var(--spoken); color: var(--spoken-ink); }
+.text-bar { container-type: inline-size; display: flex; flex: none; flex-wrap: wrap; align-items: center; gap: .3rem; padding: .25rem .6rem; border-block-start: 1px solid var(--line); background: var(--strip); color: var(--ink); font: var(--control-font-size)/1.3 var(--interface-font); }
+.text-bar > button.icon-button { flex: none; width: 30px; height: 30px; }
+.text-bar .bar-place { flex: 1; min-width: 0; margin-inline-start: .35rem; overflow: hidden; color: var(--muted); text-overflow: ellipsis; white-space: nowrap; }
+.text-bar .bar-place strong { color: var(--ink); font-weight: 600; }
+.text-bar label { display: flex; flex: none; align-items: center; gap: .35rem; color: var(--muted); }
+.text-bar label:has(#reading-voice) { flex: 0 1 auto; min-width: 0; }
+#reading-voice { width: 100%; min-width: 0; max-width: 13rem; text-overflow: ellipsis; }
+/* Beside a second text the bar has less room. */
+@container (max-width: 560px) { .text-bar :is(.label-text, .for-wide), #reading-message:empty + span { display: none; } }
+#reading-play { background: var(--accent); color: var(--accent-text); }
+#reading-play:hover { background: var(--accent-hover); }
+#reading-bar[data-playing] .play-sign, #reading-bar:not([data-playing]) .pause-sign { display: none; }
+#reading-message:not(:empty) { color: var(--danger); white-space: normal; }
+#reading-message:not(:empty) + span { display: none; }
+@media screen and (max-width: 650px) {
+  .text-bar { gap: .2rem; padding: .3rem .4rem; }
+  .text-bar > button.icon-button { width: 44px; height: 44px; }
+  .text-bar select { width: 100%; min-height: 44px; font-size: var(--mobile-input-font-size); text-overflow: ellipsis; }
+  #reading-bar .bar-place { flex: 1 0 100%; margin: 0; text-align: center; }
+  #reading-bar .bar-place:not(:has(#reading-message:not(:empty))) { display: none; }
+  #reading-bar label:has(#reading-speed) { width: 4.6rem; }
+  #reading-bar label:has(#reading-voice) { flex: 1 1 0; min-width: 0; }
+  body.phone-typing .text-bar { display: none; }
+}
+:root { --word-mark: #ffe9a8; }
+:root[data-theme=dark] { --word-mark: #54461c; }
+:is(.writing-text, .writing-text *)::highlight(quillwright-word) { background-color: var(--word-mark); color: var(--ink); }
+#words-dialog { width: min(58rem, calc(100vw - 1.25rem)); }
+#words-choices { justify-content: space-between; gap: .5rem 1rem; margin-block-end: .5rem; }
+#words-pages { display: grid; grid-template-columns: 16rem minmax(0, 1fr); height: min(58dvh, 40rem); border: 1px solid var(--line); border-radius: 5px; overflow: hidden; }
+#words-side { overflow: auto; border-inline-end: 1px solid var(--line); background: var(--panel); }
+#words-side ul { list-style: none; margin: 0; padding: 0; }
+#words-side li button { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0 .5rem; width: 100%; padding: .38rem .55rem; border: 0; border-block-end: 1px solid var(--line); border-radius: 0; background: none; text-align: start; }
+#words-side li button:hover { background: var(--active); }
+#words-side strong { font-weight: 400; overflow-wrap: anywhere; }
+#words-side small { grid-column: 1 / -1; color: var(--muted); }
+#words-list [aria-current=true] { background: var(--active); }
+#words-list [aria-current=true] strong { font-weight: 600; }
+#add-filler { display: flex; gap: .3rem; padding: .4rem .5rem; border-block-end: 1px solid var(--line); }
+#filler-word { flex: 1; min-width: 0; padding: .25rem .4rem; border: 1px solid var(--line); border-radius: 4px; background: var(--paper); color: var(--ink); font: inherit; }
+#add-filler button, #left-out li button { color: var(--accent); font-weight: 600; }
+#left-out > summary { padding: .45rem .55rem; color: var(--muted); cursor: pointer; }
+#words-places { overflow: auto; padding: .3rem .8rem 1rem; background: var(--paper); }
+#words-places h3 { margin: .7rem 0 .2rem; font-size: var(--control-font-size); }
+#words-places h3 span { color: var(--muted); font-weight: 400; }
+#words-places > button { display: block; width: 100%; padding: .4rem .2rem; border: 0; border-block-end: 1px solid var(--line); border-radius: 0; background: none; text-align: start; font: 1rem/1.5 var(--writing-font); overflow-wrap: anywhere; }
+#words-places > button:hover { background: var(--active); }
+#words-places mark { padding-inline: .1em; border-radius: 2px; background: #f7bd58; color: #223139; }
+#words-message:empty { display: none; }
+#words-dialog > .row:last-child > :last-child { margin-inline-start: auto; }
+#leave-out:not(:disabled), #words-back { color: var(--accent); font-weight: 600; }
+#all-words { display: none; }
+#words-bar > button { flex: none; }
+@media screen and (max-width: 650px) {
+  #words-dialog { width: calc(100vw - .8rem); max-width: none; max-height: calc(100dvh - .8rem); padding: .8rem; }
+  #words-dialog :is(button, input, summary) { min-height: 44px; }
+  #words-choices > * { width: 100%; }
+  #words-choices button { flex: 1; padding-inline: .3rem; }
+  #words-pages { grid-template-columns: minmax(0, 1fr); height: max(12rem, calc(100dvh - 18rem)); }
+  #words-side { border: 0; }
+  #words-side li button { align-content: center; }
+  #filler-word { font-size: var(--mobile-input-font-size); }
+  #left-out > summary { display: flex; align-items: center; }
+  #words-dialog:not(.word-chosen) :is(#words-places, #leave-out), #words-dialog.word-chosen :is(#words-side, #words-hint) { display: none; }
+  #words-dialog.word-chosen #all-words { display: block; }
+  #words-bar > button { min-width: 44px; min-height: 44px; }
 }
 </style>
 <!--
@@ -2209,7 +2281,9 @@ async function startQuillwright() {
       <button type="button" data-view=".writing-pane[data-active] [data-chapter-step='1']">Next Chapter</button>
       <button id="open-outline" disabled>Project Outline</button>
       <button id="read-manuscript" disabled>Read Manuscript</button>
+      <button type="button" id="read-aloud"><span>Read Aloud</span><kbd aria-hidden="true">Ctrl+Alt+R</kbd></button>
       <button type="button" data-view="#words" aria-haspopup="dialog">Writing Statistics</button>
+      <button type="button" id="overused-words" aria-haspopup="dialog" disabled>Overused Words</button>
       <button type="button" data-view="#toggle-focus" class="menu-section">Focus Mode</button>
       <button type="button" data-view="#toggle-inspector">Details Panel</button>
       <button type="button" data-view="#toggle-typewriter">Typewriter Scrolling</button>
@@ -2626,11 +2700,28 @@ async function startQuillwright() {
   <textarea id="comment-text" maxlength="4000" aria-label="Comment" placeholder="Write a comment"></textarea>
   <div class="comment-buttons"><button type="submit" class="primary" data-comment-action="save">Save</button><button type="button" data-comment-action="cancel">Cancel</button></div>
 </form>
+<div id="reading-bar" class="text-bar" role="group" aria-label="Read aloud" hidden>
+  <button type="button" class="icon-button" data-read-step="-1" aria-label="Previous sentence" title="Previous sentence"><svg class="format-icon" viewBox="0 0 20 20" fill="none" stroke="currentColor" aria-hidden="true"><path d="m12 5-5 5 5 5"/></svg></button>
+  <button type="button" id="reading-play" class="icon-button" aria-label="Pause" title="Pause"><svg class="format-icon play-sign" viewBox="0 0 20 20" fill="none" stroke="currentColor" aria-hidden="true"><path d="M7 4.5v11l8.5-5.5z"/></svg><svg class="format-icon pause-sign" viewBox="0 0 20 20" fill="none" stroke="currentColor" aria-hidden="true"><path d="M7 4.5v11m6-11v11"/></svg></button>
+  <button type="button" class="icon-button" data-read-step="1" aria-label="Next sentence" title="Next sentence"><svg class="format-icon" viewBox="0 0 20 20" fill="none" stroke="currentColor" aria-hidden="true"><path d="m8 5 5 5-5 5"/></svg></button>
+  <span class="bar-place"><span id="reading-message" role="status"></span><span><strong>Reading aloud</strong> <span id="reading-chapter"></span></span></span>
+  <label><span class="label-text">Speed</span><select id="reading-speed" aria-label="Speed"><option value="0.75">0.75×</option><option value="1">1×</option><option value="1.25">1.25×</option><option value="1.5">1.5×</option><option value="1.75">1.75×</option><option value="2">2×</option></select></label>
+  <label><span class="label-text">Voice</span><select id="reading-voice" aria-label="Voice"></select></label>
+  <button type="button" id="close-reading" class="icon-button" aria-label="Stop reading" title="Stop reading"><svg class="format-icon" viewBox="0 0 20 20" fill="none" stroke="currentColor" aria-hidden="true"><path d="m5.5 5.5 9 9m0-9-9 9"/></svg></button>
+</div>
+<div id="words-bar" class="text-bar" role="group" aria-label="Overused word" hidden>
+  <span id="words-place" class="bar-place" role="status"><strong></strong> <span id="words-chapter"></span></span>
+  <button type="button" class="icon-button" data-word-step="-1" aria-label="Previous place" title="Previous place"><svg class="format-icon" viewBox="0 0 20 20" fill="none" stroke="currentColor" aria-hidden="true"><path d="m12 5-5 5 5 5"/></svg></button>
+  <button type="button" class="icon-button" data-word-step="1" aria-label="Next place" title="Next place"><svg class="format-icon" viewBox="0 0 20 20" fill="none" stroke="currentColor" aria-hidden="true"><path d="m8 5 5 5-5 5"/></svg></button>
+  <button type="button" id="words-back"><span class="for-wide">Back to the </span>List</button>
+  <button type="button" id="close-words-bar" class="icon-button" aria-label="Close" title="Close"><svg class="format-icon" viewBox="0 0 20 20" fill="none" stroke="currentColor" aria-hidden="true"><path d="m5.5 5.5 9 9m0-9-9 9"/></svg></button>
+</div>
 <div id="text-menu" class="menu-items" role="group" aria-label="Text" hidden>
   <button type="button" data-edit-action="comment"><span>Add Comment…</span><kbd aria-hidden="true">Ctrl+Alt+M</kbd></button>
   <button type="button" data-edit-action="cut" class="menu-section"><span>Cut</span><kbd aria-hidden="true">Ctrl+X</kbd></button>
   <button type="button" data-edit-action="copy"><span>Copy</span><kbd aria-hidden="true">Ctrl+C</kbd></button>
   <button type="button" data-edit-action="paste"><span>Paste</span><kbd aria-hidden="true">Ctrl+V</kbd></button>
+  <button type="button" data-edit-action="read-aloud" class="menu-section"><span></span><kbd aria-hidden="true">Ctrl+Alt+R</kbd></button>
 </div>
 <dialog id="settings-dialog" aria-labelledby="settings-title">
   <form id="settings-form" novalidate>
@@ -3059,6 +3150,23 @@ async function startQuillwright() {
   </div>
   <div class="row" id="stats-foot"><button type="button" id="open-goals" aria-haspopup="dialog">Goals…</button><button id="stats-close" autofocus>Close</button></div>
 </dialog>
+<dialog class="project-dialog" id="words-dialog" aria-labelledby="words-title">
+  <h2 id="words-title">Overused Words</h2>
+  <div class="row" id="words-choices">
+    <span class="view-choice" role="group" aria-label="What to look for"><button type="button" data-words-kind="often">Often Used</button><button type="button" data-words-kind="filler">Filler Words</button><button type="button" data-words-kind="close">Close Together</button></span>
+    <span class="view-choice" role="group" aria-label="Where to look"><button type="button" data-words-scope="chapter">This Chapter</button><button type="button" data-words-scope="novel">Whole Novel</button></span>
+  </div>
+  <div id="words-pages">
+    <div id="words-side">
+      <ul id="words-list" aria-label="Words"></ul>
+      <form id="add-filler" hidden><input id="filler-word" maxlength="60" aria-label="Add a word" placeholder="Add a word" autocomplete="off" autocapitalize="none" enterkeyhint="done"><button type="submit">Add</button></form>
+      <details id="left-out" hidden><summary></summary><ul aria-label="Words left out"></ul></details>
+    </div>
+    <div id="words-places" role="region" aria-label="Places" tabindex="0"></div>
+  </div>
+  <p id="words-message" class="problem" role="alert"></p>
+  <div class="row"><button type="button" id="all-words">All Words</button><button type="button" id="leave-out">Leave Out</button><span id="words-hint" class="hint">Names and small words (the, and, was …) are not counted.</span><button type="button" id="close-words">Close</button></div>
+</dialog>
 <dialog id="split-dialog" aria-labelledby="split-heading">
   <form id="split-form">
     <h2 id="split-heading"></h2>
@@ -3201,7 +3309,7 @@ async function startQuillwright() {
 <dialog class="project-dialog" id="draft-dialog" aria-labelledby="draft-title">
   <h2><span id="draft-title"></span> <span class="hint" id="draft-about"></span></h2>
   <div class="row" id="draft-choices">
-    <span id="draft-views" role="group" aria-label="What to show"><button type="button" id="draft-changes">Changes</button><button type="button" id="draft-read">Read</button></span>
+    <span id="draft-views" class="view-choice" role="group" aria-label="What to show"><button type="button" id="draft-changes">Changes</button><button type="button" id="draft-read">Read</button></span>
     <label>Compared with <select id="draft-other"></select></label>
     <select id="draft-chapter" aria-label="Chapter"></select>
   </div>
@@ -7352,7 +7460,7 @@ function renderProjects() {
   byId('delete-project').disabled = !projectId || busy;
   byId('compile-project').disabled = !projectId || document.body.classList.contains('compiling');
   byId('open-outline').disabled = !projectId;
-  for (const id of ['read-manuscript', 'import-word', 'open-drafts']) byId(id).disabled = !projectId;
+  for (const id of ['read-manuscript', 'import-word', 'open-drafts', 'overused-words']) byId(id).disabled = !projectId;
   refreshSyncDisplay();
   byId('download-backup').disabled = !projectId || busy;
   byId('open-project-dictionary').disabled = !projectId;
@@ -8136,6 +8244,7 @@ function showProject(id, pull = true) {
   const nextUnfiled = id === unfiledOption;
   if (projectId !== target || unfiledView !== nextUnfiled) {
     binderNameSession = undefined;
+    closeWordsBar();
     finishSplitResize(false);
     stopBatchSelection();
     filteredCollapsedBranches.clear();
@@ -9020,7 +9129,8 @@ async function loadRevision(revision) {
 // The same file is not downloaded again when Quillwright opens and the chapter on this device came from it, unchanged.
 function downloadedHead(id, head) {
   const draft = drafts[id];
-  if (!head.rtf || !head.tag || !draft || draft.pictures === undefined || draft.icon === undefined || draft.otherNames === undefined || draft.comments === undefined || draft.dirty || draft.base !== head.id || draft.fileTag !== head.tag || draft.owner !== folder?.drive) return;
+  if (!head.rtf || !head.tag || !draft || draft.pictures === undefined || draft.icon === undefined || draft.otherNames === undefined || draft.comments === undefined ||
+      draft.kind === 'project' && draft.wordChoices === undefined || draft.dirty || draft.base !== head.id || draft.fileTag !== head.tag || draft.owner !== folder?.drive) return;
   const authored = draft.authoredRevision?.id === head.id;
   return normalizeCloudDocument(authored ? { ...draft, parentRevision: draft.authoredRevision.parent, sourceDevice } : draft);
 }
@@ -9723,9 +9833,9 @@ async function updateLibrary(restorePosition, follow = true, quick = false) {
       drafts[id] = { ...latest.doc, base: latest.id, owner: folder.drive, dirty: false };
     }
     const kept = drafts[id];
-    // A page kept by an older Quillwright does not know its pictures, its icon, its other names or its comments yet.
+    // A page kept by an older Quillwright does not know its pictures, its icon, its other names or its comments yet, and a project not its chosen words.
     if (kept.base === latest.id && !kept.dirty && kept.comments === undefined && latest.doc.comments) kept.rich = latest.doc.rich;
-    if (kept.base === latest.id) for (const field of ['pictures', 'icon', 'otherNames', 'comments']) kept[field] ??= latest.doc[field];
+    if (kept.base === latest.id) for (const field of ['pictures', 'icon', 'otherNames', 'comments', 'wordChoices']) kept[field] ??= latest.doc[field];
     if (latest.rtf && kept.base === latest.id && !kept.dirty) {
       kept.fileTag = ['title', 'body', 'rich'].every(field => kept[field] === latest.doc[field]) ? latest.tag : undefined;
     }
@@ -12216,6 +12326,7 @@ function itemProperties(item = {}) {
     pictures: picturesText(picturesOf(item)),
     otherNames: typeof item.otherNames === 'string' ? item.otherNames.slice(0, byId('inspector-other-names').maxLength) : '',
     comments: commentsText(commentsOf(item)),
+    wordChoices: typeof item.wordChoices === 'string' ? item.wordChoices.slice(0, 4000) : '',
     wordTarget: Number.isSafeInteger(item.wordTarget) && item.wordTarget > 0 && item.wordTarget <= 100000000 ? item.wordTarget : 0,
     projectEndDate: validProjectEndDate(item.projectEndDate),
     excludeFromCompile: item.excludeFromCompile === true,
@@ -12320,7 +12431,7 @@ function applyItemProperties(id, patch) {
   const entries = records();
   const item = entries.get(id);
   if (!item || (item.kind === 'project' && (id !== projectId ||
-      Object.keys(patch).some(key => !['wordTarget', 'projectEndDate'].includes(key)))) ||
+      Object.keys(patch).some(key => !['wordTarget', 'projectEndDate', 'wordChoices'].includes(key)))) ||
       !visibleRecord(entries, item)) return;
   const before = itemProperties(item);
   const after = itemProperties({ ...before, ...patch });
@@ -15563,6 +15674,8 @@ function selectEditorPane(pane) {
 }
 function setPaneItem(pane, id) {
   if (pane.id === id) return;
+  if (reading?.pane === pane && !reading.turning) endReading();
+  if (pane.region.contains(wordsBar)) closeWordsBar();
   interruptChapterRestore(pane);
   pane.id = id;
   pane.positionId = '';
@@ -19101,8 +19214,10 @@ function renderEditCommands() {
     redo: writable && Boolean(field || history?.redo.length),
     cut: writable && selected, copy: (field || hasDocument) && selected,
     paste: writable, 'paste-plain': writable, 'paste-preview': canFormat, 'select-all': field || hasDocument,
-    comment: canComment(chapter), 'check-spelling': canFormat && projectId, 'dictionary-add': canFormat && projectId
+    comment: canComment(chapter), 'read-aloud': hasDocument, 'check-spelling': canFormat && projectId, 'dictionary-add': canFormat && projectId
   };
+  const aloud = textMenu.querySelector('[data-edit-action=read-aloud] > span');
+  if (aloud) aloud.textContent = selected ? 'Read Aloud' : 'Read Aloud from Here';
   for (const menu of [...editMenus, textMenu]) for (const button of menu.querySelectorAll('button')) {
     const { editScope, editAction, editFormat, editTool } = button.dataset;
     if (editScope) button.disabled = editScope !== 'document' && !projectId;
@@ -19156,6 +19271,7 @@ async function pasteFromEditMenu(plain, field) {
 }
 const chapterEditActions = {
   comment: startComment,
+  'read-aloud': beginReading,
   'clear-formatting': clearEditorFormatting,
   indent: () => adjustIndent(1),
   outdent: () => adjustIndent(-1),
@@ -20903,6 +21019,520 @@ draftOther.onchange = () => {
 byId('draft-chapter').onchange = event => showDraftChapter(event.target.value);
 byId('bring-back').onclick = () => changeFromDraft(bringBackChapter);
 byId('add-draft-chapter').onclick = () => changeFromDraft(addDraftChapter);
+// Reads the text aloud with the voices of this device, one sentence at a time. Only the screen is marked, never the text.
+const readingBar = byId('reading-bar');
+const readingVoice = byId('reading-voice');
+const readingSpeed = byId('reading-speed');
+const readingKey = 'quillwright-reading';
+const readingChoice = { voice: '', speed: 1, ...read(localStorage, readingKey, {}) };
+let readingPatience = 8000; // How long a voice may take to begin.
+let readingTimer;
+let reading; // { pane, id, index, sentences, at, part, range, playing, item }
+
+const hasWords = text => /[\p{L}\p{N}]/u.test(text);
+function sentencesOf(text, from = 0, to = text.length) {
+  const found = [];
+  for (const { 0: line, index } of text.slice(0, to).matchAll(/[^\n]+/g)) {
+    let before = '';
+    for (const { segment, index: at } of sentenceSegmenter ? sentenceSegmenter.segment(line) : [{ segment: line, index: 0 }]) {
+      const start = Math.max(from, index + at + segment.search(/\S|$/));
+      const end = index + at + segment.trimEnd().length;
+      // “No!” she said. and Dr. Ellison are one sentence, not two.
+      if (before && (/^\p{Ll}/u.test(segment) || /(^|\s)(Mr|Mrs|Ms|Dr|Prof|St|\d+)\.\s*$/.test(before))) found.at(-1).end = end;
+      else if (end > start && hasWords(text.slice(start, end))) found.push({ start, end });
+      else continue;
+      before = segment;
+    }
+  }
+  return found;
+}
+
+function beginReading() {
+  const index = indexedSearchText(body);
+  const cursor = editorFormatRange();
+  const [from, to] = selectionInEditor(cursor) ? [[cursor.startContainer, cursor.startOffset], [cursor.endContainer, cursor.endOffset]]
+    .map(([node, offset]) => chapterPointIndex(node, offset, index)) : [0, 0];
+  endReading();
+  closeWordsBar();
+  const part = to > from ? cursor : undefined;
+  const sentences = part ? sentencesOf(index.text, from, to) : sentencesOf(index.text);
+  if (body.hidden || !sentences.length) return;
+  let at = part ? 0 : sentences.findIndex(({ end }) => end >= from);
+  if (at < 0) at = sentences.length - 1;
+  if (!part) {
+    // On a phone the cursor can be far from what is on the screen.
+    const view = body.getBoundingClientRect();
+    const place = ({ start, end }) => chapterIndexRange(index, start, end).getBoundingClientRect();
+    const { top, bottom } = place(sentences[at]);
+    if (bottom <= view.top || top >= view.bottom) at = Math.max(0, sentences.findIndex(sentence => place(sentence).top >= view.top));
+  }
+  reading = { pane: activePane, id: active, index, sentences, at, part };
+  activePane.region.append(readingBar);
+  if (byFinger()) document.activeElement.blur(); // The keyboard would hide the bar.
+  offerVoices();
+  playReading();
+}
+// The text may have been corrected, here or by OneDrive. The range of the sentence moves along with the letters before it.
+function refreshReading() {
+  const { pane, sentences, at, range, part, index: { text } } = reading;
+  const index = indexedSearchText(pane.body);
+  reading.index = index;
+  if (index.text === text) return;
+  const place = (node, offset) => chapterPointIndex(node, offset, index);
+  const from = pane.body.contains(range?.startContainer) ? place(range.startContainer, range.startOffset) : sentences[at].start;
+  reading.sentences = part && pane.body.contains(part.commonAncestorContainer) ?
+    sentencesOf(index.text, place(part.startContainer, part.startOffset), place(part.endContainer, part.endOffset)) : sentencesOf(index.text);
+  const found = reading.sentences.findIndex(({ end }) => end > from);
+  reading.at = found < 0 ? reading.sentences.length - 1 : found;
+}
+function playReading() {
+  reading.playing = true;
+  byId('reading-message').textContent = '';
+  refreshReading();
+  readSentence();
+}
+function pauseReading(message = '') {
+  reading.playing = false;
+  silenceReading();
+  byId('reading-message').textContent = message;
+  renderReading();
+}
+function silenceReading() {
+  clearTimeout(readingTimer);
+  if (reading) reading.item = undefined;
+  if (speechSynthesis.speaking || speechSynthesis.pending) speechSynthesis.cancel();
+  highlightRegistry?.delete('quillwright-spoken');
+}
+function endReading() {
+  if (!reading) return;
+  silenceReading();
+  reading = undefined;
+  highlightRegistry?.delete('quillwright-sentence');
+  readingBar.hidden = true;
+}
+function readSentence() {
+  silenceReading();
+  const { pane, index, sentences, at, playing } = reading;
+  if (pane.region.hidden || !sentences.length) return endReading();
+  const { start, end, title: name } = sentences[at];
+  reading.range = chapterIndexRange(index, start, end, pane.body);
+  highlightRegistry?.set('quillwright-sentence', new Highlight(reading.range));
+  followReading();
+  renderReading();
+  if (!playing) return;
+  // It is kept in "reading" as well: a sentence nobody holds can be forgotten by the browser before it ends.
+  const item = reading.item = new SpeechSynthesisUtterance(name || index.text.slice(start, end));
+  const mine = () => reading?.item === item;
+  item.voice = chosenVoice();
+  if (item.voice) item.lang = item.voice.lang;
+  item.rate = readingChoice.speed;
+  item.onstart = () => { if (mine()) clearTimeout(readingTimer); };
+  item.onboundary = ({ name: kind, charIndex, charLength }) => {
+    if (!mine() || name || kind && kind !== 'word') return;
+    clearTimeout(readingTimer);
+    const length = charLength || item.text.slice(charIndex).match(/^[\p{L}\p{M}\p{N}'’-]+/u)?.[0].length;
+    if (!length) return;
+    const spoken = new Highlight(chapterIndexRange(index, start + charIndex, Math.min(end, start + charIndex + length), pane.body));
+    spoken.priority = 1;
+    highlightRegistry?.set('quillwright-spoken', spoken);
+  };
+  item.onend = () => { if (mine()) stepReading(1); };
+  item.onerror = ({ error }) => { if (mine()) pauseReading(['interrupted', 'canceled'].includes(error) ? '' : 'This voice cannot read now. Try another one.'); };
+  readingTimer = setTimeout(() => pauseReading('The voice does not answer. Press Play to try again.'), readingPatience);
+  speechSynthesis.speak(item);
+}
+function stepReading(by) {
+  refreshReading();
+  if (reading.at + by >= reading.sentences.length) return readNextChapter();
+  reading.at = Math.max(0, reading.at + by);
+  readSentence();
+}
+function readNextChapter() {
+  const { pane, id, part, playing } = reading;
+  const chapters = manuscriptChapters();
+  const at = chapters.findIndex(chapter => chapter.id === id);
+  const next = part || at < 0 || pane !== activePane ? undefined : chapters.slice(at + 1).find(({ body: text }) => hasWords(text));
+  if (!next) return endReading();
+  reading.turning = true;
+  openDocument(next.id);
+  const index = indexedSearchText(body);
+  const name = playing && records().get(next.id).title.trim();
+  reading = { pane, id: next.id, index, at: 0, playing, sentences: [...(name ? [{ start: 0, end: 0, title: name }] : []), ...sentencesOf(index.text)] };
+  body.scrollTop = 0;
+  readSentence();
+}
+function followReading() {
+  const { pane, range } = reading;
+  const place = range.getBoundingClientRect();
+  const view = pane.body.getBoundingClientRect();
+  interruptChapterRestore(pane);
+  if (range.collapsed || place.top >= view.top && place.bottom <= view.bottom) return;
+  pane.body.scrollTop += (place.top - view.top - view.height / 4) / writingScale();
+}
+function renderReading() {
+  readingBar.hidden = false;
+  readingBar.toggleAttribute('data-playing', reading.playing);
+  byId('reading-play').ariaLabel = byId('reading-play').title = reading.playing ? 'Pause' : 'Play';
+  byId('reading-chapter').textContent = label(records().get(reading.id));
+}
+
+// Voices that send the text to the internet are not offered.
+function readingVoices() {
+  const languages = ['en', ...navigator.languages].map(language => language.slice(0, 2).toLowerCase());
+  const place = ({ lang }) => languages.indexOf(lang.slice(0, 2).toLowerCase());
+  return speechSynthesis.getVoices().filter(voice => voice.localService !== false && place(voice) >= 0).sort((a, b) => place(a) - place(b));
+}
+function chosenVoice() {
+  const voices = readingVoices();
+  const usual = voices.filter(voice => voice.default); // An iPhone has one for each kind of English.
+  return voices.find(({ voiceURI }) => voiceURI === readingChoice.voice) || usual.find(({ lang }) => lang === navigator.language) || usual[0] || voices[0] || null;
+}
+function voiceName({ name, lang }) {
+  let language = lang;
+  try { language = new Intl.DisplayNames('en', { type: 'language', languageDisplay: 'standard', style: 'short' }).of(lang.replace('_', '-')); } catch {}
+  return name.replace(/^(Microsoft|Google) /, '').replace(/ - .*$/, '') + ', ' + language;
+}
+function offerVoices() {
+  const voices = readingVoices();
+  setPresetOptions(readingVoice, voices.length ? voices.map(voice => [voice.voiceURI, voiceName(voice)]) : [['', 'Usual voice']], chosenVoice()?.voiceURI || '');
+  readingSpeed.value = readingChoice.speed;
+  if (readingSpeed.selectedIndex < 0) readingSpeed.value = readingChoice.speed = 1;
+}
+function chooseReading(change) {
+  Object.assign(readingChoice, change);
+  try { localStorage.setItem(readingKey, JSON.stringify(readingChoice)); } catch {}
+  if (reading?.playing) playReading();
+}
+
+if ('speechSynthesis' in window) {
+  byId('read-aloud').onclick = beginReading;
+  byId('reading-play').onclick = () => reading.playing ? pauseReading() : playReading();
+  byId('close-reading').onclick = endReading;
+  for (const button of readingBar.querySelectorAll('[data-read-step]')) button.onclick = () => stepReading(Number(button.dataset.readStep));
+  // The cursor stays in the text, so the next letter typed goes there.
+  readingBar.addEventListener('mousedown', event => { if (event.target.closest('button')) event.preventDefault(); });
+  readingSpeed.onchange = () => chooseReading({ speed: Number(readingSpeed.value) });
+  readingVoice.onchange = () => chooseReading({ voice: readingVoice.value });
+  speechSynthesis.addEventListener?.('voiceschanged', offerVoices);
+  viewMenu.addEventListener('toggle', () => { byId('read-aloud').disabled = body.hidden || !hasWords(body.textContent); });
+  for (const pane of editorPanes) pane.body.addEventListener('input', () => { if (reading?.playing && reading.pane === pane) pauseReading(); });
+  document.addEventListener('keydown', event => {
+    if (event.code !== 'KeyR' || !event.altKey || !(event.ctrlKey || event.metaKey) || event.shiftKey || event.getModifierState('AltGraph') ||
+        event.defaultPrevented || document.querySelector('dialog[open]')) return;
+    event.preventDefault();
+    if (!reading) beginReading();
+    else byId('reading-play').click();
+  });
+  // A phone can stop the voice behind its lock screen without saying so.
+  document.addEventListener('visibilitychange', () => { if (!document.hidden && reading?.playing && !speechSynthesis.speaking) playReading(); });
+  window.addEventListener('pagehide', () => speechSynthesis.cancel());
+} else {
+  for (const line of [byId('read-aloud'), textMenu.querySelector('[data-edit-action=read-aloud]')]) line.remove();
+}
+// Words used often, filler words, and words that come again within a few lines. Nothing in the text is changed for this.
+const smallWords = new Set(`a an the and or but nor so yet if then than as at by for from in into of off on onto out over to up with without about above across after again against along
+  among around because been before behind being below beneath beside between beyond both during each either every few more most much many any all another other others some such no not only own same too
+  i me my mine myself we us our ours ourselves you your yours yourself yourselves he him his himself she her hers herself it its itself they them their theirs themselves one ones what which who whom
+  whose when where why how this that these those here there is am are was were be do does did doing done have has had having can cannot could will would shall should may might must ought let also ever
+  while until till since though although upon toward towards through under unless whether within per via yes oh`.split(/\s+/));
+const fillerWords = `just really very suddenly quite almost seemed seems somehow perhaps maybe actually basically literally simply slightly rather pretty little somewhat totally completely absolutely
+  certainly definitely probably truly utterly entirely extremely finally immediately instantly quickly nearly barely hardly merely clearly obviously surely started began`.split(/\s+/);
+// They only look like a form of even, morn, sometime …
+const wholeWords = new Set('always besides clothes clothing evening morning news sometimes wedding wicked'.split(' '));
+const closeDistance = 30; // In words: two or three lines.
+const wordsDialog = byId('words-dialog');
+const wordsList = byId('words-list');
+const wordsPlaces = byId('words-places');
+const wordsBar = byId('words-bar');
+const fillerField = byId('filler-word');
+const wordsShown = { kind: 'often', scope: 'novel', word: '', chapter: '' };
+let wordCount; // What countStoryWords() found for the window or the bar.
+let englishWords = new Set();
+let wordRoots = new Map();
+
+// looked, looks and looking belong to look. A form counts only when what is left is an English word.
+function wordRoot(form) {
+  let root = wordRoots.get(form);
+  if (root) return root;
+  const word = form.replace(/['’]s$/, '');
+  const known = base => base.length > 2 && englishWords.has(base) && !smallWords.has(base);
+  const stem = word.match(/^(.+)(?:ed|ing)$/)?.[1] || '';
+  const single = stem.replace(/([^aeiou])\1$/, '$1');
+  // hoped comes from hope and not from hop, but visited from visit.
+  const verbs = stem.length < 3 ? [] : /[^aeiou][aeiouy][^aeiouwxy]$/.test(stem) ? [stem + 'e', stem] : [stem, single, stem + 'e'];
+  const bases = wholeWords.has(word) ? [] : /ie[sd]$/.test(word) ? [word.slice(0, -3) + 'y', word.slice(0, -1)] :
+    /(s|x|z|ch|sh|o)es$/.test(word) ? [word.slice(0, -2), word.slice(0, -1)] : /[^sui]s$/.test(word) ? [word.slice(0, -1)] : verbs;
+  const base = bases.find(known);
+  root = base ? wordRoot(base) : word;
+  wordRoots.set(form, root);
+  return root;
+}
+function countStoryWords(entries, ids) {
+  const finder = findNames(entries);
+  const words = [];
+  const small = new Set();
+  const capital = new Set();
+  let at = 0;
+  for (const id of ids) {
+    const text = renderedSearchText(entries.get(id));
+    const names = namesIn(text, finder);
+    let name = 0;
+    at += closeDistance; // The end of one chapter is never close to the beginning of the next.
+    for (const { 0: found, index } of text.matchAll(spellingWord)) {
+      at++;
+      while (names[name]?.end <= index) name++;
+      if (names[name]?.start <= index) continue;
+      const word = found.replace(/['’ʼ]s$/i, '');
+      const form = word.normalize('NFC').replace(/[’ʼ]/g, "'").toLocaleLowerCase('en');
+      if (word[0] === form[0]) small.add(form);
+      else if (/[\p{L}\p{N},;]\s+$/u.test(text.slice(Math.max(0, index - 3), index))) capital.add(form);
+      words.push({ id, start: index, end: index + word.length, at, form });
+    }
+  }
+  const groups = new Map();
+  const exact = new Map();
+  const add = (map, key, word) => { if (map.has(key)) map.get(key).push(word); else map.set(key, [word]); };
+  for (const word of words) {
+    const { form } = word;
+    // A word that has a capital in the middle of a sentence and is never written small is a name.
+    if (capital.has(form) && !small.has(form)) continue;
+    add(exact, form, word);
+    if (!smallWords.has(form) && !/n't$|'(re|ve|ll|d|m|t)$/.test(form)) add(groups, wordRoot(form), word);
+  }
+  return { ids, groups, exact };
+}
+
+// The words of this novel that were left out (-) or added as filler words (+), kept with the project.
+function wordChoices() {
+  return new Map(itemProperties(records().get(projectId)).wordChoices.split(' ').filter(Boolean).map(choice => [choice.slice(1), choice[0]]));
+}
+function chooseWord(word, sign) {
+  const choices = wordChoices();
+  // Added again, a word that was left out comes back, and the other way round.
+  if (sign === '+') choices.delete(wordRoot(word));
+  else for (const [own, kind] of choices) if (kind === '+' && wordRoot(own) === word) choices.delete(own);
+  if (sign) choices.set(word, sign);
+  else choices.delete(word);
+  applyItemProperties(projectId, { wordChoices: [...choices].map(([key, kind]) => kind + key).join(' ') });
+}
+// { word, name, forms, places }: a place has one marked word, or all those of a spot where they stand close together.
+function listedWords(kind) {
+  const choices = wordChoices();
+  const { groups, exact } = wordCount;
+  const leftOut = word => choices.get(wordRoot(word)) === '-';
+  const alone = ({ id, start, end }) => ({ id, marks: [{ start, end }] });
+  const row = ([word, words]) => {
+    const forms = new Map();
+    for (const { form } of words) forms.set(form, (forms.get(form) || 0) + 1);
+    return { word, name: forms.size === 1 ? words[0].form : word, places: words.map(alone),
+      forms: forms.size === 1 ? '' : [...forms].sort(([a, x], [b, y]) => y - x || a.localeCompare(b)).map(([form, times]) => form + ' ' + times.toLocaleString()).join(' · ') };
+  };
+  const spots = words => words.reduce((found, word, i) => {
+    if (word.at - words[i - 1]?.at <= closeDistance) found.at(-1).push(word);
+    else found.push([word]);
+    return found;
+  }, []).filter(({ length }) => length > 1).map(near => ({ id: near[0].id, marks: near.map(({ start, end }) => ({ start, end })) }));
+  const rows = kind === 'filler' ?
+    [...new Set([...fillerWords, ...[...choices].filter(([, sign]) => sign === '+').map(([word]) => word)])]
+      .filter(word => !leftOut(word) && (exact.has(word) || choices.get(word) === '+')).map(word => ({ word, name: word, forms: '', places: (exact.get(word) || []).map(alone) })) :
+    [...groups].filter(([word, words]) => words.length > (kind === 'often' ? 2 : 1) && !leftOut(word)).map(kind === 'often' ? row : ([word, words]) => ({ ...row([word, words]), forms: '', places: spots(words) }))
+      .filter(({ places }) => places.length);
+  return rows.sort((a, b) => b.places.length - a.places.length || a.name.localeCompare(b.name)).slice(0, 100);
+}
+
+function countShownWords() {
+  const entries = records();
+  const { chapter, scope } = wordsShown;
+  const open = recordKind(entries.get(chapter)) === 'document';
+  wordsShown.here = open && scope === 'chapter';
+  wordCount = countStoryWords(entries, wordsShown.here ? [chapter] : manuscriptChapters('', entries).map(({ id }) => id));
+  wordsDialog.querySelector('[data-words-scope=chapter]').disabled = !open;
+}
+async function openWords(back = false) {
+  closeWordsBar();
+  if (back !== true) Object.assign(wordsShown, { chapter: active, word: '' });
+  wordsList.replaceChildren();
+  wordsPlaces.replaceChildren('Counting…');
+  wordsList.ariaBusy = true;
+  wordsDialog.showModal();
+  try {
+    if (!englishWords.size) {
+      englishWords = await loadEnglishSpellingWords();
+      wordRoots = new Map();
+    }
+  } catch { /* Without the word list each form is counted by itself. */ }
+  wordsList.ariaBusy = false;
+  if (!wordsDialog.open) return;
+  countShownWords();
+  renderWords();
+}
+function renderWords() {
+  const { kind, here } = wordsShown;
+  const rows = listedWords(kind);
+  // On a narrow screen the words come first, and their places after one is chosen.
+  const chosen = rows.find(({ word }) => word === wordsShown.word) || (compactEditor.matches ? undefined : rows[0]);
+  wordsShown.word = chosen?.word || '';
+  wordsDialog.classList.toggle('word-chosen', Boolean(chosen));
+  byId('words-message').textContent = '';
+  for (const button of wordsDialog.querySelectorAll('[data-words-kind]')) button.ariaPressed = button.dataset.wordsKind === kind;
+  for (const button of wordsDialog.querySelectorAll('[data-words-scope]')) button.ariaPressed = (button.dataset.wordsScope === 'chapter') === here;
+  wordsList.replaceChildren(...rows.map(({ word, name, forms, places }) => {
+    const row = document.createElement('li');
+    const button = document.createElement('button');
+    const text = document.createElement('strong');
+    const count = document.createElement('span');
+    const small = document.createElement('small');
+    button.type = 'button';
+    text.textContent = name;
+    count.className = 'item-words';
+    count.textContent = places.length.toLocaleString();
+    small.textContent = forms;
+    button.append(text, count, ...(forms ? [small] : []));
+    if (word === wordsShown.word) button.ariaCurrent = 'true';
+    button.onclick = () => showWord(word);
+    row.append(button);
+    return row;
+  }));
+  byId('add-filler').hidden = kind !== 'filler';
+  const out = [...wordChoices()].filter(([, sign]) => sign === '-').map(([word]) => word).sort((a, b) => a.localeCompare(b));
+  byId('left-out').hidden = !out.length;
+  byId('left-out').querySelector('summary').textContent = out.length + (out.length === 1 ? ' word' : ' words') + ' left out';
+  byId('left-out').querySelector('ul').replaceChildren(...out.map(word => {
+    const row = document.createElement('li');
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.textContent = 'Bring back “' + word + '”';
+    button.onclick = () => { chooseWord(word, ''); renderWords(); };
+    row.append(button);
+    return row;
+  }));
+  const leave = byId('leave-out');
+  leave.disabled = !chosen;
+  leave.textContent = chosen ? 'Leave Out “' + chosen.name + '”' : 'Leave Out';
+  renderWordPlaces(chosen, rows.length);
+}
+function renderWordPlaces(chosen, listed) {
+  const entries = records();
+  const { kind } = wordsShown;
+  const unit = kind === 'close' ? [' spot', ' spots'] : [' time', ' times'];
+  const parts = [];
+  const places = chosen?.places || [];
+  for (const id of new Set(places.map(place => place.id))) {
+    const inChapter = places.filter(place => place.id === id);
+    const heading = document.createElement('h3');
+    const times = document.createElement('span');
+    times.textContent = ' ' + inChapter.length.toLocaleString() + unit[inChapter.length === 1 ? 0 : 1];
+    heading.append(label(entries.get(id)), times);
+    const text = renderedSearchText(entries.get(id)).replace(/\n/g, ' ');
+    parts.push(heading, ...inChapter.map(place => {
+      const button = document.createElement('button');
+      const first = place.marks[0].start;
+      const last = place.marks.at(-1).end;
+      const from = first - text.slice(Math.max(0, first - 32), first).replace(first > 32 ? /^\S*\s+/ : '', '').length;
+      const to = last + text.slice(last, last + 50).replace(last + 50 < text.length ? /\s+\S*$/ : '', '').length;
+      let at = from;
+      button.type = 'button';
+      if (from) button.append('…');
+      for (const { start, end } of place.marks) {
+        const mark = document.createElement('mark');
+        mark.textContent = text.slice(start, end);
+        button.append(text.slice(at, start), mark);
+        at = end;
+      }
+      button.append(text.slice(at, to) + (to < text.length ? '…' : ''));
+      button.onclick = () => { wordsDialog.close(); goToWord(place, chosen); };
+      return button;
+    }));
+  }
+  if (!parts.length) {
+    const none = document.createElement('p');
+    none.className = 'hint';
+    none.textContent = chosen ? '“' + chosen.name + '” is not in the text.' : listed ? '' : { often: 'No word is used three times or more.', filler: 'None of these words is in the text.', close: 'No word comes again within a few lines.' }[kind];
+    parts.push(none);
+  }
+  wordsPlaces.replaceChildren(...parts);
+  wordsPlaces.scrollTop = 0;
+}
+function showWord(word) {
+  wordsShown.word = word;
+  renderWords();
+  if (compactEditor.matches) byId('all-words').focus();
+  else wordsList.querySelector('[aria-current=true]')?.focus();
+}
+
+// Below the text: which place this is, and the way to the next one.
+function goToWord(place, { name, places }) {
+  if (reading) endReading();
+  jumpToItem(place.id);
+  showPhoneWorkspace('editor');
+  const index = indexedSearchText(body);
+  const range = ({ start, end }) => chapterIndexRange(index, start, end);
+  // The cursor stands behind the word, so the next letter typed does not replace it.
+  const cursor = range({ start: place.marks[0].end, end: place.marks[0].end });
+  showChapterPlace(cursor);
+  if (byFinger()) document.activeElement.blur(); // Without this the keyboard would come.
+  else focusChapterEditor(cursor);
+  const current = new Highlight(...place.marks.map(range));
+  current.priority = 1;
+  highlightRegistry?.set('quillwright-current-find', current);
+  highlightRegistry?.set('quillwright-word', new Highlight(...places.filter(({ id }) => id === place.id).flatMap(({ marks }) => marks.map(range))));
+  activePane.region.append(wordsBar);
+  wordsBar.hidden = false;
+  byId('words-place').querySelector('strong').textContent = '“' + name + '” ' + (places.indexOf(place) + 1).toLocaleString() + ' of ' + places.length.toLocaleString();
+  byId('words-chapter').textContent = label(records().get(place.id));
+}
+function stepWord(by) {
+  countShownWords(); // The text may have been corrected.
+  const chosen = listedWords(wordsShown.kind).find(({ word }) => word === wordsShown.word);
+  if (!chosen?.places.length) return openWords(true);
+  const { places } = chosen;
+  const cursor = editorFormatRange();
+  const here = wordCount.ids.indexOf(active);
+  const at = selectionInEditor(cursor) ? chapterPointIndex(cursor.startContainer, cursor.startOffset, indexedSearchText(body)) : 0;
+  const side = ({ id, marks: [{ start, end }] }) => Math.sign(wordCount.ids.indexOf(id) - here) || (start >= at ? 1 : end < at ? -1 : 0);
+  const next = by > 0 ? places.find(place => side(place) > 0) || places[0] : places.findLast(place => side(place) < 0) || places.at(-1);
+  goToWord(next, chosen);
+}
+function closeWordsBar() {
+  wordsBar.hidden = true;
+  highlightRegistry?.delete('quillwright-word');
+  if (!findIsOpen()) clearFindMarker();
+}
+
+byId('overused-words').onclick = openWords;
+byId('close-words').onclick = () => wordsDialog.close();
+byId('all-words').onclick = () => { showWord(''); wordsList.querySelector('button')?.focus(); };
+byId('leave-out').onclick = () => {
+  const rows = listedWords(wordsShown.kind).map(({ word }) => word);
+  const at = rows.indexOf(wordsShown.word);
+  chooseWord(wordRoot(wordsShown.word), '-');
+  wordsShown.word = compactEditor.matches ? '' : rows[at + 1] || rows[at - 1] || '';
+  renderWords();
+};
+for (const button of wordsDialog.querySelectorAll('[data-words-kind], [data-words-scope]')) button.onclick = () => {
+  const { wordsKind, wordsScope } = button.dataset;
+  if (wordsKind) wordsShown.kind = wordsKind;
+  if (wordsScope) {
+    wordsShown.scope = wordsScope;
+    countShownWords();
+  }
+  wordsShown.word = '';
+  renderWords();
+};
+byId('add-filler').onsubmit = event => {
+  event.preventDefault();
+  const word = dictionaryKey(fillerField.value);
+  if (word) {
+    chooseWord(word, '+');
+    fillerField.value = '';
+    wordsShown.word = compactEditor.matches ? '' : word;
+    renderWords();
+  } else byId('words-message').textContent = 'Enter one word.';
+};
+for (const button of wordsBar.querySelectorAll('[data-word-step]')) button.onclick = () => stepWord(Number(button.dataset.wordStep));
+byId('words-back').onclick = () => openWords(true);
+byId('close-words-bar').onclick = closeWordsBar;
+wordsBar.addEventListener('mousedown', event => event.preventDefault());
 // Each device keeps its own count for each day, words added minus words removed, and OneDrive shares them.
 // "days" holds the novels of all projects together, as versions before 1.2.61 know it. "places" keeps the projects apart,
 // and in each of them the novel, what stands beside it, and the goal of that day.
