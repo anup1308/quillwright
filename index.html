@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
-<meta name="application-version" content="1.2.64">
+<meta name="application-version" content="1.2.65">
 <meta name="referrer" content="no-referrer">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; font-src data:; img-src 'self' data: blob:; connect-src https:; worker-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'none'">
 <title>Quillwright</title>
@@ -376,8 +376,8 @@ a { color: var(--accent); }
 
 #compile-dialog{width:min(34rem,calc(100% - 2rem))}
 #compile-chapters{list-style:none;margin:.65rem 0 1rem;padding:0;max-height:min(40vh,22rem);overflow:auto;border-block:1px solid var(--line)}
-#compile-chapters li+li{border-top:1px solid var(--line)}#compile-chapters label,#compile-options{display:flex;align-items:flex-start;gap:.65rem;padding:.55rem .15rem;cursor:pointer}
-#compile-chapters input,#compile-options input{width:auto;margin:.25rem 0 0;accent-color:var(--accent)}
+#compile-chapters li+li{border-top:1px solid var(--line)}#compile-chapters label,#compile-options,#compile-keep{display:flex;align-items:flex-start;gap:.65rem;padding:.55rem .15rem;cursor:pointer}
+#compile-chapters input,#compile-options input,#compile-keep input{width:auto;margin:.25rem 0 0;accent-color:var(--accent)}
 #compile-chapters strong,#compile-chapters small{display:block;overflow-wrap:anywhere}#compile-chapters small{color:var(--muted)}
 #compiled-pages{display:none}
 @media print{
@@ -1607,6 +1607,57 @@ body.comment-open .writing-text { padding-block-end: var(--comment-card); }
   #comment-card .comment-foot button { flex: 1 1 5rem; }
   #comment-card .comment-date { flex: 1 1 100%; padding-block-end: .3rem; }
 }
+:root { --gone: #fbe1de; --gone-ink: #9b2c2c; --came: #d9f1e1; --came-ink: #1b5a38; }
+:root[data-theme=dark] { --gone: #4a2526; --gone-ink: #f2b8b3; --came: #1f4431; --came-ink: #b8e8ca; }
+#drafts-list { list-style: none; max-height: 55dvh; margin: .5rem 0; padding: 0; overflow: auto; border: 1px solid var(--line); border-radius: 5px; }
+#drafts-list li { display: grid; grid-template-columns: minmax(0, 1fr) auto auto auto; align-items: center; gap: .1rem .3rem; padding: .5rem .6rem; }
+#drafts-list li + li { border-block-start: 1px solid var(--line); }
+#drafts-list strong { font-weight: 600; overflow-wrap: anywhere; }
+#drafts-list p { margin: .1rem 0 0; color: var(--muted); font-size: var(--small-font-size); }
+#drafts-list li > button { color: var(--accent); font-weight: 600; }
+#drafts-list .for-narrow { display: none; }
+.draft-more { grid-column: 1 / -1; display: flex; flex-wrap: wrap; justify-content: flex-end; gap: .3rem; }
+#drafts-message:empty, #draft-message:empty { display: none; }
+#drafts-dialog > .row > :last-child, #draft-dialog > .row > :last-child { margin-inline-start: auto; }
+#keep-draft-dialog .problem { margin: .3rem 0; }
+#draft-dialog { width: min(68rem, calc(100vw - 1.25rem)); }
+#draft-dialog h2 .hint { margin-inline-start: .4rem; font-weight: 400; }
+#draft-choices { gap: .5rem .8rem; margin-block-end: .5rem; }
+#draft-choices label { display: flex; align-items: center; gap: .5rem; white-space: nowrap; }
+#draft-views { display: inline-flex; border: 1px solid var(--line); border-radius: 5px; overflow: hidden; }
+#draft-views button { padding-inline: .8rem; border: 0; border-radius: 0; }
+#draft-views [aria-pressed=true] { background: var(--accent); color: var(--accent-text); font-weight: 600; }
+#draft-chapter { display: none; }
+#draft-pages { display: grid; grid-template-columns: 15rem minmax(0, 1fr); height: min(62dvh, 46rem); border: 1px solid var(--line); border-radius: 5px; overflow: hidden; }
+#draft-chapters { list-style: none; margin: 0; padding: 0; overflow: auto; border-inline-end: 1px solid var(--line); background: var(--panel); }
+#draft-chapters button { display: flex; justify-content: space-between; align-items: baseline; gap: .5rem; width: 100%; padding: .4rem .55rem; border: 0; border-block-end: 1px solid var(--line); border-radius: 0; text-align: start; }
+#draft-chapters button > span { overflow-wrap: anywhere; }
+#draft-chapters small { flex: none; color: var(--muted); }
+#draft-chapters [aria-current] { background: var(--active); font-weight: 600; }
+#draft-text { overflow: auto; padding: .8rem clamp(.8rem, 4vw, 2.5rem) 2rem; background: var(--page); color: var(--page-ink); font: var(--writing-type-size)/1.7 var(--writing-font); overflow-wrap: anywhere; }
+#draft-text h3 { margin: 0 0 .6rem; font-size: 1.15em; }
+#draft-text p { margin: 0 0 .6em; white-space: pre-wrap; }
+#draft-text .manuscript-text > * { margin-block-end: .6em; }
+#draft-text del + ins { margin-inline-start: .25em; }
+#draft-text del { background: var(--gone); color: var(--gone-ink); }
+#draft-text ins { background: var(--came); color: var(--came-ink); text-decoration: none; }
+@media screen and (max-width: 650px) {
+  :is(#drafts-dialog, #keep-draft-dialog, #draft-dialog) :is(button, select, input) { min-height: 44px; }
+  #keep-draft-dialog input, #draft-dialog select { font-size: var(--mobile-input-font-size); }
+  #drafts-list li > button { min-width: 44px; }
+  #drafts-list .for-narrow { display: block; }
+  :is(#drafts-list, #draft-dialog) .for-wide { display: none; }
+  .draft-more { display: grid; grid-template-columns: auto auto; }
+  #drafts-dialog #keep-draft { width: 100%; }
+  #draft-dialog { width: calc(100vw - .8rem); max-width: none; max-height: calc(100dvh - .8rem); padding: .8rem; }
+  #draft-choices > *, #draft-choices select { width: 100%; }
+  #draft-choices { gap: .45rem; }
+  #draft-views button { flex: 1; }
+  #draft-chapter { display: block; }
+  #draft-chapters { display: none; }
+  #draft-pages { grid-template-columns: minmax(0, 1fr); height: auto; }
+  #draft-text { height: max(14rem, calc(100dvh - 19.5rem)); padding: .8rem .8rem 1.5rem; }
+}
 </style>
 <!--
 Source Sans 3
@@ -2069,6 +2120,7 @@ async function startQuillwright() {
         </div>
       </details>
       <button id="compile-project" disabled>Compile Project</button>
+      <button id="open-drafts" aria-haspopup="dialog" disabled>Drafts…</button>
       <button id="download">Download Text</button>
       <details class="command-menu submenu">
         <summary>Backups<span class="menu-chevron" aria-hidden="true"></span></summary>
@@ -3122,8 +3174,43 @@ async function startQuillwright() {
   <p id="compile-excluded" class="hint" hidden></p>
   <ol id="compile-chapters" aria-label="Chapters in binder order"></ol>
   <label id="compile-options"><input id="compile-page-breaks" type="checkbox">Start each subsequent chapter on a new page</label>
+  <label id="compile-keep"><input id="compile-keep-draft" type="checkbox"><span>Also keep the novel as <span id="compile-keep-name"></span></span></label>
   <p id="compile-pdf-hint" class="hint" hidden>For PDF, choose Save as PDF in your browser’s print menu.</p>
   <div class="row"><button class="primary" id="compile-word">Export Word</button><button id="compile-pdf">Export PDF</button><button id="compile-close">Close</button></div>
+</dialog>
+<dialog class="project-dialog" id="drafts-dialog" aria-labelledby="drafts-title">
+  <h2 id="drafts-title">Drafts</h2>
+  <p class="hint">Each draft is the whole novel as it was on that day.</p>
+  <p id="drafts-empty">No draft yet. Keep one before a big change, or when the novel is finished for the first time.</p>
+  <ul id="drafts-list" aria-label="Drafts, newest first"></ul>
+  <p class="hint" id="drafts-message" role="status"></p>
+  <div class="row"><button type="button" class="primary" id="keep-draft"></button><button type="button" id="close-drafts">Close</button></div>
+</dialog>
+<dialog id="keep-draft-dialog" aria-labelledby="keep-draft-title">
+  <form id="keep-draft-form">
+    <h2 id="keep-draft-title"></h2>
+    <p id="keep-draft-about"></p>
+    <label for="draft-name">Name</label>
+    <input id="draft-name" maxlength="100" autocomplete="off">
+    <label for="draft-note">Note, if you like</label>
+    <input id="draft-note" maxlength="240" autocomplete="off" placeholder="Before I change the end">
+    <p class="problem" id="keep-draft-error" role="alert"></p>
+    <div class="row"><button type="submit" class="primary" id="keep-draft-submit"></button><button type="button" id="cancel-keep-draft">Cancel</button></div>
+  </form>
+</dialog>
+<dialog class="project-dialog" id="draft-dialog" aria-labelledby="draft-title">
+  <h2><span id="draft-title"></span> <span class="hint" id="draft-about"></span></h2>
+  <div class="row" id="draft-choices">
+    <span id="draft-views" role="group" aria-label="What to show"><button type="button" id="draft-changes">Changes</button><button type="button" id="draft-read">Read</button></span>
+    <label>Compared with <select id="draft-other"></select></label>
+    <select id="draft-chapter" aria-label="Chapter"></select>
+  </div>
+  <div id="draft-pages">
+    <ul id="draft-chapters" aria-label="Chapters"></ul>
+    <div id="draft-text" role="region" aria-label="Text of the chapter" tabindex="0"></div>
+  </div>
+  <p class="hint" id="draft-message" role="status"></p>
+  <div class="row"><button type="button" id="bring-back">Bring Back<span class="for-wide"> This Chapter</span></button><button type="button" id="add-draft-chapter">Add as <span class="for-wide">a </span>New<span class="for-wide"> Chapter</span></button><button type="button" id="close-draft">Close</button></div>
 </dialog>
 <dialog class="project-dialog" id="project-preset-dialog" aria-labelledby="project-preset-title">
   <form id="project-preset-form">
@@ -6609,6 +6696,8 @@ const pictureSide = 2560;
 const smallPictureSide = 800;
 function picturesOf(item) {
   const found = new Map();
+  // A draft of the novel has the pictures of all its chapters.
+  if (item?.chapters) return [...new Map(item.chapters.flatMap(picturesOf).map(picture => [picture.id, picture])).values()];
   for (const line of typeof item?.pictures === 'string' ? item.pictures.split('\n') : []) {
     const id = line.slice(0, 64);
     if (pictureName.test(id) && !found.has(id)) found.set(id, { id, caption: line.slice(65).trim().slice(0, pictureCaption.maxLength) });
@@ -7263,7 +7352,7 @@ function renderProjects() {
   byId('delete-project').disabled = !projectId || busy;
   byId('compile-project').disabled = !projectId || document.body.classList.contains('compiling');
   byId('open-outline').disabled = !projectId;
-  for (const id of ['read-manuscript', 'import-word']) byId(id).disabled = !projectId;
+  for (const id of ['read-manuscript', 'import-word', 'open-drafts']) byId(id).disabled = !projectId;
   refreshSyncDisplay();
   byId('download-backup').disabled = !projectId || busy;
   byId('open-project-dictionary').disabled = !projectId;
@@ -9004,7 +9093,7 @@ async function uploadProjectRtf(directory, name, content, payload, verify = fals
   if (verify) {
     // A saved version can list its details in another order than one read back, or lack some an older Quillwright did not know, so both take the same form first.
     const comparable = value => value?.type === 'snapshot'
-      ? { ...value, snapshot: { ...value.snapshot, content: chapterContent(value.snapshot.content), name: undefined, renamedAt: undefined, note: undefined, noteUpdatedAt: undefined } }
+      ? { ...value, snapshot: { ...value.snapshot, content: snapshotContent(value.snapshot), name: undefined, renamedAt: undefined, note: undefined, noteUpdatedAt: undefined } }
       : { ...value, record: normalizeCloudDocument(value?.record) };
     const downloaded = await downloadOneDriveRtf(uploaded.id);
     if (JSON.stringify(comparable(downloaded)) !== JSON.stringify(comparable(payload))) {
@@ -9025,7 +9114,7 @@ async function storeProjectRevision(project, document, id, saved, record, verify
 async function storeProjectSnapshot(snapshot, verify = false) {
   await sendPictures(snapshot.project, snapshot.content);
   const target = await getProjectSection(snapshot.project, 'snapshots');
-  const content = snapshot.kind === 'folder' ? { body: snapshot.content.notes || '' } : snapshot.content;
+  const content = snapshot.kind === 'folder' ? { body: snapshot.content.notes || '' } : snapshot.kind === 'draft' ? draftText(snapshot) : snapshot.content;
   return uploadProjectRtf(target, projectRtfName(snapshot.chapter, snapshot.id), content,
     { type: 'snapshot', snapshot }, verify);
 }
@@ -9846,7 +9935,7 @@ function pendingProjectSnapshots(project, entries) {
   return [...snapshotsOnDevice.values()].filter(snapshot => {
     const item = entries.get(snapshot.chapter);
     return snapshot.project === project && !snapshot.synced && (!snapshot.owner || !folder || snapshot.owner === folder.drive) &&
-      item?.projectId === project && recordKind(item) !== 'project' && visibleRecord(entries, item);
+      projectOf(snapshot.chapter, item) === project && visibleRecord(entries, item);
   });
 }
 function placeName(project, entries) { return project === projectId ? '' : ' (' + label(entries.get(project) || { title: '' }) + ')'; }
@@ -9856,7 +9945,8 @@ function waitingToUpload(entries = records()) {
   if (projectId) projects.add(projectId);
   return [...unfiled.map(id => label(drafts[id])), ...[...projects].flatMap(project => [
     ...pendingProjectRecords(project, entries).map(([id, doc]) => id === project ? 'Project settings' : label(doc)),
-    ...pendingProjectSnapshots(project, entries).map(snapshot => snapshot.removed ? 'A removed snapshot' : 'Snapshot “' + snapshot.name + '”')
+    ...pendingProjectSnapshots(project, entries).map(snapshot => snapshot.removed ? 'A removed snapshot' :
+      (snapshot.kind === 'draft' ? 'Draft “' : 'Snapshot “') + snapshot.name + '”')
   ].map(name => name + placeName(project, entries))),
   ...(workspace.pending ? ['Your place in the text and other settings'] : []), ...(pendingParagraphStyles() ? ['Paragraph styles'] : [])];
 }
@@ -9881,7 +9971,7 @@ function syncDetailsFor(project) {
   const viewsPending = views.filter(([id, state]) => pendingViewState('presets', id, state)).length;
   const visibleSnapshotItem = chapter => {
     const item = entries.get(chapter);
-    return item?.projectId === project && recordKind(item) !== 'project' && visibleRecord(entries, item);
+    return projectOf(chapter, item) === project && visibleRecord(entries, item);
   };
   const remoteSnapshots = [...cloudSnapshots.values()].filter(item => !item.removed && item.project === project &&
     !snapshotsOnDevice.get(item.id)?.removed && visibleSnapshotItem(item.chapter));
@@ -10018,8 +10108,8 @@ function refreshSyncDisplay() {
 async function downloadProjectSnapshots() {
   if (!libraryCheckedAt || !projectId) return;
   const entries = records();
-  await projectSnapshots(projectId, new Set([...entries].filter(([, item]) => item.projectId === projectId &&
-    recordKind(item) !== 'project' && visibleRecord(entries, item)).map(([id]) => id)));
+  await projectSnapshots(projectId, new Set([...entries].filter(([id, item]) => projectOf(id, item) === projectId &&
+    visibleRecord(entries, item)).map(([id]) => id)));
 }
 // Opening the window only looks. Sync Now also uploads.
 async function checkOneDrive() {
@@ -10358,7 +10448,10 @@ function openCompile() {
   byId('compile-excluded').textContent = excluded === 1 ? '1 chapter excluded from Compile.' : excluded + ' chapters excluded from Compile.';
   list.hidden = !chapters.length;
   byId('compile-page-breaks').checked = false;
-  byId('compile-options').hidden = !chapters.length;
+  byId('compile-options').hidden = byId('compile-keep').hidden = !chapters.length;
+  byId('compile-keep-draft').checked = false;
+  byId('compile-keep-draft').value = nextDraftName(projectId);
+  byId('compile-keep-name').textContent = byId('compile-keep-draft').value;
   byId('compile-preset-controls').hidden = !chapters.length;
   byId('compile-pdf-hint').hidden = !chapters.length || Boolean(window.quillwrightDesktop);
   updateCompileSelection();
@@ -10708,8 +10801,13 @@ function preparePrint(compiled) {
 async function exportCompile(format) {
   const compiled = selectedCompile();
   if (!compiled.chapters.length) return;
+  const { project } = compileDraft;
+  const { checked, value: name } = byId('compile-keep-draft');
+  const keep = () => checked && keepDraft(name, 'Exported to ' + (format === 'word' ? 'Word' : 'PDF'), project).catch(fail);
   if (format === 'word') {
     downloadFile(wordFile(compiled), compiled.title, '.docx');
+    byId('compile-keep-draft').checked = false;
+    await keep();
     return;
   }
   byId('compile-dialog').close();
@@ -10725,6 +10823,7 @@ async function exportCompile(format) {
     try {
       const pdf = await window.quillwrightDesktop.compilePdf();
       downloadFile(new Blob([pdf], { type: 'application/pdf' }), compiled.title, '.pdf');
+      await keep();
     } catch (error) { fail(error); }
     finally {
       reset();
@@ -10734,6 +10833,7 @@ async function exportCompile(format) {
     document.title = compiled.title;
     window.addEventListener('afterprint', reset, { once: true });
     window.print();
+    await keep();
   }
 }
 function downloadDraft() {
@@ -12629,7 +12729,7 @@ function keepUnsentWriting(project, snapshots) {
     bookmarks: [...(previous?.bookmarks || []), ...Object.values(workspace.bookmarks).filter(record => ids.has(record.chapter) && !record.removed)
       .map(({ chapter, name, point, created, updated }) => ({ chapter, name, point, created, updated }))],
     snapshots: [...(previous?.snapshots || []), ...[...(snapshots?.values() || [])].filter(item =>
-      !item.removed && !item.synced && item.project === project && ids.has(item.chapter)).map(parseChapterSnapshot)] };
+      !item.removed && !item.synced && item.project === project && (ids.has(item.chapter) || item.kind === 'draft')).map(parseChapterSnapshot)] };
 }
 async function forgetPurgedItems(groups, discard = false) {
   groups = [...groups];
@@ -12901,12 +13001,13 @@ function projectContents(project) {
   const templates = written.filter(([id, item]) => isTemplate(item) && (item.dirty || cloud.has(id)));
   const pages = written.filter(([, item]) => isOutside(entries, item) && !isTemplate(item));
   const folders = items.filter(([id, item]) => item.kind === 'folder' && id !== templatesId(project) && !isUntouched(entries, id));
-  const snapshots = new Set([...cloudSnapshots.values(), ...snapshotsOnDevice.values()]
-    .filter(item => item.project === project && !item.removed).map(item => item.id));
+  const kept = new Map([...cloudSnapshots.values(), ...snapshotsOnDevice.values()]
+    .filter(item => item.project === project && !item.removed).map(item => [item.id, item.chapter]));
+  const novels = [...kept.values()].filter(id => id === project).length;
   const ids = [project, ...items.map(([id]) => id)];
   // The saved versions show a change on another device even where this one still prefers its own copy.
-  return { ids, versions: ids.map(id => id + (cloud.get(id)?.[0].id || '')).sort().join() + [...snapshots].sort().join(),
-    text: [chapterCount(chapters.map(([, item]) => item)), ...[[pages.length, 'page'], [templates.length, 'template'], [folders.length, 'folder'], [snapshots.size, 'snapshot']]
+  return { ids, versions: ids.map(id => id + (cloud.get(id)?.[0].id || '')).sort().join() + [...kept.keys()].sort().join(),
+    text: [chapterCount(chapters.map(([, item]) => item)), ...[[pages.length, 'page'], [templates.length, 'template'], [folders.length, 'folder'], [kept.size - novels, 'snapshot'], [novels, 'draft']]
       .filter(([count]) => count).map(([count, name]) => amount(count, name))].join(', ') };
 }
 function amount(count, name) { return count.toLocaleString() + ' ' + name + (count === 1 ? '' : 's'); }
@@ -13790,6 +13891,20 @@ function comparedText(item) {
   const pictures = picturesOf(item).map(({ caption }) => caption || 'no caption');
   return label(item) + '\n\n' + item.body + (pictures.length ? '\n\nPictures: ' + pictures.length + ' (' + pictures.join('; ') + ')' : '');
 }
+// A draft is a snapshot of the project itself, with every chapter and folder of the Manuscript in it.
+// Their text is made safe where it is used, as reading many drafts would take too long otherwise.
+function snapshotContent({ kind, content }) {
+  if (kind !== 'draft') return chapterContent(content);
+  const chapters = content.chapters.map(item => ({ id: item.id, kind: item.kind, parentId: item.parentId, title: item.title, body: item.body,
+    formatted: Boolean(item.formatted), rich: item.rich, ...itemProperties(item) }));
+  return { ...chapterContent(content), chapters, words: Number.isSafeInteger(content.words) ? content.words :
+    chapters.reduce((sum, item) => sum + (item.kind === 'document' ? countWords(item.body) : 0), 0) };
+}
+function validDraft({ project, chapter, content: { chapters } }) {
+  return chapter === project && Array.isArray(chapters) && new Set(chapters.map(item => item?.id)).size === chapters.length &&
+    chapters.every(item => validChapterContent(item) && validArchiveId(item.id) && ['document', 'folder'].includes(item.kind) &&
+      (item.parentId === '' || validArchiveId(item.parentId)));
+}
 function validArchiveId(id) { return typeof id === 'string' && idPattern.test(id); }
 function validChapterContent(item) {
   return item && typeof item.title === 'string' && typeof item.body === 'string' &&
@@ -13827,10 +13942,10 @@ function newerSnapshotMetadata(candidate, previous) {
 function parseChapterSnapshot(raw) {
   const naming = snapshotNameFields(raw);
   if (!raw || ![raw.id, raw.project, raw.chapter].every(validArchiveId) || !validDateStamp(raw.captured) ||
-      !naming || !validChapterContent(raw.content)) return;
+      !naming || !validChapterContent(raw.content) || raw.kind === 'draft' && !validDraft(raw)) return;
   return { id: raw.id, project: raw.project, chapter: raw.chapter, ...naming, ...snapshotNoteFields(raw), captured: raw.captured,
-    sourceDevice: validSourceDevice(raw.sourceDevice), ...(raw.kind === 'folder' ? { kind: 'folder' } : {}),
-    content: chapterContent(raw.content) };
+    sourceDevice: validSourceDevice(raw.sourceDevice), ...(['folder', 'draft'].includes(raw.kind) ? { kind: raw.kind } : {}),
+    content: snapshotContent(raw) };
 }
 const snapshotStorage = (mode, action) => deviceDatabase('quillwright-chapter-snapshots', 'snapshots', mode, action, { keyPath: 'id' });
 let snapshotIndex;
@@ -13880,6 +13995,7 @@ async function writeSnapshots(items) {
   for (const [id, item] of saved) index.set(id, item);
   refreshSyncDisplay();
   if (chapterHistory) renderChapterHistory();
+  if (byId('drafts-dialog').open) renderDrafts();
 }
 
 async function syncChapterSnapshots(project) {
@@ -13891,7 +14007,7 @@ async function syncChapterSnapshots(project) {
   const pending = [...index.values()].filter(item => {
     const remote = cloudSnapshots.get(item.id);
     return item.project === project && (!item.owner || item.owner === drive) && syncedEditorProject(project) &&
-      cloud.get(item.chapter)?.[0]?.doc.projectId === project &&
+      projectOf(item.chapter, cloud.get(item.chapter)?.[0]?.doc) === project &&
       (!item.synced || (remote?.removed && !item.removed) || (item.removed && remote?.item));
   });
   for (const queued of pending) {
@@ -14615,6 +14731,20 @@ function restoreItemCopy(entries, source, content, suffix, message, dialog, kind
   status(message, 'Copy saved');
   return true;
 }
+// The text, title and pictures of an earlier time in the chapter of today. Whoever calls this has kept today's text first.
+function putBackText(id, saved) {
+  const source = drafts[id];
+  const { title, body, rich, formatted, pictures } = chapterContent(saved);
+  drafts[id] = { ...source, title, body, rich, formatted, pictures, comments: joinedComments(source, saved), updated: new Date().toISOString(), dirty: true };
+  if (!persist()) {
+    drafts[id] = source;
+    throw new Error('Device storage is unavailable or full. The chapter could not be restored.');
+  }
+  chapterUndo.delete(id);
+  show();
+  announceWritingState(id);
+  queueProjectSync(source.projectId);
+}
 function restoreHistoryCopy(scope, version, dialog) {
   if (busy || scope !== chapterHistory || !version?.entry || !validChapterContent(version.content)) return;
   const entries = records();
@@ -14644,27 +14774,17 @@ byId('history-restore-chapter').onclick = async event => {
   if (busy || restoringHistory || !source || version?.entry.kind !== 'snapshot' || version.entry.snapshotKind === 'folder') return;
   if (!window.confirm('Restore this snapshot to the current chapter? A snapshot of your current writing will be saved first.')) return;
   const lastModified = source.updated;
-  const updated = new Date().toISOString();
   const button = event.currentTarget;
   restoringHistory = button.disabled = true;
   try {
     await writeSnapshots([{ id: uuid(), project: scope.project, chapter: scope.chapter, name: 'Before restoring ' +
-      version.entry.name.slice(0, 80), captured: updated, sourceDevice, content: chapterContent(source),
+      version.entry.name.slice(0, 80), captured: new Date().toISOString(), sourceDevice, content: chapterContent(source),
       owner: source.owner || folder?.drive }]);
     if (chapterHistory !== scope || drafts[scope.chapter] !== source || source.updated !== lastModified ||
         (auth && folder?.drive || '') !== scope.owner || !availablePaneItem(records(), scope.chapter)) {
       throw new Error('The chapter changed during the restore. Select the snapshot again.');
     }
-    const { title, body, rich, formatted, pictures } = chapterContent(version.content);
-    drafts[scope.chapter] = { ...source, title, body, rich, formatted, pictures, comments: joinedComments(source, version.content), updated, dirty: true };
-    if (!persist()) {
-      drafts[scope.chapter] = source;
-      throw new Error('Device storage is unavailable or full. The chapter could not be restored.');
-    }
-    chapterUndo.delete(scope.chapter);
-    show();
-    announceWritingState(scope.chapter);
-    queueProjectSync(scope.project);
+    putBackText(scope.chapter, version.content);
     status('Snapshot restored. Your previous text is saved as a snapshot.', 'Restored');
   } catch (error) {
     if (scope === chapterHistory) {
@@ -14836,7 +14956,7 @@ async function restorePictures(data, project) {
 }
 async function projectBackup(project, automatic = false, entries = records()) {
   const binder = [...projectOrder(entries, project), templatesId(project), ...binderOrder(entries, templatesId(project), project)].filter(id => isBinderItem(id, entries.get(id), project) && !isUntouched(entries, id));
-  const ids = new Set(binder);
+  const ids = new Set([project, ...binder]);
   const archived = [project, ...binder].map(id => archiveEntry(id, entries.get(id), entries));
   const bookmarks = Object.values(workspace.bookmarks).filter(record => ids.has(record.chapter) && !record.removed)
     .map(({ chapter, name, point, created, updated }) => ({ chapter, name, point, created, updated }));
@@ -14952,12 +15072,12 @@ function readProjectBackup(data) {
   const bookmarks = archives('bookmarks', item => validBookmark(item) && !item.removed && isChapter(item.chapter));
   const presets = archives('presets', item => validProjectPreset(item) && !item.removed && item.project === data.project);
   const snapshots = archives('snapshots', item => item?.project === data.project &&
-    entries.get(item.chapter)?.kind === (item.kind === 'folder' ? 'folder' : 'document') && Boolean(parseChapterSnapshot(item)));
+    entries.get(item.chapter)?.kind === ({ folder: 'folder', draft: 'project' }[item.kind] || 'document') && Boolean(parseChapterSnapshot(item)));
   const dictionary = archives('dictionary', word => Boolean(dictionaryKey(word)));
   if (data.editorSetup && !validEditorSetup(data.editorSetup)) throw invalid();
   return { data, entries, bookmarks, presets, snapshots, dictionary };
 }
-async function restoreProjectBackup(file) {
+async function restoreProjectBackup(file, ending = ' (restored)', message = 'Project backup restored as ') {
   const { data, entries, bookmarks, presets, snapshots, dictionary } = readProjectBackup(JSON.parse(await file.text()));
   const remap = new Map(Array.from(entries.keys(), id => [id, uuid()]));
   const newProject = remap.get(data.project);
@@ -14969,15 +15089,18 @@ async function restoreProjectBackup(file) {
   const now = new Date().toISOString();
   for (const [oldId, item] of entries) {
     const content = chapterContent(item);
-    if (item.kind === 'project') content.title = label(content).slice(0, 169) + ' (restored)';
+    if (item.kind === 'project') content.title = label(content).slice(0, 180 - ending.length) + ending;
     imported.set(remap.get(oldId), { ...content, kind: item.kind, parentId: remap.get(item.parentId) || '',
       conflictOf: remap.get(content.conflictOf) || '',
       projectId: item.kind === 'project' ? '' : newProject, order: Number.isFinite(item.order) ? item.order : undefined,
       created: validDateStamp(item.created) || now, updated: validDateStamp(item.updated) || now,
       dirty: true, keptEmpty: item.kind === 'document' && !hasItemData(content) });
   }
-  const newSnapshots = snapshots.map(item => ({ ...parseChapterSnapshot(item), id: uuid(),
-    project: newProject, chapter: remap.get(item.chapter) }));
+  const newSnapshots = snapshots.map(item => {
+    const snapshot = parseChapterSnapshot(item);
+    for (const part of snapshot.content.chapters || []) for (const key of ['id', 'parentId']) part[key] = remap.get(part[key]) || part[key];
+    return { ...snapshot, id: uuid(), project: newProject, chapter: remap.get(item.chapter) };
+  });
   await writeSnapshots(newSnapshots);
   const missingPictures = await restorePictures(data, newProject);
   const stamp = { at: Math.max(Date.now(), workspace.at + 1), writer: workspace.device };
@@ -15035,7 +15158,7 @@ async function restoreProjectBackup(file) {
   showProject(newProject, false);
   rememberWorkspace();
   queueProjectSync(newProject);
-  status('Project backup restored as ' + label(imported.get(newProject)) +
+  status(message + label(imported.get(newProject)) +
     (missingPictures ? '. ' + amount(missingPictures, 'picture') + ' could not be found yet.' : ''), 'Restored');
 }
 byId('download-backup').onclick = () => downloadProjectBackup().catch(fail);
@@ -20368,6 +20491,418 @@ textMenu.addEventListener('keydown', event => {
 });
 textMenu.addEventListener('click', () => closeTextMenu());
 window.addEventListener('blur', () => closeTextMenu());
+// Drafts: the whole Manuscript as it was on one day, under a name. A draft is a snapshot of the project itself, so it is kept, sent to
+// OneDrive and put in backups like every other snapshot. It can only be read. What comes back from it never replaces anything unkept.
+const draftsDialog = byId('drafts-dialog');
+const keepDraftDialog = byId('keep-draft-dialog');
+const draftDialog = byId('draft-dialog');
+const draftOther = byId('draft-other');
+let editedDraft; // The draft whose name and note are being changed. Without one, a new draft is kept.
+let shownDraft; // What the draft window shows: { id, other, chapter, reading }.
+
+function newDraft(project, name, note = '') {
+  const entries = records();
+  const root = entries.get(project);
+  const captured = new Date().toISOString();
+  const chapters = binderOrder(entries, '', project).filter(id => isBinderItem(id, entries.get(id), project))
+    .map(id => ({ ...entries.get(id), id, parentId: parentOf(entries, entries.get(id)) }));
+  const draft = { id: uuid(), project, chapter: project, kind: 'draft', name, ...(note ? { note, noteUpdatedAt: captured } : {}),
+    captured, sourceDevice, content: { ...root, chapters }, owner: root.owner || folder?.drive };
+  return { ...draft, content: snapshotContent(draft) };
+}
+function projectDrafts(project) {
+  const owner = auth && folder?.drive;
+  return [...snapshotsOnDevice.values()].filter(item => item.kind === 'draft' && !item.removed && item.project === project &&
+    !cloudSnapshots.get(item.id)?.removed && (!owner || !item.owner || item.owner === owner)).sort((a, b) => b.captured.localeCompare(a.captured));
+}
+// Also counts the drafts of another device that are not on this one yet.
+function nextDraftName(project) {
+  const names = new Map([...cloudSnapshots.values()].filter(item => item.chapter === project && !item.removed && !snapshotsOnDevice.get(item.id)?.removed)
+    .map(item => [item.id, item.metadata?.name]));
+  for (const { id, name } of projectDrafts(project)) names.set(id, name);
+  return 'Draft ' + (1 + Math.max(names.size, ...[...names.values()].map(name => Number(/^Draft (\d{1,6})$/.exec(name)?.[1]) || 0)));
+}
+// The draft as if it were a project, so that everything that reads a project can read it.
+function draftEntries({ project, content: { chapters, words, ...root } }) {
+  return new Map([[project, { ...root, kind: 'project' }],
+    ...chapters.map((item, order) => [item.id, { ...item, order, projectId: project }])]);
+}
+function draftChapters(draft) { return manuscriptChapters('', draftEntries(draft), draft.project); }
+// The whole draft as one text, for the file in OneDrive.
+function draftText(draft) {
+  const page = document.createElement('div');
+  for (const chapter of draftChapters(draft)) {
+    const heading = document.createElement('div');
+    const text = document.createElement('div');
+    heading.append(document.createElement('b'));
+    heading.firstChild.textContent = chapter.title;
+    text.innerHTML = manuscriptMarkup(chapter) + '<div><br></div>';
+    page.append(heading, ...text.childNodes);
+  }
+  return { body: '', rich: page.innerHTML };
+}
+
+function renderDrafts() {
+  if (!draftsDialog.open) return;
+  const list = projectDrafts(projectId);
+  const button = (text, action, label) => {
+    const item = document.createElement('button');
+    item.type = 'button';
+    item.textContent = text;
+    item.onclick = action;
+    if (label) item.setAttribute('aria-label', label);
+    return item;
+  };
+  byId('drafts-list').replaceChildren(...list.map(draft => {
+    const row = document.createElement('li');
+    const about = document.createElement('div');
+    const more = document.createElement('div');
+    const name = document.createElement('strong');
+    const facts = document.createElement('p');
+    name.textContent = draft.name;
+    facts.textContent = draftFacts(draft);
+    about.append(name, facts);
+    if (draft.note) {
+      const note = document.createElement('p');
+      note.textContent = '“' + draft.note + '”';
+      about.append(note);
+    }
+    const word = () => downloadDraftWord(draft);
+    const wide = button('Word', word, 'Save ' + draft.name + ' as a Word file');
+    const narrow = button('Word File', word);
+    const dots = button('⋯', () => {
+      more.hidden = !more.hidden;
+      dots.ariaExpanded = !more.hidden;
+    }, 'More for ' + draft.name);
+    dots.ariaExpanded = false;
+    wide.className = 'for-wide';
+    narrow.className = 'for-narrow';
+    more.className = 'draft-more';
+    more.hidden = true;
+    more.append(narrow, button('Name and Note…', () => askDraftName(draft)), button('Open as a Project', () => openDraftAsProject(draft)),
+      button('Delete…', () => deleteDraft(draft)));
+    row.append(about, button('Open', () => openDraft(draft.id), 'Open ' + draft.name), wide, dots, more);
+    return row;
+  }));
+  byId('drafts-list').hidden = !list.length;
+  byId('drafts-empty').hidden = Boolean(list.length);
+  byId('keep-draft').textContent = 'Keep the Novel as ' + nextDraftName(projectId) + '…';
+  byId('keep-draft').disabled = !manuscriptChapters().length;
+}
+function draftFacts({ captured, content }) { return longDate(new Date(captured)) + ' · ' + wordAmount(content.words); }
+async function openDrafts() {
+  const project = projectId;
+  if (!project) return;
+  const message = byId('drafts-message');
+  message.textContent = 'Loading drafts…';
+  draftsDialog.showModal();
+  renderDrafts();
+  let problem = '';
+  try { await projectSnapshots(project, new Set([project])); }
+  catch { problem = 'Some drafts are only in OneDrive and could not be loaded now.'; }
+  message.textContent = problem;
+  renderDrafts();
+}
+
+function askDraftName(draft) {
+  editedDraft = draft;
+  const chapters = manuscriptChapters();
+  byId('keep-draft-title').textContent = draft ? 'Name and Note' : 'Keep as Draft';
+  byId('keep-draft-about').hidden = Boolean(draft);
+  byId('keep-draft-about').textContent = 'The novel as it is now: ' + amount(chapters.length, 'chapter') + ', ' +
+    wordAmount(chapters.reduce((sum, { body: text }) => sum + countWords(text), 0)) + '.';
+  byId('draft-name').value = draft ? draft.name : nextDraftName(projectId);
+  byId('draft-note').value = draft?.note || '';
+  byId('keep-draft-submit').textContent = draft ? 'Save' : 'Keep';
+  byId('keep-draft-error').textContent = '';
+  keepDraftDialog.showModal();
+  if (byFinger()) byId('keep-draft-submit').focus();
+  else byId('draft-name').select();
+}
+async function keepDraft(name, note, project = projectId) {
+  await writeSnapshots([newDraft(project, name, note)]);
+  queueProjectSync(project);
+  status('The novel is kept as “' + name + '”.', 'Draft kept');
+}
+bindRearrangement(byId('keep-draft-form'), keepDraftDialog, async () => {
+  const name = byId('draft-name').value.trim();
+  const note = byId('draft-note').value.trim();
+  if (!name) throw new Error('Type a name first.');
+  if (!editedDraft) return keepDraft(name, note);
+  const draft = snapshotsOnDevice.get(editedDraft.id);
+  if (!draft || draft.removed) throw new Error('This draft was deleted on another device.');
+  const after = stamp => new Date(Math.max(Date.now(), (Date.parse(stamp) || 0) + 1)).toISOString();
+  await writeSnapshots([{ ...draft, synced: false, ...(name !== draft.name && { name, renamedAt: after(draft.renamedAt) }),
+    ...(note !== (draft.note || '') && { note, noteUpdatedAt: after(draft.noteUpdatedAt) }) }]);
+  queueProjectSync(draft.project);
+});
+async function deleteDraft({ id, name, project, owner }) {
+  if (!confirm('Delete “' + name + '” for good? The novel stays as it is. This cannot be undone.')) return;
+  try {
+    await writeSnapshots([{ id, project, chapter: project, removed: true, owner: owner || folder?.drive }]);
+    queueProjectSync(project);
+  } catch { byId('drafts-message').textContent = 'The draft could not be deleted.'; }
+}
+function downloadDraftWord(draft) {
+  const entries = draftEntries(draft);
+  const title = label(entries.get(draft.project));
+  const chapters = draftChapters(draft).filter(({ id }) => !entries.get(id).excludeFromCompile).map(chapter => ({ ...chapter, heading: chapter.title }));
+  downloadFile(wordFile({ title, chapters, pageBreaks: true }), title + ' - ' + draft.name, '.docx');
+}
+// Goes the way of a restored backup, which makes a new project and touches no other.
+async function openDraftAsProject(draft) {
+  const message = byId('drafts-message');
+  if (busy || message.textContent.startsWith('Opening')) return;
+  message.textContent = 'Opening “' + draft.name + '” as a project…';
+  try {
+    const entries = [...draftEntries(draft)].map(([id, item]) => ({ ...item, id }));
+    const file = await backupFile({ format: backupFormat, version: 1, project: draft.project, entries,
+      dictionary: projectDictionary(draft.project).map(([, { word }]) => word) });
+    await restoreProjectBackup(file, ' (' + draft.name.slice(0, 60) + ')', 'The draft is now a project of its own: ');
+    draftsDialog.close();
+  } catch (error) { message.textContent = error.message; }
+}
+
+// The way from one text to the other, word by word and with as few changes as possible (Myers). Too many changes give nothing.
+function fewestChanges(before, after, most = 3000) {
+  const reach = new Int32Array(2 * most + 3);
+  const middle = most + 1;
+  const rounds = [];
+  const from = (row, at, k, round) => k === -round || k !== round && row[at + k - 1] < row[at + k + 1] ? k + 1 : k - 1;
+  for (let round = 0; round <= most; round++) {
+    rounds.push(reach.slice(middle - round - 1, middle + round + 2));
+    for (let k = -round; k <= round; k += 2) {
+      const last = from(reach, middle, k, round);
+      let x = round ? reach[middle + last] + (last < k) : 0;
+      while (x < before.length && x - k < after.length && before[x] === after[x - k]) x++;
+      reach[middle + k] = x;
+      if (x < before.length || x - k < after.length) continue;
+      const steps = [];
+      for (let y = x - k; round >= 0; round--) {
+        const row = rounds[round];
+        const last = from(row, round + 1, x - y, round);
+        const start = round ? row[round + 1 + last] : 0;
+        const kept = round ? start + (last < x - y) : 0;
+        while (x > kept) steps.push(['', before[--x], y--]);
+        if (!round) break;
+        steps.push(last < x - y ? ['del', before[--x]] : ['ins', after[--y]]);
+      }
+      return steps.reverse();
+    }
+  }
+}
+// Runs of { same } and { del, ins }.
+function textChanges(before, after) {
+  const words = text => text.match(/\n|[^\S\n]*\S+|[^\S\n]+/g) || [];
+  const lines = text => text.match(/[^\n]*\n|[^\n]+$/g) || [];
+  const parts = text => text.match(/[\p{L}\p{M}\p{N}'’-]+|\n|[^\S\n]+|[^]/gu) || [];
+  const steps = fewestChanges(words(before), words(after)) || fewestChanges(lines(before), lines(after)) || [['del', before], ['ins', after]];
+  const runs = [];
+  const add = (kind, text) => {
+    if (!text) return;
+    if (!runs.length || !kind !== 'same' in runs.at(-1)) runs.push(kind ? { del: '', ins: '' } : { same: '' });
+    runs.at(-1)[kind || 'same'] += text;
+  };
+  for (const [kind, text] of steps) add(kind, text);
+  // One or two words that only happen to be the same between larger changes count as changed.
+  for (let i = 1; i < runs.length - 1; i++) {
+    const [last, { same }, next] = runs.slice(i - 1, i + 2);
+    if (same === undefined || same.includes('\n') || same.trim().split(/\s+/).length > 2 || [last, next].some(({ del, ins }) => same.length >= Math.max(del.length, ins.length))) continue;
+    runs.splice(i - 1, 3, { del: last.del + same + next.del, ins: last.ins + same + next.ins });
+    i = Math.max(0, i - 3);
+  }
+  // Marks and spaces that both texts have at the ends of a change are the same.
+  for (const { same, del, ins } of runs.splice(0)) {
+    if (same !== undefined) {
+      add('', same);
+      continue;
+    }
+    const [old, fresh] = [del, ins].map(parts);
+    const most = Math.min(old.length, fresh.length);
+    let start = 0, end = 0;
+    while (start < most && old[start] === fresh[start]) start++;
+    while (end < most - start && old.at(-1 - end) === fresh.at(-1 - end)) end++;
+    add('', old.slice(0, start).join(''));
+    add('del', old.slice(start, old.length - end).join(''));
+    add('ins', fresh.slice(start, fresh.length - end).join(''));
+    add('', old.slice(old.length - end).join(''));
+  }
+  // Words at the end of one paragraph and a whole paragraph after it: the words belong to the first.
+  return runs.flatMap((run, i) => {
+    const next = runs[i + 1];
+    const [whole, few] = run.del?.startsWith('\n') ? ['del', 'ins'] : ['ins', 'del'];
+    if (!run[few] || !run[whole].startsWith('\n') || run[few].includes('\n') || !next?.same.startsWith('\n')) return [run];
+    next.same = next.same.slice(1);
+    return [{ del: '', ins: '', [few]: run[few] }, { same: '\n' }, { del: '', ins: '', [whole]: run[whole].slice(1) + '\n' }];
+  });
+}
+function sameSpaces(text) { return text.replace(/\r\n?/g, '\n').replace(/\u00a0/g, ' '); }
+// Both texts as one, a paragraph for each line, with the words that went away and the words that came.
+function changedText(before, after) {
+  const page = document.createDocumentFragment();
+  let line = document.createElement('p');
+  const add = (tag, text) => {
+    // Paragraphs that were only joined or parted would show no change at all.
+    if (tag && !text.trim() && text.includes('\n')) text = '¶' + text;
+    for (const [i, part] of text.split('\n').entries()) {
+      if (i) {
+        if (line.hasChildNodes()) page.append(line);
+        line = document.createElement('p');
+      }
+      if (!part) continue;
+      const words = tag ? document.createElement(tag) : new Text();
+      words.textContent = part;
+      line.append(words);
+    }
+  };
+  for (const { same, del, ins } of textChanges(sameSpaces(before), sameSpaces(after))) {
+    if (same !== undefined) add('', same);
+    else {
+      add('del', del);
+      add('ins', ins);
+    }
+  }
+  if (line.hasChildNodes()) page.append(line);
+  return page;
+}
+
+function openDraft(id) {
+  shownDraft = { id, other: '', chapter: '', reading: false };
+  byId('draft-message').textContent = '';
+  draftDialog.showModal();
+  renderDraft();
+}
+// Every chapter of the draft, and between them those that only the other text has. The older text always comes first.
+function comparedChapters() {
+  const draft = snapshotsOnDevice.get(shownDraft.id);
+  const other = snapshotsOnDevice.get(shownDraft.other);
+  const own = new Map(draftChapters(draft).map(chapter => [chapter.id, chapter]));
+  if (shownDraft.reading) return [...own.values()].map(chapter => ({ chapter, own: chapter, state: '' }));
+  const others = new Map((other ? draftChapters(other) : manuscriptChapters('', records(), draft.project)).map(chapter => [chapter.id, chapter]));
+  const order = [...own.keys()];
+  [...others.keys()].forEach((id, i, ids) => { if (!own.has(id)) order.splice(order.indexOf(ids[i - 1]) + 1, 0, id); });
+  const turned = other && other.captured < draft.captured;
+  return order.map(id => {
+    const [before, after] = turned ? [others.get(id), own.get(id)] : [own.get(id), others.get(id)];
+    const same = before && after && before.title === after.title && sameSpaces(before.body) === sameSpaces(after.body);
+    return { chapter: after || before, own: own.get(id), before, after,
+      state: !after ? other ? 'gone' : 'gone now' : !before ? other ? 'new' : 'new since' : same ? 'same' : 'changed' };
+  });
+}
+function renderDraft() {
+  const draft = snapshotsOnDevice.get(shownDraft?.id);
+  if (!draftDialog.open) return;
+  if (!draft || draft.removed) return draftDialog.close();
+  const { reading } = shownDraft;
+  byId('draft-title').textContent = draft.name;
+  byId('draft-about').textContent = draftFacts(draft);
+  byId('draft-changes').ariaPressed = !reading;
+  byId('draft-read').ariaPressed = reading;
+  draftOther.parentElement.hidden = reading;
+  const others = projectDrafts(draft.project).filter(({ id }) => id !== draft.id);
+  if (!others.some(({ id }) => id === shownDraft.other)) shownDraft.other = '';
+  setPresetOptions(draftOther, [['', 'The novel now'], ...others.map(({ id, name }) => [id, name])], shownDraft.other);
+  const chapters = comparedChapters();
+  const shown = chapters.find(({ chapter }) => chapter.id === shownDraft.chapter) || chapters[0];
+  shownDraft.chapter = shown?.chapter.id;
+  byId('draft-chapters').replaceChildren(...chapters.map(({ chapter, state }) => {
+    const row = document.createElement('li');
+    const button = document.createElement('button');
+    const name = document.createElement('span');
+    const small = document.createElement('small');
+    button.type = 'button';
+    button.title = [...chapter.path, chapter].map(({ title: text }) => text).join(' / ');
+    button.onclick = () => showDraftChapter(chapter.id);
+    if (chapter.id === shownDraft.chapter) button.ariaCurrent = 'true';
+    name.textContent = chapter.title;
+    small.textContent = state;
+    button.append(name, ...(state ? [' ', small] : []));
+    row.append(button);
+    return row;
+  }));
+  setPresetOptions(byId('draft-chapter'), chapters.map(({ chapter, state }) => [chapter.id, chapter.title + (state && ' · ' + state)]), shownDraft.chapter);
+  const text = byId('draft-text');
+  const heading = document.createElement('h3');
+  text.replaceChildren(heading);
+  if (shown && reading) {
+    const prose = document.createElement('div');
+    heading.textContent = shown.own.title;
+    prose.className = 'manuscript-text';
+    prose.innerHTML = withoutComments(manuscriptMarkup(shown.own));
+    text.append(prose);
+    renderReadingColours(prose);
+  } else if (shown) {
+    heading.append(...changedText(shown.before?.title || '', shown.after?.title || '').firstChild.childNodes);
+    text.append(changedText(shown.before?.body || '', shown.after?.body || ''));
+  }
+  const saved = shown?.own && draftItem(shownDraft);
+  const now = saved && records().get(saved.id);
+  byId('add-draft-chapter').disabled = !saved;
+  byId('bring-back').disabled = !saved || !availablePaneItem(records(), saved.id) ||
+    now.title === saved.title && manuscriptMarkup(now) === manuscriptMarkup(saved) && (now.pictures || '') === saved.pictures;
+}
+function draftItem({ id, chapter }) { return snapshotsOnDevice.get(id).content.chapters.find(item => item.id === chapter); }
+function showDraftChapter(id) {
+  shownDraft.chapter = id;
+  byId('draft-message').textContent = '';
+  renderDraft();
+  byId('draft-text').scrollTop = 0;
+}
+async function bringBackChapter() {
+  const { name } = snapshotsOnDevice.get(shownDraft.id);
+  const saved = draftItem(shownDraft);
+  const source = editableRecord(saved.id);
+  const { updated } = source;
+  await snapshotBefore(saved.id, name.slice(0, 60));
+  if (drafts[saved.id] !== source || source.updated !== updated || !availablePaneItem(records(), saved.id)) throw new Error(changedMeanwhile);
+  putBackText(saved.id, saved);
+  return '“' + label(saved) + '” is again as in ' + name + '. The text of today is kept as a snapshot.';
+}
+// Beside today's chapter, or where the chapter was. Its folder can be gone too, and then it goes in the Manuscript.
+function addDraftChapter() {
+  const draft = snapshotsOnDevice.get(shownDraft.id);
+  const saved = draftItem(shownDraft);
+  const entries = records();
+  const { projectId: project, owner } = { ...entries.get(draft.project), projectId: draft.project };
+  const today = availablePaneItem(entries, saved.id) && entries.get(saved.id);
+  const place = [today && parentOf(entries, today), saved.parentId].find(id => id && availablePaneItem(entries, id)) || '';
+  const siblings = childrenOf(entries, place).map(([id]) => id);
+  const { chapters } = draft.content;
+  const last = chapters.slice(0, chapters.indexOf(saved) + 1).reverse().find(({ id }) => siblings.includes(id))?.id;
+  if (!restoreItemCopy(entries, { parentId: place, projectId: project, owner }, chapterContent(saved), today ? ' (' + draft.name.slice(0, 60) + ')' : '',
+    '“' + label(saved) + '” from ' + draft.name + ' is added as a new chapter.', draftDialog)) {
+    throw new Error('Device storage is unavailable or full. The chapter could not be added.');
+  }
+  draftsDialog.close();
+  placeItem(active, place, siblings[siblings.indexOf(last) + 1]);
+}
+let changingFromDraft = false;
+async function changeFromDraft(action) {
+  if (busy || changingFromDraft) return;
+  const message = byId('draft-message');
+  changingFromDraft = true;
+  try { message.textContent = await action() || ''; }
+  catch (error) { message.textContent = error.message; }
+  finally { changingFromDraft = false; }
+  renderDraft();
+}
+
+byId('open-drafts').onclick = openDrafts;
+byId('close-drafts').onclick = () => draftsDialog.close();
+byId('keep-draft').onclick = () => askDraftName();
+byId('cancel-keep-draft').onclick = () => keepDraftDialog.close();
+byId('close-draft').onclick = () => draftDialog.close();
+byId('draft-changes').onclick = byId('draft-read').onclick = event => {
+  shownDraft.reading = event.target.id === 'draft-read';
+  renderDraft();
+};
+draftOther.onchange = () => {
+  shownDraft.other = draftOther.value;
+  renderDraft();
+};
+byId('draft-chapter').onchange = event => showDraftChapter(event.target.value);
+byId('bring-back').onclick = () => changeFromDraft(bringBackChapter);
+byId('add-draft-chapter').onclick = () => changeFromDraft(addDraftChapter);
 // Each device keeps its own count for each day, words added minus words removed, and OneDrive shares them.
 // "days" holds the novels of all projects together, as versions before 1.2.61 know it. "places" keeps the projects apart,
 // and in each of them the novel, what stands beside it, and the goal of that day.
