@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
-<meta name="application-version" content="1.2.66">
+<meta name="application-version" content="1.2.67">
 <meta name="referrer" content="no-referrer">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; font-src data:; img-src 'self' data: blob:; connect-src https:; worker-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'none'">
 <title>Quillwright</title>
@@ -1517,7 +1517,7 @@ body.history-reader { display: block; height: auto; min-height: 100dvh; overflow
 }
 #other-names { margin: .4rem; }
 #names-heading { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0 .6rem; padding: .35rem .4rem; border-block-end: 1px solid var(--line); }
-#other-names:not([hidden]) + #names-heading { border-block-start: 1px solid var(--line); }
+#other-names:not([hidden]) ~ #names-heading { border-block-start: 1px solid var(--line); }
 #names-count { color: var(--muted); font-size: var(--small-font-size); }
 #names-list { list-style: none; margin: 0; padding: 0; }
 #names-list button {
@@ -1729,6 +1729,68 @@ body.comment-open .writing-text { padding-block-end: var(--comment-card); }
   #words-dialog:not(.word-chosen) :is(#words-places, #leave-out), #words-dialog.word-chosen :is(#words-side, #words-hint) { display: none; }
   #words-dialog.word-chosen #all-words { display: block; }
   #words-bar > button { min-width: 44px; min-height: 44px; }
+}
+:root { --time-back: #8a4b00; }
+:root[data-theme=dark] { --time-back: #f0b35c; }
+#timeline-dialog { width: min(58rem, calc(100vw - 1.25rem)); }
+#timeline-choices { gap: .5rem 1rem; margin-block-end: .5rem; }
+#timeline-choices > label:first-of-type { margin-inline-start: auto; }
+#timeline-choices label { display: inline-flex; align-items: center; gap: .4rem; color: var(--muted); }
+#timeline-choices :is(select, input) { width: auto; max-width: 14rem; margin: 0; }
+#timeline-choices input { width: 10rem; }
+#timeline-dialog .problem, #event-message { color: var(--danger); }
+#timeline-choices .problem:empty { display: none; }
+#timeline-list, #timeline-empty { height: min(62dvh, 42rem); margin: 0; border: 1px solid var(--line); border-radius: 5px; background: var(--paper); }
+#timeline-list { list-style: none; padding: .2rem .8rem .8rem; overflow: auto; }
+#timeline-empty { display: grid; place-items: center; }
+.time-heading { padding: .5rem 0 .15rem; font-weight: 700; }
+.time-heading.waiting { margin-block-start: .8rem; padding-block-start: .7rem; border-block-start: 1px solid var(--line); color: var(--muted); font-weight: 600; }
+.time-gap { margin-inline-start: 11rem; padding: .1rem 0 .1rem 1.35rem; border-inline-start: 2px dotted var(--line); color: var(--muted); font-size: var(--small-font-size); }
+.time-gap.earlier { color: var(--time-back); font-weight: 600; }
+.time-gap.earlier::before { content: "\21A9\FE0E  " / ""; }
+.time-row { display: grid; grid-template-columns: 11rem minmax(0, 1fr); align-items: start; }
+.time-row > div { position: relative; padding: .4rem 0 .45rem 1.35rem; border-inline-start: 2px solid var(--line); overflow-wrap: anywhere; }
+.time-row > div::before { content: ""; position: absolute; inset-block-start: .75rem; inset-inline-start: -7px; box-sizing: border-box; width: 12px; height: 12px; border-radius: 50%; background: var(--accent); }
+.time-row:not([data-kind=chapter]) > div::before { border: 2px solid var(--accent); background: var(--paper); }
+.waiting ~ .time-row > div { border-color: transparent; }
+.waiting ~ .time-row > div::before { display: none; }
+.time-row button { min-height: 0; padding: .12rem .3rem; border-color: transparent; background: none; }
+.time-row button:hover { background: var(--active); }
+.time-name { margin-inline-start: -.3rem; text-align: start; font-weight: 600; }
+.time-row:not([data-kind=chapter]) .time-name { font-weight: 400; font-style: italic; }
+.time-number { margin-inline: .2rem .25rem; color: var(--muted); font-size: var(--small-font-size); }
+.time-person { display: inline-block; margin-inline-end: .1rem; padding: .02rem .5rem; border-radius: 99px; background: var(--active); font-size: var(--small-font-size); }
+.time-row p { display: -webkit-box; margin: .08rem 0 0; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 2; color: var(--muted); font-size: var(--small-font-size); }
+.time-row .problem { display: block; color: var(--danger); font-size: var(--small-font-size); }
+.time-row button.time-when { justify-self: end; margin: .4rem .7rem 0 0; color: var(--muted); text-align: end; }
+.time-row input.time-when { width: 10.2rem; margin: .25rem 0 0; padding: .25rem .4rem; border: 1px solid var(--line); border-radius: 4px; background: var(--paper); color: var(--ink); font: inherit; }
+#add-event { color: var(--accent); font-weight: 600; }
+#close-timeline { margin-inline-start: auto; }
+#event-dialog { width: min(26rem, calc(100vw - 1.25rem)); }
+#event-message:empty { display: none; }
+#born { margin: .4rem; }
+#born-hint { margin: 0 .4rem .4rem; }
+#story-time-hint { margin: -.2rem 0 .4rem; }
+@media screen and (max-width: 650px) {
+  #timeline-dialog { width: calc(100vw - .8rem); max-width: none; max-height: calc(100dvh - .8rem); padding: .8rem; }
+  :is(#timeline-dialog, #event-dialog) :is(button, input, select) { min-height: 44px; }
+  :is(#timeline-dialog, #event-dialog) :is(input, select), :is(#inspector-story-time, #inspector-born) { font-size: var(--mobile-input-font-size); }
+  #timeline-choices > * { width: 100%; }
+  #timeline-choices button { flex: 1; padding-inline: .3rem; }
+  #timeline-choices label > :is(select, input) { flex: 1; width: auto; max-width: none; min-width: 0; }
+  #timeline-list, #timeline-empty { height: max(12rem, calc(100dvh - 18rem)); }
+  #timeline-list { padding-inline: .5rem; }
+  .time-gap { margin-inline-start: .4rem; }
+  .time-row { grid-template-columns: minmax(0, 1fr); margin-inline-start: .4rem; border-inline-start: 2px solid var(--line); }
+  .waiting ~ .time-row { border-color: transparent; }
+  /* Each line is high enough for a finger, but the words stand close together. */
+  .time-row > div { padding-block: 0 .35rem; border: 0; }
+  .time-row > div::before { inset-block-start: -1.75rem; }
+  .time-row .time-name { margin-block: -.65rem; }
+  .time-row :is(p, .problem) { pointer-events: none; }
+  .time-row button.time-when { justify-self: start; margin: 0 0 0 1.05rem; text-align: start; }
+  .time-row input.time-when { justify-self: stretch; width: auto; margin: 0 0 .7rem 1.35rem; }
+  :is(#inspector-story-time, #inspector-born) { min-height: 42px; }
 }
 </style>
 <!--
@@ -2280,6 +2342,7 @@ async function startQuillwright() {
       <button type="button" data-view=".writing-pane[data-active] [data-chapter-step='-1']">Previous Chapter</button>
       <button type="button" data-view=".writing-pane[data-active] [data-chapter-step='1']">Next Chapter</button>
       <button id="open-outline" disabled>Project Outline</button>
+      <button type="button" id="open-timeline" aria-haspopup="dialog" disabled>Story Timeline</button>
       <button id="read-manuscript" disabled>Read Manuscript</button>
       <button type="button" id="read-aloud"><span>Read Aloud</span><kbd aria-hidden="true">Ctrl+Alt+R</kbd></button>
       <button type="button" data-view="#words" aria-haspopup="dialog">Writing Statistics</button>
@@ -2612,6 +2675,8 @@ async function startQuillwright() {
       <div id="inspector-info" hidden>
         <dl class="compact-metadata" id="inspector-metadata"></dl>
         <dl class="compact-metadata" id="revision-origin" hidden></dl>
+        <label id="story-time" class="item-field">Story time<input id="inspector-story-time" type="text" maxlength="200" placeholder="12 March 1987, or Day 3" autocomplete="off" enterkeyhint="done"></label>
+        <p id="story-time-hint" class="hint" hidden>Not understood. Write for example 12 March 1987, Summer 1974 or Day 3, evening.</p>
         <label id="inspector-compile" class="check-field"><input id="inspector-exclude-compile" type="checkbox">Exclude from Compile</label>
         <dl class="compact-metadata" id="inspector-facts"></dl>
         <label class="item-field">Label<select id="inspector-colour"></select></label>
@@ -2626,6 +2691,8 @@ async function startQuillwright() {
     <section class="details-panel" id="details-names" role="tabpanel" aria-labelledby="details-tab-names" hidden>
       <div id="inspector-names" hidden>
         <label id="other-names" class="item-field">Other names<input id="inspector-other-names" type="text" maxlength="500" placeholder="Surname, nickname" autocomplete="off"></label>
+        <label id="born" class="item-field">Born<input id="inspector-born" type="text" maxlength="200" placeholder="3 May 1962" autocomplete="off" enterkeyhint="done"></label>
+        <p id="born-hint" class="hint" hidden>Write a date with its year, for example 3 May 1962 or 1962.</p>
         <div id="names-heading"><strong id="names-title"></strong><span id="names-count"></span></div>
         <ul id="names-list" aria-labelledby="names-title"></ul>
         <p id="names-empty" class="hint"></p>
@@ -3166,6 +3233,28 @@ async function startQuillwright() {
   </div>
   <p id="words-message" class="problem" role="alert"></p>
   <div class="row"><button type="button" id="all-words">All Words</button><button type="button" id="leave-out">Leave Out</button><span id="words-hint" class="hint">Names and small words (the, and, was …) are not counted.</span><button type="button" id="close-words">Close</button></div>
+</dialog>
+<dialog class="project-dialog" id="timeline-dialog" aria-labelledby="timeline-title">
+  <h2 id="timeline-title">Story Timeline</h2>
+  <div class="row" id="timeline-choices">
+    <span class="view-choice" role="group" aria-label="In which order"><button type="button" data-time-order="story">Story Order</button><button type="button" data-time-order="book">Book Order</button></span>
+    <label>Show <select id="timeline-person"></select></label>
+    <label id="day-one" hidden>Day 1 is <input id="day-one-date" type="text" maxlength="60" placeholder="12 March 1987" autocomplete="off" enterkeyhint="done"></label>
+    <span id="day-one-message" class="problem" role="alert"></span>
+  </div>
+  <ol id="timeline-list" aria-label="Story timeline"></ol>
+  <p id="timeline-empty" class="hint" hidden></p>
+  <div class="row"><button type="button" id="add-event" aria-haspopup="dialog">Add an Event…</button><button type="button" id="close-timeline">Close</button></div>
+</dialog>
+<dialog class="project-dialog" id="event-dialog" aria-labelledby="event-title">
+  <form id="event-form">
+    <h2 id="event-title">Add an Event</h2>
+    <label class="field">When?<input id="event-when" type="text" maxlength="200" placeholder="12 March 1987, or Day 3, evening" autocomplete="off"></label>
+    <label class="field">What happens?<input id="event-what" type="text" maxlength="180" placeholder="The lamp on the jetty goes out" autocomplete="off" enterkeyhint="done"></label>
+    <p class="hint">An event is only for you. It is never part of the book.</p>
+    <p id="event-message" class="problem" role="alert"></p>
+    <button class="primary" type="submit">Add</button><button type="button" id="cancel-event">Cancel</button>
+  </form>
 </dialog>
 <dialog id="split-dialog" aria-labelledby="split-heading">
   <form id="split-form">
@@ -6647,13 +6736,14 @@ function drawItemIcon(name) {
   }
   return icon;
 }
-const outsideIcons = ['notes', 'research', 'character', 'place'];
+const outsideIcons = ['notes', 'research', 'character', 'place', '', 'calendar'];
 // Without an item it is Manuscript.
 function iconName(entries, id, item) {
   if (!item) return 'manuscript';
   if (Object.hasOwn(itemIcons, item.icon || '')) return item.icon;
   if (item.kind === 'folder') return outsideIcons.find((name, index) => id === relatedId(item.projectId, index + 1)) || 'part';
   const place = item.projectId && outsideFolderOf(entries, item);
+  if (place && place === eventsFolderId(item.projectId)) return 'clock';
   // Their two templates look like the pages made from them.
   for (const [folder, template, name] of [['Characters', 'Character', 'person'], ['Places', 'Place', 'pin']]) {
     if (place && (place === outsideFolderId(item.projectId, folder) || id === givenTemplateId(item.projectId, template))) return name;
@@ -7330,7 +7420,7 @@ function fetchPictures() {
 function label(doc) { return doc.title.trim() || 'Untitled'; }
 function hasItemData(item) {
   return Boolean(item && (item.title || item.body || item.base || item.writingStatus || item.notes || item.colourLabel || item.icon ||
-    item.synopsis || item.pictures || item.otherNames || item.comments || item.wordTarget || item.keptEmpty || item.excludeFromCompile === true));
+    item.synopsis || item.pictures || item.otherNames || item.storyTime || item.comments || item.wordTarget || item.keptEmpty || item.excludeFromCompile === true));
 }
 function hasChapterBookmarks(id) {
   return Object.values(workspace.bookmarks).some(bookmark => bookmark.chapter === id && !bookmark.removed);
@@ -7460,7 +7550,7 @@ function renderProjects() {
   byId('delete-project').disabled = !projectId || busy;
   byId('compile-project').disabled = !projectId || document.body.classList.contains('compiling');
   byId('open-outline').disabled = !projectId;
-  for (const id of ['read-manuscript', 'import-word', 'open-drafts', 'overused-words']) byId(id).disabled = !projectId;
+  for (const id of ['read-manuscript', 'import-word', 'open-drafts', 'overused-words', 'open-timeline']) byId(id).disabled = !projectId;
   refreshSyncDisplay();
   byId('download-backup').disabled = !projectId || busy;
   byId('open-project-dictionary').disabled = !projectId;
@@ -7951,6 +8041,7 @@ function renderList() {
   renderChapterSteps(entries);
   // A summary being typed is never replaced under the cursor.
   if (byId('project-outline').open && !outlineList.contains(document.activeElement)) renderOutline();
+  if (byId('timeline-dialog').open && !timelineList.querySelector('input:focus')) renderTimeline();
 }
 function renderChapterSteps(entries) {
   for (const pane of editorPanes) {
@@ -9130,7 +9221,7 @@ async function loadRevision(revision) {
 function downloadedHead(id, head) {
   const draft = drafts[id];
   if (!head.rtf || !head.tag || !draft || draft.pictures === undefined || draft.icon === undefined || draft.otherNames === undefined || draft.comments === undefined ||
-      draft.kind === 'project' && draft.wordChoices === undefined || draft.dirty || draft.base !== head.id || draft.fileTag !== head.tag || draft.owner !== folder?.drive) return;
+      draft.storyTime === undefined || draft.kind === 'project' && (draft.wordChoices === undefined || draft.dayOne === undefined) || draft.dirty || draft.base !== head.id || draft.fileTag !== head.tag || draft.owner !== folder?.drive) return;
   const authored = draft.authoredRevision?.id === head.id;
   return normalizeCloudDocument(authored ? { ...draft, parentRevision: draft.authoredRevision.parent, sourceDevice } : draft);
 }
@@ -9833,9 +9924,9 @@ async function updateLibrary(restorePosition, follow = true, quick = false) {
       drafts[id] = { ...latest.doc, base: latest.id, owner: folder.drive, dirty: false };
     }
     const kept = drafts[id];
-    // A page kept by an older Quillwright does not know its pictures, its icon, its other names or its comments yet, and a project not its chosen words.
+    // A page kept by an older Quillwright does not know its pictures, its icon, its other names, its comments or its story time yet, and a project not its chosen words or its Day 1.
     if (kept.base === latest.id && !kept.dirty && kept.comments === undefined && latest.doc.comments) kept.rich = latest.doc.rich;
-    if (kept.base === latest.id) for (const field of ['pictures', 'icon', 'otherNames', 'comments', 'wordChoices']) kept[field] ??= latest.doc[field];
+    if (kept.base === latest.id) for (const field of ['pictures', 'icon', 'otherNames', 'comments', 'wordChoices', 'storyTime', 'dayOne']) kept[field] ??= latest.doc[field];
     if (latest.rtf && kept.base === latest.id && !kept.dirty) {
       kept.fileTag = ['title', 'body', 'rich'].every(field => kept[field] === latest.doc[field]) ? latest.tag : undefined;
     }
@@ -12325,6 +12416,8 @@ function itemProperties(item = {}) {
     synopsis: typeof item.synopsis === 'string' ? item.synopsis.slice(0, inspectorSummary.maxLength) : '',
     pictures: picturesText(picturesOf(item)),
     otherNames: typeof item.otherNames === 'string' ? item.otherNames.slice(0, byId('inspector-other-names').maxLength) : '',
+    storyTime: typeof item.storyTime === 'string' ? item.storyTime.slice(0, byId('inspector-story-time').maxLength) : '',
+    dayOne: typeof item.dayOne === 'string' ? item.dayOne.slice(0, byId('day-one-date').maxLength) : '',
     comments: commentsText(commentsOf(item)),
     wordChoices: typeof item.wordChoices === 'string' ? item.wordChoices.slice(0, 4000) : '',
     wordTarget: Number.isSafeInteger(item.wordTarget) && item.wordTarget > 0 && item.wordTarget <= 100000000 ? item.wordTarget : 0,
@@ -12364,6 +12457,7 @@ function renderInspectorProperties(doc, entries = records()) {
   const dot = byId('footer-colour-dot');
   dot.hidden = !values.colourLabel;
   dot.dataset.colour = values.colourLabel;
+  renderStoryTime(doc, entries);
   renderInspectorFacts(doc, entries);
   renderNames(doc, entries);
   renderComments(doc, entries);
@@ -12431,7 +12525,7 @@ function applyItemProperties(id, patch) {
   const entries = records();
   const item = entries.get(id);
   if (!item || (item.kind === 'project' && (id !== projectId ||
-      Object.keys(patch).some(key => !['wordTarget', 'projectEndDate', 'wordChoices'].includes(key)))) ||
+      Object.keys(patch).some(key => !['wordTarget', 'projectEndDate', 'wordChoices', 'dayOne'].includes(key)))) ||
       !visibleRecord(entries, item)) return;
   const before = itemProperties(item);
   const after = itemProperties({ ...before, ...patch });
@@ -15195,6 +15289,7 @@ async function restoreProjectBackup(file, ending = ' (restored)', message = 'Pro
   for (const name of outsideFolders) remap.set(outsideFolderId(data.project, name), outsideFolderId(newProject, name));
   for (const name of Object.keys(givenTemplates)) remap.set(givenTemplateId(data.project, name), givenTemplateId(newProject, name));
   remap.set(templatesId(data.project), templatesId(newProject));
+  remap.set(eventsFolderId(data.project), eventsFolderId(newProject));
   remap.set(besideManuscript(data.project), besideManuscript(newProject));
   const imported = new Map();
   const now = new Date().toISOString();
@@ -19943,7 +20038,7 @@ async function splitChapter(name) {
   const entries = records();
   const item = entries.get(id);
   if (id !== active || !canJoin(entries, id) || !sameManuscript(item, source)) throw new Error(changedMeanwhile);
-  const { colourLabel, writingStatus, icon, excludeFromCompile } = itemProperties(item);
+  const { colourLabel, writingStatus, icon, storyTime, excludeFromCompile } = itemProperties(item);
   // A comment goes with its words. One that was cut in two stays, and so does one without words.
   const comments = commentsOf(item);
   const goes = ({ id: key }) => rest.rich.includes(key) && !first.rich.includes(key);
@@ -19951,7 +20046,7 @@ async function splitChapter(name) {
   const siblings = childrenOf(entries, parentId).map(([key]) => key);
   const added = uuid();
   const changes = [{ id: added, fields: { ...rest, title: name, kind: 'document', projectId, parentId, created: new Date().toISOString(),
-    comments: commentsText(comments.filter(goes)), colourLabel, writingStatus, icon, excludeFromCompile } },
+    comments: commentsText(comments.filter(goes)), colourLabel, writingStatus, icon, storyTime, excludeFromCompile } },
     { id, fields: { ...first, comments: commentsText(comments.filter(comment => !goes(comment))) } }];
   const moves = [{ from: id, to: added, start: cut, end: Infinity, low: 0, high: Infinity, shift: -cut - dropped }];
   const jump = captureChapterJump();
@@ -20000,6 +20095,7 @@ function joinedProperties(items) {
     fields[key] = texts.length > 1 ? texts.join(between) : texts[0] || '';
     if (fields[key].length > field.maxLength) throw new Error('The ' + name + ' would be too long together. Shorten them first.');
   }
+  fields.storyTime = items.map(item => itemProperties(item).storyTime).find(Boolean) || '';
   fields.comments = joinedComments(...items);
   fields.pictures = picturesText(picturesOf({ pictures: items.map(item => itemProperties(item).pictures).join('\n') }));
   return fields;
@@ -21533,6 +21629,401 @@ for (const button of wordsBar.querySelectorAll('[data-word-step]')) button.oncli
 byId('words-back').onclick = () => openWords(true);
 byId('close-words-bar').onclick = closeWordsBar;
 wordsBar.addEventListener('mousedown', event => event.preventDefault());
+// When each chapter happens in the story. The time is kept in the user's own words and only read here, never rewritten.
+// A page in Characters has its birthday in the same field. Any other page beside the Manuscript with a time is an event.
+const timeExample = '12 March 1987, Summer 1974 or Day 3, evening.';
+const notATime = 'Not understood. Write for example ' + timeExample;
+const monthNames = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+const seasonMonths = { spring: 2, summer: 5, autumn: 8, fall: 8, winter: 11 };
+const thirds = { early: 0, beginning: 0, start: 0, mid: 1, middle: 1, late: 2, end: 2 };
+const partsOfDay = { sunrise: 6, dawn: 6, morning: 8, noon: 12, midday: 12, afternoon: 15, sunset: 18.5, dusk: 18.5, evening: 19, night: 22, midnight: 24 };
+const datePatterns = (() => {
+  const month = 'jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|june?|july?|aug(?:ust)?|sept?(?:ember)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?';
+  const season = Object.keys(seasonMonths).join('|');
+  const day = '(?<day>\\d{1,2})(?:st|nd|rd|th)?';
+  const year = ',?\\s+(?:of\\s+)?(?:year\\s+(?<early>\\d{1,4})|(?<year>\\d{3,4}))\\b';
+  const lead = '(?:\\b(?:from|in|on|about|around|the)\\s+)*';
+  const third = '(?:(?<third>early|mid|late|(?:beginning|start|middle|end)\\s+of)[\\s-]+(?:the\\s+)?)?';
+  const whole = [
+    'day\\s+(?<count>\\d{1,5})\\b',
+    '(?<year>\\d{4})-(?<month>\\d{1,2})-(?<day>\\d{1,2})\\b',
+    '(?<day>\\d{1,2})[/.-](?<month>\\d{1,2})[/.-](?<year>\\d{3,4})\\b',
+    day + '\\s+(?:of\\s+)?(?<name>' + month + ')\\b\\.?(?:' + year + ')?',
+    '(?<name>' + month + ')\\b\\.?\\s+' + day + '\\b(?!:)(?:' + year + ')?',
+    third + '(?<name>' + month + '|' + season + ')\\b\\.?' + year,
+    third + '(?<year>\\d{4})\\s+(?<name>' + month + '|' + season + ')\\b',
+    third + '(?:year\\s+(?<early>\\d{1,4})|(?<year>\\d{4}))\\b'
+  ].map(pattern => new RegExp(lead + '\\b' + pattern, 'i'));
+  // Beside "to" or a dash less is enough: 16 – 28 March, March – May 1987.
+  return { whole, half: [...whole, new RegExp('^' + lead + third + '(?:(?<name>' + month + '|' + season + ')|' + day + ')$', 'i')] };
+})();
+const clockPattern = /\b(\d{1,2})(?:[:.](\d{2}))?\s*(am|pm)\b|\b(\d{1,2})[:.](\d{2})\b/i;
+const partOfDayPattern = new RegExp('\\b(?:(early|late)\\s+)?(' + Object.keys(partsOfDay).join('|') + ')\\b', 'i');
+const dayAt = (year, month, day) => new Date(0).setUTCFullYear(year, month, day) / 864e5;
+const calendarDay = number => new Date(Math.floor(number) * 864e5);
+
+// The hour, for the order within a day. Midnight ends its day.
+function hourIn(text) {
+  const clock = clockPattern.exec(text);
+  if (clock) {
+    const hour = Number(clock[1] ?? clock[4]);
+    const half = clock[3]?.toLowerCase();
+    const time = (half ? hour % 12 + (half === 'pm' ? 12 : 0) : hour) + Number(clock[2] ?? clock[5] ?? 0) / 60;
+    if (time < 24) return time;
+  }
+  const part = partOfDayPattern.exec(text);
+  return part ? Math.min(partsOfDay[part[2].toLowerCase()] + ({ early: -1.5, late: 1.5 }[part[1]?.toLowerCase()] || 0), 23.99) : undefined;
+}
+function isHour(text) {
+  return hourIn(text) !== undefined && !text.replace(clockPattern, '').replace(partOfDayPattern, '').trim();
+}
+// One date and the words beside it, not yet checked.
+function readDate(text, patterns) {
+  for (const pattern of patterns) {
+    const found = pattern.exec(text);
+    if (!found) continue;
+    const { name = '', early, year = early, month, day, count, third } = found.groups;
+    const words = (text.slice(0, found.index) + ' ' + text.slice(found.index + found[0].length)).replace(/\s+/g, ' ').replace(/^[\s,;.–-]+|[\s,;.–-]+$/g, '');
+    const season = Object.hasOwn(seasonMonths, name.toLowerCase()) ? name[0].toUpperCase() + name.slice(1).toLowerCase() : undefined;
+    return { count: count && Number(count), year: year && Number(year), season, day: day && Number(day), words, third: third?.toLowerCase(),
+      month: month ? month - 1 : name && !season ? monthNames.findIndex(item => item.startsWith(name.slice(0, 3)[0].toUpperCase() + name.slice(1, 3).toLowerCase())) : undefined };
+  }
+}
+// The first and last day it covers, or nothing where there is no such day. Without a year every date is of the same leap year.
+function daysOf({ count, year = 4, season, month, day, third }) {
+  if (count !== undefined) return count > 0 ? { first: count, last: count, unit: 'day' } : undefined;
+  if (day !== undefined) {
+    const first = dayAt(year, month, day);
+    return monthNames[month] && calendarDay(first).getUTCDate() === day ? { first, last: first, unit: 'day' } : undefined;
+  }
+  const begin = season ? seasonMonths[season.toLowerCase()] : month;
+  const [first, end] = begin === undefined ? [dayAt(year, 0, 1), dayAt(year + 1, 0, 1)] : [dayAt(year, begin, 1), dayAt(year, begin + (season ? 3 : 1), 1)];
+  const part = third && thirds[third.split(/\s/)[0]];
+  const cut = number => first + Math.round((end - first) * number / 3);
+  return { ...(part === undefined ? { first, last: end - 1 } : { first: cut(part), last: cut(part + 1) - 1 }), unit: begin === undefined ? 'year' : 'month' };
+}
+function spanFrom(from, to = from) {
+  // A day of the month, a month or a season says too little by itself.
+  if ([from, to].some(({ count, year, month, day }) => count === undefined && year === undefined && (month === undefined || day === undefined))) return;
+  const [first, last] = [from, to].map(daysOf);
+  if (!first || !last) return;
+  const [begins, ends] = [from, to].map(({ words }) => hourIn(words));
+  return { kind: from.count !== undefined ? 'day' : from.year !== undefined ? 'date' : 'yearless', from, to, unit: first.unit === last.unit ? first.unit : [first.unit, last.unit].includes('year') ? 'year' : 'month',
+    timed: begins !== undefined, start: first.first + (begins || 0) / 24, end: last.last + (ends || 0) / 24 };
+}
+// What one side leaves out stands on the other. Undefined: these are not two times. Null: the second comes before the first.
+function readRange(left, right) {
+  const from = readDate(left, datePatterns.half);
+  if (!from || from.words && !isHour(from.words)) return;
+  const to = isHour(right) ? { ...from, words: right } : readDate(right, datePatterns.half);
+  if (!to) return;
+  const number = item => item.day !== undefined && item.month === undefined;
+  if (from.count !== undefined && number(to)) Object.assign(to, { count: to.day, day: undefined });
+  // 1987–89.
+  if (from.year !== undefined && from.month === undefined && !from.season && number(to)) Object.assign(to, { year: from.year - from.year % 100 + to.day, day: undefined });
+  if ((from.count === undefined) !== (to.count === undefined)) return;
+  if (number(from)) from.month = to.month;
+  if (number(to)) to.month = from.month;
+  const given = [from.year, to.year];
+  from.year ??= given[1];
+  to.year ??= given[0];
+  let span = spanFrom(from, to);
+  // Over New Year.
+  if (span && span.end < span.start && given.includes(undefined) && span.kind !== 'day') {
+    if (given[1] === undefined) to.year = (to.year ?? 4) + 1;
+    else from.year--;
+    const { kind } = span;
+    span = { ...spanFrom(from, to), kind };
+    if (kind === 'yearless') to.year = undefined;
+  }
+  return span && span.end < span.start ? null : span;
+}
+function storyTime(text) {
+  text = String(text ?? '').replace(/\s+/g, ' ').replace(/[—−]/g, '–').trim();
+  const single = readDate(text, datePatterns.whole);
+  if (single && !single.words) return spanFrom(single);
+  for (const { 0: between, index } of text.matchAll(/\s*[–-]+\s*|\s+(?:to|until|till)\s+/gi)) {
+    const span = readRange(text.slice(0, index).trim(), text.slice(index + between.length).trim());
+    if (span !== undefined) return span || undefined;
+  }
+  return single && spanFrom(single);
+}
+const timeKinds = ['date', 'yearless', 'day'];
+function compareTimes(a, b) { return timeKinds.indexOf(a.kind) - timeKinds.indexOf(b.kind) || a.start - b.start; }
+// Below its heading a time does not repeat the year or the day.
+function timeText({ kind, from, to }, below = false) {
+  const hidden = below && kind !== 'yearless' && (kind === 'day') === (from.count !== undefined) ? from.count ?? from.year : undefined;
+  const same = ['count', 'year', 'season', 'month', 'day', 'third'].every(key => from[key] === to[key]);
+  const shared = same ? 'all' : from.day !== undefined && to.day !== undefined && from.month === to.month && from.year === to.year ? 'month' : from.year === to.year ? 'year' : '';
+  const date = ({ count, year, season, month, day, third }, leave = '') => {
+    if (count !== undefined) return same && count === hidden ? '' : 'Day ' + count;
+    const alone = season === undefined && month === undefined;
+    return (third ? third + (third === 'mid' ? '-' : ' ') : '') + [day, leave === 'month' ? '' : third ? season?.toLowerCase() ?? monthNames[month] : season ?? monthNames[month], leave || year === undefined || year === hidden && !alone ? '' : year < 1000 ? 'Year ' + year : year].filter(part => part !== '' && part !== undefined).join(' ');
+  };
+  const withWords = (text, words) => [text, words].filter(Boolean).join(', ');
+  let text;
+  if (from === to) text = withWords(date(from), from.words);
+  else if (same) text = withWords(date(from), from.words) + ' – ' + to.words;
+  else text = withWords(date(from, from.words || isHour(to.words) ? '' : shared), from.words) + ' – ' + withWords(date(to), to.words);
+  text ||= 'Day ' + from.count;
+  return text[0].toUpperCase() + text.slice(1);
+}
+function manyOf(count, unit) { return count + ' ' + unit + (count === 1 ? '' : 's'); }
+// What lies between two times that follow each other in the list, counted from the end of the earlier one.
+function timeBetween(before, after) {
+  if (before.kind !== after.kind) return;
+  const back = after.start < before.start;
+  const [one, two] = back ? [after, before] : [before, after];
+  const [then, now] = [one.end, two.start].map(calendarDay);
+  const years = now.getUTCFullYear() - then.getUTCFullYear();
+  const days = (now - then) / 864e5;
+  let months = years * 12 + now.getUTCMonth() - then.getUTCMonth();
+  let text = '';
+  if ([one, two].some(({ unit }) => unit === 'year')) text = years > 0 && manyOf(years, 'year');
+  else {
+    if (one.unit === 'day' && two.unit === 'day') {
+      if (back && !days && one.timed && two.timed) return { back, text: 'Earlier that day' };
+      if (days < 31) text = days > (back ? 0 : 1) && manyOf(days, 'day');
+      months = days < 31 ? 0 : Math.max(1, Math.round(days / 30.44));
+    }
+    if (months > 0) text = months < 24 && months % 12 ? manyOf(months, 'month') : manyOf(Math.round(months / 12), 'year');
+  }
+  return text ? { back, text: text + (back ? ' earlier' : ' later') } : undefined;
+}
+// 24, or 25–26 where the birthday or the time leaves it open. Nothing before the birth.
+function ageAt(birth, time) {
+  if (birth?.kind !== 'date' || time?.kind !== 'date') return '';
+  const years = (from, to) => {
+    const [a, b] = [from, to].map(calendarDay);
+    return b.getUTCFullYear() - a.getUTCFullYear() - (b.getUTCMonth() * 100 + b.getUTCDate() < a.getUTCMonth() * 100 + a.getUTCDate() ? 1 : 0);
+  };
+  const [least, most] = [Math.max(0, years(birth.end, time.start)), years(birth.start, time.end)];
+  return most < 0 ? '' : least === most ? String(most) : least + '–' + most;
+}
+
+const timelineDialog = byId('timeline-dialog');
+const timelineList = byId('timeline-list');
+const timelinePerson = byId('timeline-person');
+const dayOneField = byId('day-one-date');
+const eventDialog = byId('event-dialog');
+const eventsTitle = 'Events';
+let timelineOrder = 'story';
+function eventsFolderId(project) { return relatedId(project, 6); }
+function isCharacterPage(entries, item) {
+  return recordKind(item) === 'document' && Boolean(item.projectId) && outsideFolderOf(entries, item) === outsideFolderId(item.projectId, 'Characters');
+}
+function dayOne(entries) {
+  const time = storyTime(itemProperties(entries.get(projectId)).dayOne);
+  return time?.kind === 'date' && time.unit === 'day' && time.from === time.to ? time : undefined;
+}
+// Chapters, events and births with their times. Days are dates once Day 1 has one.
+function storyMoments(entries = records()) {
+  const first = dayOne(entries);
+  const timeOf = item => {
+    const time = storyTime(itemProperties(item).storyTime);
+    const shift = first && time?.kind === 'day' ? Math.floor(first.start) - 1 : undefined;
+    return shift === undefined ? time : { ...time, kind: 'date', start: time.start + shift, end: time.end + shift };
+  };
+  const finder = findNames(entries);
+  const pages = parentId => binderOrder(entries, parentId).filter(id => recordKind(entries.get(id)) === 'document');
+  const characters = pages(outsideFolderId(projectId, 'Characters')).map(id => ({ id, name: label(entries.get(id)), born: timeOf(entries.get(id)) }));
+  const moment = (id, kind, number, names) => {
+    const item = entries.get(id);
+    const time = timeOf(item);
+    const found = new Set(names.flatMap(({ ids }) => ids));
+    return { id, kind, number, time, name: label(item), text: itemProperties(item).storyTime, summary: itemProperties(item).synopsis,
+      people: characters.filter(person => found.has(person.id)).map(({ id: key, name, born }) => ({ id: key, name, age: ageAt(born, time) })) };
+  };
+  const chapters = pages('').map((id, index) => moment(id, 'chapter', 'Chapter ' + (index + 1), namesOf(entries.get(id), finder)));
+  const folder = childrenOf(entries, besideManuscript(projectId)).find(([id, item]) => id === eventsFolderId(projectId) || item.kind === 'folder' && item.title === eventsTitle)?.[0];
+  const events = pages(besideManuscript(projectId)).filter(id => !characters.some(person => person.id === id) &&
+    (itemProperties(entries.get(id)).storyTime || folder && folderTrail(entries, entries.get(id))[0] === folder))
+    .map(id => moment(id, 'event', 'Event', [...namesIn(entries.get(id).title, finder), ...namesOf(entries.get(id), finder)]));
+  const births = characters.filter(({ born }) => born?.kind === 'date')
+    .map(({ id, name, born }) => ({ id, kind: 'birth', number: 'Character', time: born, name: name + ' is born', text: itemProperties(entries.get(id)).storyTime, summary: '', people: [{ id }] }));
+  return { chapters, events, births, characters };
+}
+function timeHeading({ kind, start, from }) {
+  if (kind === 'day') return 'Day ' + from.count;
+  const year = calendarDay(start).getUTCFullYear();
+  return kind === 'yearless' ? 'Without a year' : year < 1000 ? 'Year ' + year : String(year);
+}
+function timelineRow(className, ...parts) {
+  const row = document.createElement('li');
+  row.className = className;
+  row.append(...parts);
+  return row;
+}
+function momentRow(moment, below) {
+  const { id, kind, number, time, name, text, summary, people } = moment;
+  const element = (tag, className, content) => Object.assign(document.createElement(tag), { className, textContent: content });
+  const open = element('button', 'time-name', name);
+  open.type = 'button';
+  open.onclick = () => { timelineDialog.close(); jumpToItem(id); };
+  const what = document.createElement('div');
+  what.append(open, element('span', 'time-number', number));
+  if (kind !== 'birth') for (const person of people) what.append(' ', element('span', 'time-person', person.age ? person.name + ', ' + person.age : person.name));
+  if (!time && text) what.append(element('span', 'time-problem problem', notATime));
+  if (summary.trim()) what.append(element('p', '', summary));
+  const row = timelineRow('time-row', what);
+  row.dataset.moment = id;
+  row.dataset.kind = kind;
+  const when = element('button', 'time-when', time ? timeText(time, below) : '');
+  when.type = 'button';
+  when.title = 'Change when it happens';
+  when.onclick = () => {
+    const field = timeField(moment);
+    when.replaceWith(field);
+    field.focus();
+    field.select();
+  };
+  row.prepend(time ? when : timeField(moment));
+  return row;
+}
+// Enter and leaving the field keep what was written, Escape does not.
+function timeField({ id, name, text, time }) {
+  const field = Object.assign(document.createElement('input'), { className: 'time-when', type: 'text', value: text, placeholder: 'When?', autocomplete: 'off', enterKeyHint: 'done', maxLength: byId('inspector-story-time').maxLength });
+  field.setAttribute('aria-label', 'Story time of ' + name);
+  const keep = () => {
+    field.onblur = null;
+    if (field.value.trim() !== text) applyItemProperties(id, { storyTime: field.value.trim() });
+  };
+  field.onkeydown = event => {
+    if (event.isComposing || !['Enter', 'Escape'].includes(event.key) || event.key === 'Escape' && !time && field.value === text) return;
+    event.preventDefault();
+    if (event.key === 'Enter') keep();
+    else field.onblur = null;
+    renderTimeline(id);
+  };
+  field.onblur = () => {
+    keep();
+    // A click that ends the writing still reaches what was clicked.
+    if (timelineDialog.matches(':active')) addEventListener('mouseup', () => setTimeout(renderTimeline), { once: true });
+    else setTimeout(renderTimeline);
+  };
+  return field;
+}
+function renderTimeline(focus) {
+  if (!timelineDialog.open) return;
+  const entries = records();
+  const { chapters, events, births, characters } = storyMoments(entries);
+  const person = characters.some(({ id }) => id === timelinePerson.value) ? timelinePerson.value : '';
+  timelinePerson.replaceChildren(new Option('Everyone', ''), ...characters.map(({ id, name }) => new Option(name, id)));
+  timelinePerson.value = person;
+  for (const button of timelineDialog.querySelectorAll('[data-time-order]')) button.ariaPressed = button.dataset.timeOrder === timelineOrder;
+  const all = [...births, ...chapters, ...events];
+  const used = new Set(all.map(({ text }) => storyTime(text)?.kind));
+  const { dayOne: written } = itemProperties(entries.get(projectId));
+  byId('day-one').hidden = !used.has('day') || !used.has('date') && !written;
+  if (document.activeElement !== dayOneField) dayOneField.value = written;
+  const book = timelineOrder === 'book';
+  const shown = (book ? chapters : all).filter(({ people }) => !person || people.some(({ id }) => id === person));
+  const timed = shown.filter(({ time }) => time);
+  if (!book) timed.sort((a, b) => compareTimes(a.time, b.time));
+  const rows = [];
+  let before;
+  let heading = '';
+  for (const moment of book ? shown : timed) {
+    const { time } = moment;
+    const between = before && time && timeBetween(before, time);
+    if (between) rows.push(timelineRow('time-gap' + (between.back ? ' earlier' : ''), between.text));
+    const title = book ? '' : timeHeading(time);
+    if (title !== heading) rows.push(timelineRow('time-heading', title));
+    heading = title;
+    rows.push(momentRow(moment, !book));
+    before = time || before;
+  }
+  const waiting = book ? [] : shown.filter(({ time }) => !time);
+  if (waiting.length) {
+    const counts = ['chapter', 'event'].map(kind => [waiting.filter(moment => moment.kind === kind).length, kind]).filter(([count]) => count);
+    rows.push(timelineRow('time-heading waiting', counts.map(([count, kind]) => manyOf(count, kind)).join(' and ') + ' without a story time'), ...waiting.map(moment => momentRow(moment)));
+  }
+  // The place in the list and the button in use stay.
+  const { scrollTop } = timelineList;
+  const inUse = document.activeElement.closest?.('#timeline-list .time-name, #timeline-list .time-when');
+  const spot = typeof focus === 'string' ? [focus, 'time-when'] : inUse && [inUse.closest('li').dataset.moment, inUse.classList[0]];
+  timelineList.replaceChildren(...rows);
+  timelineList.scrollTop = scrollTop;
+  if (spot) timelineList.querySelector('[data-moment="' + spot[0] + '"] .' + spot[1])?.focus({ preventScroll: typeof focus !== 'string' });
+  timelineList.hidden = !rows.length;
+  byId('timeline-empty').hidden = Boolean(rows.length);
+  byId('timeline-empty').textContent = person ? 'No chapter or event names ' + characters.find(({ id }) => id === person).name + ' yet.' : 'Add a chapter or an event to see it here.';
+}
+byId('open-timeline').onclick = () => {
+  timelineOrder = 'story';
+  timelinePerson.value = '';
+  byId('day-one-message').textContent = '';
+  timelineDialog.showModal();
+  renderTimeline();
+  timelineList.scrollTop = 0;
+};
+byId('close-timeline').onclick = () => timelineDialog.close();
+timelinePerson.onchange = () => renderTimeline();
+for (const button of timelineDialog.querySelectorAll('[data-time-order]')) button.onclick = () => {
+  timelineOrder = button.dataset.timeOrder;
+  renderTimeline();
+  timelineList.scrollTop = 0;
+};
+dayOneField.onchange = () => {
+  const text = dayOneField.value.trim();
+  const time = storyTime(text);
+  const good = !text || time?.kind === 'date' && time.unit === 'day' && time.from === time.to;
+  byId('day-one-message').textContent = good ? '' : 'Write a day, for example 12 March 1987.';
+  if (!good) return;
+  applyItemProperties(projectId, { dayOne: text });
+  renderTimeline();
+};
+
+// An event is a page in a folder of its own beside the Manuscript, so it can hold more text, travels like any page and is never in the book.
+byId('add-event').onclick = () => {
+  byId('event-form').reset();
+  byId('event-message').textContent = '';
+  eventDialog.showModal();
+  byId('event-when').focus();
+};
+byId('cancel-event').onclick = () => eventDialog.close();
+byId('event-form').onsubmit = event => {
+  event.preventDefault();
+  const time = byId('event-when').value.trim();
+  const title = byId('event-what').value.trim();
+  const problem = !storyTime(time) ? ['event-when', 'Write when it happens, for example ' + timeExample] : !title && ['event-what', 'Write what happens.'];
+  if (problem) {
+    byId('event-message').textContent = problem[1];
+    byId(problem[0]).focus();
+    return;
+  }
+  const folder = quickNotesPlace(projectId, eventsFolderId(projectId), 'folder', eventsTitle, besideManuscript(projectId));
+  const id = uuid();
+  const created = new Date().toISOString();
+  drafts[id] = { title, body: '', kind: 'document', projectId, parentId: folder, storyTime: time, created, updated: created, dirty: true };
+  persist();
+  renderList();
+  queueProjectSync();
+  eventDialog.close();
+  // Only the order of the story shows events, and only those that name the person chosen.
+  timelineOrder = 'story';
+  if (!storyMoments().events.find(moment => moment.id === id).people.some(person => person.id === timelinePerson.value)) timelinePerson.value = '';
+  renderTimeline(id);
+};
+
+const storyTimeField = byId('inspector-story-time');
+const bornField = byId('inspector-born');
+// Both show the same words of the item: a birthday on a page in Characters, else when it happens.
+function renderStoryTime(doc, entries) {
+  const readable = Boolean(doc) && recordKind(doc) === 'document' && !isTemplate(doc);
+  const character = readable && isCharacterPage(entries, doc);
+  const { storyTime: text } = itemProperties(doc);
+  const time = storyTime(text);
+  byId('story-time').hidden = !readable || character;
+  byId('born').hidden = !character;
+  for (const field of [storyTimeField, bornField]) if (field.value !== text) field.value = text;
+  // Half a date is no mistake while it is being written.
+  const writing = [storyTimeField, bornField].includes(document.activeElement);
+  byId('story-time-hint').hidden = writing || !text || Boolean(time);
+  byId('born-hint').hidden = writing || !text || time?.kind === 'date';
+}
+storyTimeField.oninput = bornField.oninput = event => applyItemProperties(active, { storyTime: event.target.value });
+storyTimeField.onblur = bornField.onblur = () => renderStoryTime(records().get(active), records());
 // Each device keeps its own count for each day, words added minus words removed, and OneDrive shares them.
 // "days" holds the novels of all projects together, as versions before 1.2.61 know it. "places" keeps the projects apart,
 // and in each of them the novel, what stands beside it, and the goal of that day.
