@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
-<meta name="application-version" content="1.2.62">
+<meta name="application-version" content="1.2.63">
 <meta name="referrer" content="no-referrer">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; font-src data:; img-src 'self' data: blob:; connect-src https:; worker-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'none'">
 <title>Quillwright</title>
@@ -1536,6 +1536,24 @@ body.history-reader { display: block; height: auto; min-height: 100dvh; overflow
   #names-list button { min-height: 44px; }
   #inspector-other-names { min-height: 42px; font-size: var(--mobile-input-font-size); }
 }
+.chapter-part { padding: .5rem .6rem; border: 1px solid var(--line); border-radius: 5px; }
+.chapter-part strong { display: flex; justify-content: space-between; gap: .6rem; font-weight: 600; overflow-wrap: anywhere; }
+.chapter-part strong > span:last-child { flex: none; color: var(--muted); font-weight: 400; }
+.chapter-part p { margin: .25rem 0 0; color: var(--muted); line-height: 1.4; }
+.chapter-part input { margin: .25rem 0 0; }
+#split-cut { display: flex; align-items: center; gap: .5rem; margin: .45rem 0; color: var(--muted); font-size: var(--small-font-size); }
+#split-cut::before, #split-cut::after { content: ''; flex: 1; border-block-start: 2px dashed var(--accent); }
+#join-list { list-style: none; max-height: 45dvh; margin: 0; padding: 0; overflow: auto; }
+#join-list li + li { margin-block-start: .4rem; }
+#join-break-choice { display: flex; align-items: center; gap: .5rem; padding-block: .6rem .2rem; cursor: pointer; }
+#join-break-choice input { flex: none; width: 1.05rem; height: 1.05rem; margin: 0; accent-color: var(--accent); }
+#join-trash { margin: .3rem 0 0; }
+:is(#split-dialog, #join-dialog) .problem { margin: .5rem 0; }
+:is(#split-dialog, #join-dialog) .problem:empty { margin: .6rem 0 0; }
+@media screen and (max-width: 650px) {
+  :is(#split-dialog, #join-dialog) :is(button, #join-break-choice) { min-height: 44px; }
+  #split-name { min-height: 42px; font-size: var(--mobile-input-font-size); }
+}
 </style>
 <!--
 Source Sans 3
@@ -2069,6 +2087,8 @@ async function startQuillwright() {
       <details id="change-icon" class="command-menu submenu" hidden><summary>Change Icon<span class="menu-chevron" aria-hidden="true"></span></summary></details>
       <button id="properties-item" disabled>Properties</button>
       <button id="open-writing-window" hidden disabled>Open Writing Window</button>
+      <button type="button" id="split-chapter" class="menu-section" aria-haspopup="dialog" disabled>Split Chapter…</button>
+      <button type="button" id="join-next" aria-haspopup="dialog" disabled>Join with Next Chapter…</button>
       <button id="open-snapshots" class="menu-section" disabled>Take Snapshot</button>
       <button id="open-chapter-history" aria-controls="chapter-history" disabled>Snapshots</button>
       <button id="open-bookmarks" aria-haspopup="dialog" disabled>Bookmarks</button>
@@ -2257,7 +2277,7 @@ async function startQuillwright() {
       <button type="button" id="clear-binder-filters" aria-label="Clear binder filters" hidden>Clear</button>
     </div>
     <div class="panel-bar toolbar-strip" id="selection-tools" data-overflow="More selection actions" hidden>
-      <span id="selection-count" aria-live="polite" data-toolbar-fixed></span><button id="move-selected">Move</button><button id="icon-selected" title="Change Icon">Icon</button><button id="delete-selected">Delete</button>
+      <span id="selection-count" aria-live="polite" data-toolbar-fixed></span><button id="move-selected">Move</button><button id="join-selected" title="Join Chapters">Join</button><button id="icon-selected" title="Change Icon">Icon</button><button id="delete-selected">Delete</button>
     </div>
     <div id="binder-root" hidden>
       <button type="button" class="expand" aria-expanded="true" aria-controls="manuscript-items"></button>
@@ -2849,6 +2869,7 @@ async function startQuillwright() {
   <button type="button" role="menuitem" tabindex="-1" data-item-action="icon" aria-expanded="false" aria-controls="icon-menu">Change Icon <span class="menu-chevron" aria-hidden="true"></span></button>
   <button type="button" role="menuitem" tabindex="-1" data-item-action="rename">Rename</button>
   <button type="button" role="menuitem" tabindex="-1" data-item-action="move">Move to…</button>
+  <button type="button" role="menuitem" tabindex="-1" data-item-action="join">Join with Next Chapter…</button>
   <button type="button" role="menuitem" tabindex="-1" data-item-action="new-document" data-folder-action>New Chapter</button>
   <button type="button" role="menuitem" tabindex="-1" data-item-action="new-folder" data-folder-action>New Folder</button>
   <button type="button" role="menuitem" tabindex="-1" data-item-action="delete" class="menu-section">Delete</button>
@@ -2906,6 +2927,29 @@ async function startQuillwright() {
     </section>
   </div>
   <div class="row" id="stats-foot"><button type="button" id="open-goals" aria-haspopup="dialog">Goals…</button><button id="stats-close" autofocus>Close</button></div>
+</dialog>
+<dialog id="split-dialog" aria-labelledby="split-heading">
+  <form id="split-form">
+    <h2 id="split-heading"></h2>
+    <div id="split-parts">
+      <div class="chapter-part"><strong><span id="split-first-name"></span> <span id="split-first-words"></span></strong><p id="split-first-end"></p></div>
+      <p id="split-cut">cut here</p>
+      <div class="chapter-part"><strong><label for="split-name" id="split-new-label"></label> <span id="split-new-words"></span></strong><input id="split-name" maxlength="180" autocomplete="off" enterkeyhint="done"><p id="split-new-start"></p></div>
+    </div>
+    <p id="split-hint" hidden></p>
+    <p id="split-error" class="problem" role="alert"></p>
+    <button class="primary" type="submit" id="split-submit">Split</button><button type="button" id="cancel-split">Cancel</button>
+  </form>
+</dialog>
+<dialog id="join-dialog" aria-labelledby="join-heading">
+  <form id="join-form">
+    <h2 id="join-heading"></h2>
+    <ol id="join-list"></ol>
+    <label id="join-break-choice"><input type="checkbox" id="join-break">Scene break (* * *) between them</label>
+    <p id="join-trash" class="hint"></p>
+    <p id="join-error" class="problem" role="alert"></p>
+    <button class="primary" type="submit" id="join-submit">Join</button><button type="button" id="cancel-join">Cancel</button>
+  </form>
 </dialog>
 <dialog id="batch-move-dialog" aria-labelledby="batch-move-title">
   <form id="batch-move-form">
@@ -7028,7 +7072,8 @@ function records() {
   }
   for (const [id, draft] of Object.entries(drafts)) {
     if (isPurged(id, draft)) continue;
-    if (entries.get(id)?.trashed && !draft.trashed) continue;
+    // What went to Trash on another device stays there, unless it was taken back out here since then.
+    if (entries.get(id)?.trashed && !draft.trashed && !(draft.dirty && draft.base === cloud.get(id)[0].id)) continue;
     if (!entries.has(id) || draft.dirty) entries.set(id, draft);
   }
   addOutsideFolders(entries);
@@ -7234,7 +7279,7 @@ function placeItem(id, parentId, beforeId = '') {
   const reordered = siblings.filter(([key]) => key !== id);
   const index = beforeId ? reordered.findIndex(([key]) => key === beforeId) : reordered.length;
   if (index < 0) return;
-  if (parentOf(entries, item) === parentId && siblings[index]?.[0] === id) return;
+  if (parentOf(entries, item) === parentId && siblings[index]?.[0] === id && Number.isFinite(item.order)) return;
   const previous = reordered[index - 1]?.[1].order;
   const next = reordered[index]?.[1].order;
   const stride = 1024;
@@ -7699,9 +7744,11 @@ function renderBinderMenu(entries = records()) {
   for (const button of binderMenu.querySelectorAll('button[data-item-action]')) {
     const action = button.dataset.itemAction;
     button.hidden = (button.hasAttribute('data-folder-action') && !isFolder) ||
-      (action === 'target' && isFolder) || (action === 'open' && (!hasWritingWindow || !item.projectId));
+      (action === 'target' && isFolder) || (action === 'join' && !canJoin(entries, binderMenuId)) || (action === 'open' && (!hasWritingWindow || !item.projectId));
     button.disabled = (busy && action !== 'properties') ||
-      (action === 'delete' && !isFolder && !hasItemData(item) && !cloud.has(binderMenuId));
+      (action === 'delete' && !isFolder && !hasItemData(item) && !cloud.has(binderMenuId)) ||
+      (action === 'join' && !nextToJoin(entries, binderMenuId));
+    if (action === 'join') button.textContent = 'Join with Next ' + (isOutside(entries, item) ? 'Page' : 'Chapter') + '…';
     if (action === 'new-document') button.textContent = isOutside(entries, item) ? 'New Page' : 'New Chapter';
     if (action === 'set-colour') button.setAttribute('aria-checked', String((item.colourLabel || '') === button.dataset.colour));
   }
@@ -9497,6 +9544,8 @@ async function updateLibrary(restorePosition, follow = true, quick = false) {
     if (draft && !draft.dirty && !latest.doc.trashed && latest.doc.kind === 'document' && draft.owner === drive &&
         authored && authored.id === draft.base && latest.id !== draft.base && isBesideLatest(draft.base, revisions)) draft.dirty = true;
     // Keep every synced item on this device so the whole project opens offline.
+    // Writing from another device brings a chapter back that went to Trash here in the meantime.
+    if (draft?.dirty && draft.trashed && draft.base && draft.base !== latest.id) draft.dirty = false;
     if (!drafts[id]?.dirty && (drafts[id]?.base !== latest.id || latest.doc.kind === 'project' || latest.doc.trashed || drafts[id]?.trashed)) {
       drafts[id] = { ...latest.doc, base: latest.id, owner: folder.drive, dirty: false };
     }
@@ -9633,8 +9682,10 @@ async function saveOneDrive() {
   await syncProject(projectId, true);
 }
 function pendingProjectRecords(id, entries) {
-  return Object.entries(drafts).filter(([key, doc]) => doc.dirty && visibleRecord(entries, entries.get(key) || doc) &&
-    (key === id || (doc.projectId === id && (hasItemData(doc) || hasChapterBookmarks(key)))));
+  // First what OneDrive does not have yet, last what goes to Trash: a device that stops halfway never leaves a part of the text out.
+  const turn = doc => doc.trashed ? 2 : doc.base ? 1 : 0;
+  return Object.entries(drafts).filter(([key, doc]) => doc.dirty && (doc.trashed || visibleRecord(entries, entries.get(key) || doc)) &&
+    (key === id || (doc.projectId === id && (hasItemData(doc) || hasChapterBookmarks(key))))).sort(([, a], [, b]) => turn(a) - turn(b));
 }
 function pendingTrashRemoval(project) {
   return [...pendingCloudPurges.values()].some(group => group.project === project);
@@ -11941,6 +11992,7 @@ binderMenu.addEventListener('click', event => {
     case 'set-colour': applyItemProperties(id, { colourLabel: button.dataset.colour }); break;
     case 'rename': editName(recordKind(item), id); break;
     case 'move': openMoveItem(id); break;
+    case 'join': openJoin([id, nextToJoin(entries, id)]); break;
     case 'new-document': newDocumentIn(id); break;
     case 'new-folder': editName('folder', '', id); break;
     case 'delete': setRecordTrash(id, true); break;
@@ -12263,6 +12315,12 @@ function renderItemCommands(item) {
   const type = kind === 'project' ? 'Chapter' : itemName(entries, item);
   byId('new').textContent = byId('binder-new-document').textContent = isOutsidePlace(entries, currentDestination()) ? 'New Page' : 'New Chapter';
   byId('properties-item').disabled = !available;
+  const part = kind === 'document' && isOutside(entries, item) && !isTemplate(item) ? 'Page' : 'Chapter';
+  byId('split-chapter').textContent = 'Split ' + part + '…';
+  byId('join-next').textContent = 'Join with Next ' + part + '…';
+  byId('split-chapter').hidden = byId('join-next').hidden = Boolean(writingId);
+  byId('split-chapter').disabled = !available || !canJoin(entries, active);
+  byId('join-next').disabled = !available || !nextToJoin(entries, active);
   byId('change-icon').hidden = !available || kind === 'project' || Boolean(writingId);
   byId('add-picture').disabled = !available || !takesPictures(entries, active);
   const writingWindow = byId('open-writing-window');
@@ -12334,22 +12392,25 @@ function undoableTrashItems(entries, project, move) {
     item.projectId === project && item.trashed && item.trashMove?.id === move && !unavailableParent(entries, item));
 }
 function renderTrashUndo(entries) {
-  const move = projectId && latestTrashMove(entries, projectId);
+  const change = undoableRearrangement(entries);
+  const move = !change && projectId && latestTrashMove(entries, projectId);
   const items = move && !dismissedTrashMoves.has(move.id) ? undoableTrashItems(entries, projectId, move.id) : [];
   const notice = byId('trash-undo-notice');
-  notice.hidden = !items.length;
-  visibleTrashUndo = items.length ? { project: projectId, id: move.id } : undefined;
+  notice.hidden = !change && !items.length;
+  visibleTrashUndo = change || (items.length ? { project: projectId, id: move.id } : undefined);
   if (!visibleTrashUndo) return;
-  const message = items.length === 1 ? 'Moved “' + label(items[0][1]) + '” to Trash.' : 'Moved ' + items.length + ' items to Trash.';
+  const message = change ? change.message : items.length === 1 ? 'Moved “' + label(items[0][1]) + '” to Trash.' : 'Moved ' + items.length + ' items to Trash.';
   const caption = byId('trash-undo-message');
   if (caption.textContent !== message) caption.textContent = caption.title = message;
 }
 byId('dismiss-trash-undo').onclick = () => {
-  if (visibleTrashUndo) dismissedTrashMoves.add(visibleTrashUndo.id);
+  if (visibleTrashUndo && visibleTrashUndo === rearranged) rearranged = undefined;
+  else if (visibleTrashUndo) dismissedTrashMoves.add(visibleTrashUndo.id);
   renderTrashUndo(records());
 };
 byId('undo-trash-move').onclick = () => {
-  if (visibleTrashUndo) undoTrashMove(visibleTrashUndo);
+  if (visibleTrashUndo && visibleTrashUndo === rearranged) undoRearrangement();
+  else if (visibleTrashUndo) undoTrashMove(visibleTrashUndo);
 };
 function inProjectTrash(entries, id, project) {
   const item = entries.get(id);
@@ -12510,7 +12571,7 @@ async function forgetPurgedItems(groups, discard = false) {
       collapsedFolders.delete(id);
       changedBranches.delete(id);
       chapterUndo.delete(id);
-      writingChannel?.postMessage({ kind: 'purged', from: writingClient, id });
+      closeWritingWindow(id);
     }
   }
   if (removed.size) {
@@ -13693,6 +13754,13 @@ function snapshotIndexOnDevice() {
     .catch(error => { snapshotIndex = undefined; throw error; });
   return snapshotIndex;
 }
+function newSnapshot(chapter, ending) {
+  const entries = records();
+  const item = entries.get(chapter);
+  return { id: uuid(), project: item.projectId, chapter, name: label(item).slice(0, snapshotNameLimit - ending.length).trimEnd() + ending,
+    captured: new Date().toISOString(), sourceDevice, ...(recordKind(item) === 'folder' ? { kind: 'folder' } : {}),
+    content: chapterContent(item), owner: item.owner || entries.get(item.projectId)?.owner || folder?.drive };
+}
 async function writeSnapshots(items) {
   items = items.filter(item => !purgedItems.has(item.chapter));
   if (!items.length) return;
@@ -14367,17 +14435,14 @@ async function takeSnapshot() {
   takingSnapshot = true;
   renderItemCommands(item);
   try {
-    const id = uuid();
-    const name = label(item).slice(0, snapshotNameLimit - 2).trimEnd() + '_S';
-    await writeSnapshots([{ id, project, chapter, name, captured: new Date().toISOString(), sourceDevice,
-      ...(kind === 'folder' ? { kind } : {}),
-      content: chapterContent(item), owner: item.owner || entries.get(project)?.owner || folder?.drive }]);
+    const snapshot = newSnapshot(chapter, '_S');
+    await writeSnapshots([snapshot]);
     queueProjectSync(project);
     if (chapter === active && project === projectId) {
       historyFilters = { from: '', to: '', device: '' };
       snapshotSearch.value = '';
       openChapterHistoryPanel();
-      await previewHistoryEntry('snapshot:' + id);
+      await previewHistoryEntry('snapshot:' + snapshot.id);
     }
   } catch (error) {
     fail(error);
@@ -14912,6 +14977,7 @@ function renderBatchActions() {
   byId('selection-tools').hidden = !projectId || !selectionMode;
   byId('selection-count').textContent = selectedItems.size + ' selected';
   for (const id of ['move-selected', 'icon-selected', 'delete-selected']) byId(id).disabled = !selectedItems.size || busy;
+  byId('join-selected').disabled = busy || !joinableSelection(entries).length;
   byId('binder-delete').disabled = !projectId || busy ||
     (selectionMode ? !selectedItems.size : byId('delete-item').disabled);
 }
@@ -15601,6 +15667,7 @@ function applyChapterUndo(action) {
   const history = chapterUndo.get(id);
   const draft = drafts[id];
   const step = history?.[action].at(-1);
+  if (!step && action === 'undo' && canUndoRearrangement()) return undoRearrangement();
   if (!step || !canEditDocument(draft)) return;
   const reverting = action === 'undo';
   if (!sameManuscript(draft, reverting ? step.after : step.before)) {
@@ -18809,7 +18876,7 @@ function renderEditCommands() {
   const selected = field ? field.selectionStart !== field.selectionEnd : selectionInEditor(range) && !range.collapsed;
   const history = chapterUndo.get(active);
   const enabled = {
-    undo: writable && Boolean(field || history?.undo.length),
+    undo: writable && Boolean(field || history?.undo.length || canUndoRearrangement()),
     redo: writable && Boolean(field || history?.redo.length),
     cut: writable && selected, copy: (field || hasDocument) && selected,
     paste: writable, 'paste-plain': writable, 'paste-preview': canFormat, 'select-all': field || hasDocument,
@@ -19310,6 +19377,360 @@ if (!writingId) {
   };
 }
 otherNamesField.addEventListener('input', () => applyItemProperties(active, { otherNames: otherNamesField.value }));
+// Splitting a chapter at the cursor, and joining chapters. The text only changes its place, so nothing counts as written,
+// and nothing is deleted: a chapter that was joined to another goes to Trash as it was.
+const splitDialog = byId('split-dialog');
+const splitName = byId('split-name');
+const joinDialog = byId('join-dialog');
+const joinBreak = byId('join-break');
+const joinBreakKey = 'quillwright-join-break';
+let splitPlan;
+let joiningIds = [];
+let rearranged; // The last split or join, as long as it can be undone.
+
+function canJoin(entries, id) {
+  const item = entries.get(id);
+  return !writingId && Boolean(item?.projectId) && recordKind(item) === 'document' && !isTemplate(item) && visibleRecord(entries, item);
+}
+// The next chapter of the novel, also in the next folder. A page is only joined with one of its own folder beside Manuscript.
+function nextToJoin(entries, id) {
+  if (!canJoin(entries, id)) return '';
+  const place = outsideFolderOf(entries, entries.get(id));
+  const chapters = projectOrder(entries).filter(key => canJoin(entries, key) && outsideFolderOf(entries, entries.get(key)) === place);
+  return chapters[chapters.indexOf(id) + 1] || '';
+}
+function joinableSelection(entries = records()) {
+  const ids = batchRoots(entries);
+  return ids.length > 1 && ids.every(id => canJoin(entries, id)) ? ids : [];
+}
+function wordsText(text) {
+  const words = countWords(text);
+  return words.toLocaleString() + (words === 1 ? ' word' : ' words');
+}
+
+// The paragraphs of some markup. Letters without a paragraph of their own get one, so two texts never run together.
+function paragraphsOf(markup) {
+  const part = document.createElement('div');
+  part.innerHTML = markup;
+  let line;
+  for (const node of [...part.childNodes]) {
+    if (node.nodeName !== 'BR' && searchBlockTags.has(node.nodeName)) line = undefined;
+    else {
+      if (!line) node.before(line = document.createElement('div'));
+      line.append(node);
+    }
+  }
+  return part;
+}
+function lettersIn(part) { return indexedSearchText(part).text.length; }
+// Takes away what holds no letters at one end: an empty line, or the empty shell the cut has left there.
+function trimEdge(part, edge) {
+  for (;;) {
+    let node = part;
+    while (node[edge]?.textContent.trim() && node[edge].nodeType === Node.ELEMENT_NODE) node = node[edge];
+    if (!node[edge] || node[edge].textContent.trim()) return part;
+    node[edge].remove();
+  }
+}
+// The text as a chapter keeps it. Its plain letters can only be read from something that is on the page.
+function chapterText(part) {
+  part.className = 'replace-buffer';
+  part.inert = true;
+  document.body.append(part);
+  const text = { body: part.innerText, rich: part.innerHTML, formatted: false };
+  part.remove();
+  return text;
+}
+
+// Each move says which letters of a chapter now stand in another one, and how far they have moved:
+// those from "start" to "end" stand between "low" and "high" there.
+function bookmarksToMove({ from, to, start, end, low, shift }) {
+  const root = paragraphsOf(manuscriptMarkup(records().get(from)));
+  const index = indexedSearchText(root);
+  return chapterBookmarks(from).flatMap(([id, bookmark]) => {
+    const { startContainer, startOffset } = decodeChapterPoint(bookmark.point, index, root);
+    const at = chapterPointIndex(startContainer, startOffset, index);
+    return at >= start && at < end ? [{ id, bookmark, from, to, at: Math.max(low, at + shift) }] : [];
+  });
+}
+function moveBookmark({ id, bookmark, from, to, at }) {
+  const item = records().get(to);
+  const root = document.createElement('div');
+  root.innerHTML = manuscriptMarkup(item);
+  const index = indexedSearchText(root);
+  const { startContainer, startOffset } = chapterIndexRange(index, at, at, root);
+  if (storeBookmark(uuid(), { ...bookmark, chapter: to, updated: item.updated, point: encodeChapterPoint(startContainer, startOffset, index, root) })) {
+    storeBookmark(id, { chapter: from, removed: true });
+  }
+}
+// Whatever goes to Trash goes last, when its text and its bookmarks are safe in the other chapter.
+function rearrange(changes, moves) {
+  const bookmarks = moves.flatMap(bookmarksToMove);
+  const updated = new Date().toISOString();
+  const before = new Map(changes.map(({ id }) => {
+    const item = editableRecord(id);
+    return [id, item && { ...item }];
+  }));
+  const write = trashed => {
+    for (const { id, fields } of changes) {
+      if (Boolean(fields.trashed) === trashed) drafts[id] = { ...drafts[id], ...fields, updated, dirty: true };
+    }
+  };
+  write(false);
+  if (!persist()) {
+    for (const [id, item] of before) {
+      if (item) drafts[id] = item;
+      else delete drafts[id];
+    }
+    persist();
+    throw new Error('The device storage is full or unavailable, so nothing was changed.');
+  }
+  bookmarks.forEach(moveBookmark);
+  write(true);
+  persist();
+  for (const { id, fields } of changes) {
+    chapterUndo.delete(id);
+    if (fields.trashed) closeWritingWindow(id);
+    else announceWritingState(id);
+  }
+  queueProjectSync();
+  return before;
+}
+// The way back: every field as it was, and a chapter that was not there before goes to Trash.
+function rememberRearranged(message, chapter, changes, moves, before) {
+  rearranged = {
+    project: projectId, message, chapter,
+    changes: changes.map(({ id, fields }) => ({ id, fields: before.get(id) ?
+      Object.fromEntries(Object.keys(fields).map(key => [key, before.get(id)[key]])) : { trashed: true } })),
+    moves: moves.map(({ from, to, start, end, low, high, shift }) => ({ from: to, to: from, start: low, end: high, low: start, high: end, shift: -shift })),
+    after: changes.map(({ id, fields }) => [id, fields.trashed ? { trashed: true } : fields])
+  };
+  return message;
+}
+// It can be undone until one of the chapters is changed again.
+function undoableRearrangement(entries = records()) {
+  if (!rearranged || rearranged.project !== projectId) return;
+  const same = rearranged.after.every(([id, fields]) => {
+    const item = entries.get(id);
+    return item && Boolean(item.trashed) === Boolean(fields.trashed) &&
+      Object.entries(fields).every(([key, value]) => (item[key] || '') === (value || ''));
+  });
+  if (!same) rearranged = undefined;
+  return rearranged;
+}
+// Ctrl+Z in one of its chapters does the same as the Undo button.
+function canUndoRearrangement() {
+  return Boolean(undoableRearrangement()?.changes.some(({ id }) => id === active));
+}
+function undoRearrangement() {
+  const action = undoableRearrangement();
+  if (!action || busy) return false;
+  rearranged = undefined;
+  try { rearrange(action.changes, action.moves); }
+  catch (error) {
+    fail(error);
+    return false;
+  }
+  routeBinderToUnpinnedPane();
+  openDocument(action.chapter);
+  status('Put back as it was.', 'Restored');
+  return true;
+}
+async function snapshotBefore(id, action) {
+  try { await writeSnapshots([newSnapshot(id, ', before ' + action)]); }
+  catch { throw new Error('The snapshot could not be saved, so nothing was changed.'); }
+}
+const changedMeanwhile = 'The chapter changed meanwhile. Cancel and try again.';
+
+// Where the open chapter would be cut. Selected words begin the new chapter.
+function planSplit() {
+  const range = editorFormatRange();
+  if (!selectionInEditor(range)) return;
+  const item = records().get(active);
+  const [first, rest] = [[body, 0, range.startContainer, range.startOffset], [range.startContainer, range.startOffset, body, body.childNodes.length]]
+    .map(([startNode, start, endNode, end]) => {
+      const part = document.createRange();
+      const holder = document.createElement('div');
+      part.setStart(startNode, start);
+      part.setEnd(endNode, end);
+      holder.append(part.cloneContents());
+      return paragraphsOf(sanitizeRich(holder.innerHTML));
+    });
+  const letters = lettersIn(rest);
+  trimEdge(first, 'lastChild');
+  trimEdge(rest, 'firstChild');
+  if (!first.textContent.trim() || !rest.textContent.trim()) return;
+  return { id: active, source: { body: item.body, rich: item.rich, formatted: item.formatted }, first: chapterText(first), rest: chapterText(rest),
+    cut: chapterPointIndex(range.startContainer, range.startOffset, indexedSearchText(body)), dropped: letters - lettersIn(rest) };
+}
+// "The River" gives "The River 2", and that one "The River 3".
+function nextName(entries, item) {
+  const used = new Set([...entries.values()].filter(other => other.projectId === item.projectId).map(label));
+  const numbered = label(item).match(/^(.+) \d+$/)?.[1];
+  const name = used.has(numbered) ? numbered : label(item);
+  let number = 2;
+  while (used.has(name + ' ' + number)) number++;
+  return (name + ' ' + number).slice(-splitName.maxLength);
+}
+function openSplit() {
+  const entries = records();
+  if (busy || !canJoin(entries, active)) return;
+  const item = entries.get(active);
+  const type = itemName(entries, item);
+  splitPlan = planSplit();
+  byId('split-heading').textContent = 'Split ' + type;
+  byId('split-parts').hidden = byId('split-submit').hidden = !splitPlan;
+  byId('split-hint').hidden = Boolean(splitPlan);
+  byId('split-hint').textContent = 'Put the cursor in the text where the new ' + type.toLowerCase() + ' should begin. Then choose Split ' + type + ' again.';
+  byId('split-error').textContent = '';
+  if (splitPlan) {
+    const [end, start] = [splitPlan.first, splitPlan.rest].map(({ body: text }) => text.replace(/\s+/g, ' ').trim());
+    byId('split-first-name').textContent = label(item);
+    byId('split-first-words').textContent = wordsText(end);
+    byId('split-first-end').textContent = end.length > 90 ? '…' + end.slice(-90).replace(/^\S*\s/, '') : end;
+    byId('split-new-label').textContent = 'New ' + type.toLowerCase();
+    byId('split-new-words').textContent = wordsText(start);
+    byId('split-new-start').textContent = start.length > 90 ? start.slice(0, 90).replace(/\s\S*$/, '') + '…' : start;
+    splitName.value = nextName(entries, item);
+  }
+  splitDialog.showModal();
+  // On a touch screen the keyboard would cover the window before it is read.
+  if (!splitPlan || touchScreen.matches) (splitPlan ? byId('split-submit') : byId('cancel-split')).focus();
+  else splitName.select();
+}
+async function splitChapter(name) {
+  const { id, source, first, rest, cut, dropped } = splitPlan;
+  await snapshotBefore(id, 'Split');
+  const entries = records();
+  const item = entries.get(id);
+  if (id !== active || !canJoin(entries, id) || !sameManuscript(item, source)) throw new Error(changedMeanwhile);
+  const { colourLabel, writingStatus, icon, excludeFromCompile } = itemProperties(item);
+  const parentId = parentOf(entries, item);
+  const siblings = childrenOf(entries, parentId).map(([key]) => key);
+  const added = uuid();
+  const changes = [{ id: added, fields: { ...rest, title: name, kind: 'document', projectId, parentId, created: new Date().toISOString(),
+    colourLabel, writingStatus, icon, excludeFromCompile } }, { id, fields: first }];
+  const moves = [{ from: id, to: added, start: cut, end: Infinity, low: 0, high: Infinity, shift: -cut - dropped }];
+  const jump = captureChapterJump();
+  const before = rearrange(changes, moves);
+  const message = rememberRearranged('“' + label(item) + '” was split.', id, changes, moves, before);
+  chapterPickerOrigin = { project: paneProjectKey(), jump };
+  jumpToChapter(added);
+  placeItem(added, parentId, siblings[siblings.indexOf(id) + 1]);
+  showChapterPlace(chapterIndexRange(indexedSearchText(body), 0));
+  status(message, 'Split');
+}
+
+function openJoin(ids) {
+  const entries = records();
+  if (busy || ids.length < 2 || !ids.every(id => canJoin(entries, id))) return;
+  joiningIds = ids;
+  const names = ids.map(id => label(entries.get(id)));
+  byId('join-heading').textContent = 'Join ' + itemName(entries, entries.get(ids[0])) + 's';
+  byId('join-list').replaceChildren(...ids.map((id, index) => {
+    const row = document.createElement('li');
+    const heading = document.createElement('strong');
+    const words = document.createElement('span');
+    row.className = 'chapter-part';
+    words.textContent = wordsText(entries.get(id).body);
+    heading.append(names[index], ' ', words);
+    row.append(heading);
+    if (!index) {
+      const note = document.createElement('p');
+      note.textContent = ' stays, and gets the text of:';
+      row.append(note);
+    }
+    return row;
+  }));
+  byId('join-trash').textContent = new Intl.ListFormat('en').format(names.slice(1)) + (ids.length > 2 ? ' go to Trash.' : ' goes to Trash.');
+  byId('join-error').textContent = '';
+  joinBreak.checked = read(localStorage, joinBreakKey, true) !== false;
+  joinDialog.showModal();
+  byId('join-submit').focus();
+}
+// What stands beside the text is put together too. Something too long is never cut off.
+function joinedProperties(items) {
+  const fields = {};
+  for (const [key, name, field, between] of [['synopsis', 'Summary', inspectorSummary, '\n\n'], ['notes', 'Notes', byId('item-notes'), '\n\n'],
+    ['otherNames', 'Other names', otherNamesField, ', ']]) {
+    const texts = items.map(item => itemProperties(item)[key]).filter(text => text.trim());
+    fields[key] = texts.length > 1 ? texts.join(between) : texts[0] || '';
+    if (fields[key].length > field.maxLength) throw new Error('The ' + name + ' would be too long together. Shorten them first.');
+  }
+  fields.pictures = picturesText(picturesOf({ pictures: items.map(item => itemProperties(item).pictures).join('\n') }));
+  return fields;
+}
+function sceneBreak() {
+  const line = document.createElement('div');
+  line.innerHTML = newParagraph('* * *');
+  Object.assign(line.firstChild.style, paragraphStyles.get('scene-break'));
+  return line.firstChild;
+}
+async function joinChapters(ids, withBreak) {
+  const [first, ...others] = ids;
+  await snapshotBefore(first, 'Join');
+  const entries = records();
+  if (!ids.every(id => canJoin(entries, id))) throw new Error(changedMeanwhile);
+  const items = ids.map(id => entries.get(id));
+  const properties = joinedProperties(items);
+  const whole = trimEdge(paragraphsOf(manuscriptMarkup(items[0])), 'lastChild');
+  const parts = items.slice(1).map(item => {
+    const part = paragraphsOf(manuscriptMarkup(item));
+    const letters = lettersIn(part);
+    const dropped = letters - lettersIn(trimEdge(part, 'firstChild'));
+    const lines = [...trimEdge(part, 'lastChild').childNodes];
+    if (lines.length && whole.firstChild && withBreak) whole.append(sceneBreak());
+    whole.append(...lines);
+    return { lines, dropped };
+  });
+  const index = indexedSearchText(whole);
+  const starts = parts.map(({ lines }) => index.parts.find(({ node }) => lines.some(line => line.contains(node)))?.start);
+  // An empty chapter begins and ends where the next one begins.
+  for (let i = starts.length - 1; i >= 0; i--) starts[i] ??= starts[i + 1] ?? index.text.length;
+  const changes = [{ id: first, fields: { ...chapterText(whole), ...properties } },
+    // Without a record of the move, Trash does not offer to undo only half of it.
+    ...others.map(id => ({ id, fields: { trashed: true, trashMove: undefined } }))];
+  const moves = others.map((id, i) => ({ from: id, to: first, start: 0, end: Infinity,
+    low: starts[i], high: starts[i + 1] ?? Infinity, shift: starts[i] - parts[i].dropped }));
+  const before = rearrange(changes, moves);
+  const message = rememberRearranged((others.length > 1 ? others.length + ' ' + itemName(entries, items[0]).toLowerCase() + 's were' : '“' + label(items[1]) + '” was') +
+    ' joined to “' + label(items[0]) + '”.', first, changes, moves, before);
+  stopBatchSelection();
+  jumpToItem(first);
+  show();
+  showChapterPlace(chapterIndexRange(indexedSearchText(body), starts[0]));
+  status(message, 'Joined');
+}
+
+// One press does it once, and what went wrong is said in the window.
+function bindRearrangement(form, dialog, action) {
+  let working = false;
+  form.onsubmit = async event => {
+    event.preventDefault();
+    if (working) return;
+    working = true;
+    try {
+      await action();
+      dialog.close();
+    } catch (error) { form.querySelector('[role=alert]').textContent = error.message; }
+    finally { working = false; }
+  };
+}
+bindRearrangement(byId('split-form'), splitDialog, async () => {
+  const name = splitName.value.trim();
+  if (!splitPlan) return;
+  if (!name) throw new Error('Type a name first.');
+  await splitChapter(name);
+});
+bindRearrangement(byId('join-form'), joinDialog, async () => {
+  try { localStorage.setItem(joinBreakKey, JSON.stringify(joinBreak.checked)); } catch {}
+  await joinChapters(joiningIds, joinBreak.checked);
+});
+byId('cancel-split').onclick = () => splitDialog.close();
+byId('cancel-join').onclick = () => joinDialog.close();
+byId('split-chapter').onclick = openSplit;
+byId('join-next').onclick = () => openJoin([active, nextToJoin(records(), active)]);
+byId('join-selected').onclick = () => openJoin(joinableSelection());
 // Each device keeps its own count for each day, words added minus words removed, and OneDrive shares them.
 // "days" holds the novels of all projects together, as versions before 1.2.61 know it. "places" keeps the projects apart,
 // and in each of them the novel, what stands beside it, and the goal of that day.
@@ -19545,6 +19966,10 @@ function announceWritingState(id, acknowledged) {
 function publishWritingPatch(id, fields) {
   writingChannel?.postMessage({ kind:'edit', from:writingClient, id, fields, sequence: writingId ? ++writingSequence : undefined });
 }
+// Its window would show a chapter that is in Trash, and new words typed there would go nowhere.
+function closeWritingWindow(id) {
+  writingChannel?.postMessage({ kind: 'closed', from: writingClient, id });
+}
 function sendChapterBookmarks(id, stored) {
   if (!writingChannel || writingId) return;
   writingChannel.postMessage({ kind: 'bookmarks', from: writingClient, id, stored,
@@ -19553,7 +19978,7 @@ function sendChapterBookmarks(id, stored) {
 if (writingChannel) writingChannel.onmessage = event => {
   const data = event.data;
   if (!data || data.from === writingClient || !new RegExp('^' + uuidPattern + '$').test(data.id)) return;
-  if (data.kind === 'purged' && writingId === data.id) {
+  if (data.kind === 'closed' && writingId === data.id) {
     delete drafts[writingId];
     projectId = active = '';
     show();
@@ -19641,7 +20066,8 @@ if (writingChannel) writingChannel.onmessage = event => {
   }
   if (data.kind !== 'edit') return;
   const record = editableRecord(data.id);
-  if (!record?.projectId || !visibleRecord(records(),record)) return;
+  if (!record?.projectId) return;
+  if (!visibleRecord(records(), record)) return closeWritingWindow(data.id);
   if (record.kind === 'folder') {
     if (!fields.title?.trim()) return;
     applyWritingFields(data.id, { title: fields.title.trim().slice(0, 120) });
