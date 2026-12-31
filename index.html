@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
-<meta name="application-version" content="1.2.63">
+<meta name="application-version" content="1.2.64">
 <meta name="referrer" content="no-referrer">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; font-src data:; img-src 'self' data: blob:; connect-src https:; worker-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'none'">
 <title>Quillwright</title>
@@ -20,6 +20,8 @@
   --strip: #e5ecea;
   --day-bar-edge: #557ba8;
   --name: #245c9c;
+  --comment: #b86a00;
+  --comment-tint: #ffeccf;
   --editor-strip: #eef0f2;
   --paper: #fffefa;
   --line: #cad4d1;
@@ -62,6 +64,8 @@
   --strip: #26363a;
   --day-bar-edge: #86a9d1;
   --name: #9cc4f2;
+  --comment: #e8a34c;
+  --comment-tint: #4a3618;
   --editor-strip: #212e34;
   --paper: #151e23;
   --line: #4b5f65;
@@ -177,7 +181,7 @@ select { background: var(--paper); border-color: var(--line); min-width: 0; }
 }
 .binder, .inspector { min-width: 0; margin: 0; padding: 0; background: var(--panel); }
 .inspector { display: flex; flex-direction: column; }
-.inspector > .inspector-heading { display: grid; grid-template-columns: repeat(4, minmax(max-content, 1fr)); flex: none; padding: 0; gap: 0; }
+.inspector > .inspector-heading { display: grid; grid-template-columns: repeat(5, minmax(max-content, 1fr)); flex: none; padding: 0; gap: 0; }
 .inspector-heading button { display: grid; place-items: center; min-width: 0; padding-inline: .2rem; border-radius: 0; }
 .inspector-heading [aria-selected=true] { background: var(--active); box-shadow: inset 0 -2px var(--accent); }
 .details-panel { flex: 1 1 0; min-height: 0; display: flex; flex-direction: column; overflow: auto; }
@@ -417,8 +421,8 @@ a { color: var(--accent); }
 .menu-items :is(button, .submenu, .menu-field) + .menu-section { border-top: 1px solid var(--line); }
 #backup-note { max-width: 15rem; white-space: normal; margin: 0; padding: 0 .7rem .35rem; }
 :where(.topbar-commands > .command-menu) > .menu-items { max-height: calc(100dvh - 42px); overflow-y: auto; }
-.topbar .menu-items button:has(kbd) { display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
-.topbar kbd { flex: none; color: var(--muted); font: inherit; font-size: var(--small-font-size); }
+.topbar .menu-items button:has(kbd), #text-menu button { display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
+:is(.topbar, #text-menu) kbd { flex: none; color: var(--muted); font: inherit; font-size: var(--small-font-size); }
 .topbar .menu-items button[aria-pressed=true] { box-shadow: inset 2px 0 var(--accent); color: var(--accent); }
 .menu-field { display: flex; align-items: center; justify-content: space-between; gap: .7rem; min-height: 28px; padding-inline: calc(.7rem + 1px) .4rem; font-size: var(--control-font-size); }
 .menu-field select { min-height: 24px; }
@@ -455,9 +459,9 @@ a { color: var(--accent); }
 .toolbar-overflow > .editor-tool-menu > summary { padding-inline: calc(.7rem - 1px); }
 .toolbar-overflow > .editor-tool-menu:not(#editor-paragraph-styles) > summary::after,
 .toolbar-overflow > button[data-format]::after,
-.toolbar-overflow :is(#clear-editor-formatting, #toggle-typewriter)::after { content: attr(aria-label); }
+.toolbar-overflow :is(#add-comment, #clear-editor-formatting, #toggle-typewriter)::after { content: attr(aria-label); }
 .toolbar-overflow > .command-menu > summary .menu-chevron { order: 1; margin-inline-start: auto; }
-.toolbar-overflow > button[data-format], .toolbar-overflow :is(#clear-editor-formatting, #toggle-typewriter) {
+.toolbar-overflow > button[data-format], .toolbar-overflow :is(#add-comment, #clear-editor-formatting, #toggle-typewriter) {
   display: flex; align-items: center; gap: .4rem;
 }
 .toolbar-overflow > .editor-inline-tools, .toolbar-overflow > #alignment-tools { margin: .12rem 0; }
@@ -1156,7 +1160,7 @@ body.writing-only #format-tools { border-block-start: 1px solid var(--line); }
   min-height: calc(var(--workspace-row-height) - 2px);
   padding-block: 0;
 }
-#format-actions > :is([data-format], #clear-editor-formatting, #toggle-typewriter), #format-actions :is(.editor-inline-tools, #alignment-tools) button {
+#format-actions > :is([data-format], #add-comment, #clear-editor-formatting, #toggle-typewriter), #format-actions :is(.editor-inline-tools, #alignment-tools) button {
   display: grid; place-items: center; padding-inline: .3rem; border-radius: 5px;
 }
 @media screen and (min-width: 650.02px) {
@@ -1235,7 +1239,7 @@ body.phone-typing #format-tools { padding-inline: 0; }
 body.phone-typing #format-actions { flex: 1; gap: 0; }
 body.phone-typing #format-actions > * { flex: 1 1 0; min-width: 0; }
 body.phone-typing #format-actions > :is(button, .command-menu) > summary,
-body.phone-typing #format-actions > button { width: 100%; min-width: 0; padding-inline: 0; justify-content: center; font-size: .86rem; }
+body.phone-typing #format-tools #format-actions > button { width: 100%; min-width: 0; padding-inline: 0; justify-content: center; font-size: .86rem; }
 body.phone-typing #format-actions > .command-menu > summary > .menu-chevron { display: none; }
 /* Both kinds of menu open upwards from the whole bar, so they stay on screen. */
 body.phone-typing #format-actions > .command-menu { position: static; }
@@ -1553,6 +1557,55 @@ body.history-reader { display: block; height: auto; min-height: 100dvh; overflow
 @media screen and (max-width: 650px) {
   :is(#split-dialog, #join-dialog) :is(button, #join-break-choice) { min-height: 44px; }
   #split-name { min-height: 42px; font-size: var(--mobile-input-font-size); }
+}
+/* Pictures in the background, because an underline or a colour would be copied together with the words. */
+.commented { --dots: radial-gradient(circle closest-side, var(--comment) 92%, #0000) 0 100% / 4px 2px repeat-x; padding-block-end: 2px; background: var(--dots); }
+.commented.chosen { background: var(--dots), linear-gradient(var(--comment-tint), var(--comment-tint)); }
+::highlight(quillwright-comment) { background-color: var(--comment-tint); }
+#comments-view { display: flex; flex: none; margin: .4rem; }
+#comments-view button { flex: 1; min-width: 0; border-radius: 0; }
+#comments-view button:first-child { border-start-start-radius: 5px; border-end-start-radius: 5px; border-inline-end-width: 0; }
+#comments-view button:last-child { border-start-end-radius: 5px; border-end-end-radius: 5px; }
+#comments-view [aria-pressed=true] { border-color: var(--accent); background: var(--accent); color: var(--accent-text); font-weight: 600; }
+#inspector-comments ul { list-style: none; margin: 0; padding: 0; border-block-start: 1px solid var(--line); }
+#inspector-comments ul:empty { border: 0; }
+.comment, .comment-chapter { border-block-end: 1px solid var(--line); }
+.comment-chapter { display: flex; justify-content: space-between; gap: .5rem; padding: .35rem .5rem; background: var(--strip); font-weight: 600; overflow-wrap: anywhere; }
+.comment-chapter span { color: var(--muted); font-weight: 400; }
+.comment.chosen { background: var(--paper); box-shadow: inset 3px 0 var(--comment); }
+.comment-place { display: grid; gap: .15rem; width: 100%; min-height: 0; padding: .45rem .5rem .1rem; border: 0; border-radius: 0; background: none; text-align: start; font: inherit; font-size: var(--control-font-size); white-space: normal; line-height: 1.4; }
+.comment-words { color: var(--muted); font-size: var(--small-font-size); line-height: 1.35; overflow-wrap: anywhere; quotes: "“" "”"; }
+.comment-words.gone { text-decoration: line-through; }
+.comment-text { overflow-wrap: anywhere; white-space: pre-wrap; }
+.comment-foot { display: flex; align-items: center; gap: 0 .2rem; padding: 0 .25rem .25rem .5rem; }
+.comment-date { flex: 1; color: var(--muted); font-size: var(--small-font-size); }
+.comment-foot button:not(.primary) { flex: none; min-height: 0; padding: .1rem .3rem; border-color: transparent; background: none; color: var(--accent); font-size: var(--small-font-size); }
+.comment-foot button:not(.primary):hover { background: var(--active); }
+.comment-foot button[data-comment-action=delete] { color: var(--danger); }
+#comments-done > summary { padding: .45rem .5rem; color: var(--muted); cursor: pointer; }
+#comments-done .comment-text { color: var(--muted); }
+#comments-empty { margin: 0; padding: .4rem .5rem; }
+#comment-form { display: grid; gap: .4rem; padding: .5rem; }
+#comment-text { width: 100%; min-height: 5.2em; padding: .35rem .45rem; border: 1px solid var(--line); border-radius: 4px; background: var(--paper); color: var(--ink); resize: vertical; font: inherit; font-size: var(--control-font-size); line-height: 1.4; }
+#comment-form .comment-buttons { display: flex; gap: .4rem; }
+#comment-card { position: fixed; z-index: 9; inset-inline: 0; margin-inline: auto; width: min(27rem, 100%); border: 1px solid var(--line); border-block-end: 0; border-radius: 12px 12px 0 0;
+  background: var(--paper); box-shadow: 0 -3px 16px var(--menu-shadow); padding: .35rem .35rem .5rem; }
+#comment-card .comment-place { max-height: 34dvh; overflow-y: auto; font-size: calc(var(--control-font-size) * 1.08); }
+#comment-card .comment-foot { flex-wrap: wrap; padding: .3rem .5rem 0; gap: .5rem; }
+#comment-card .comment-foot button { min-width: 5rem; min-height: 34px; border-color: var(--line); font-size: var(--control-font-size); }
+#comment-card .comment-foot .primary { border-color: var(--accent); }
+body.comment-open .writing-text { padding-block-end: var(--comment-card); }
+#text-menu { position: fixed; top: 0; left: 0; z-index: 12; min-width: 13rem; }
+@media screen and (max-width: 650px) {
+  #comments-view button, .comment-foot button:not(.primary), #comment-form button, #comment-card .comment-foot button { min-height: 42px; }
+  #comments-done > summary { min-height: 42px; align-content: center; }
+  .comment-foot button:not(.primary) { padding-inline: .7rem; }
+  #comment-text { font-size: var(--mobile-input-font-size); }
+  #comment-form .comment-buttons { flex-direction: row-reverse; }
+  #comment-form .comment-buttons button { flex: 1; }
+  #comment-card { width: 100%; border-inline: 0; }
+  #comment-card .comment-foot button { flex: 1 1 5rem; }
+  #comment-card .comment-date { flex: 1 1 100%; padding-block-end: .3rem; }
 }
 </style>
 <!--
@@ -2087,6 +2140,7 @@ async function startQuillwright() {
       <details id="change-icon" class="command-menu submenu" hidden><summary>Change Icon<span class="menu-chevron" aria-hidden="true"></span></summary></details>
       <button id="properties-item" disabled>Properties</button>
       <button id="open-writing-window" hidden disabled>Open Writing Window</button>
+      <button type="button" id="add-comment-item" class="menu-section" disabled><span>Add Comment…</span><kbd aria-hidden="true">Ctrl+Alt+M</kbd></button>
       <button type="button" id="split-chapter" class="menu-section" aria-haspopup="dialog" disabled>Split Chapter…</button>
       <button type="button" id="join-next" aria-haspopup="dialog" disabled>Join with Next Chapter…</button>
       <button id="open-snapshots" class="menu-section" disabled>Take Snapshot</button>
@@ -2150,8 +2204,8 @@ async function startQuillwright() {
   <div class="editor-toolbars" role="group" aria-label="Workspace tools">
     <div id="format-tools" class="panel-bar" role="group" aria-label="Text editing" hidden>
       <div id="format-actions" class="toolbar-strip" data-overflow="More editing tools">
-        <button data-group="history" type="button" data-format="undo" aria-label="Undo" title="Undo" data-slim="6"><svg class="format-icon" viewBox="0 0 20 20" fill="none" stroke="currentColor" aria-hidden="true"><path d="M6.75 3.5 3 7.25 6.75 11M3 7.25h9a4.6 4.6 0 0 1 0 9.25H7.5"/></svg></button>
-        <button data-group="history" type="button" data-format="redo" aria-label="Redo" title="Redo" data-slim="7"><svg class="format-icon" viewBox="0 0 20 20" fill="none" stroke="currentColor" aria-hidden="true"><path d="M13.25 3.5 17 7.25 13.25 11M17 7.25H8a4.6 4.6 0 0 0 0 9.25h4.5"/></svg></button>
+        <button data-group="history" type="button" data-format="undo" aria-label="Undo" title="Undo" data-slim="7"><svg class="format-icon" viewBox="0 0 20 20" fill="none" stroke="currentColor" aria-hidden="true"><path d="M6.75 3.5 3 7.25 6.75 11M3 7.25h9a4.6 4.6 0 0 1 0 9.25H7.5"/></svg></button>
+        <button data-group="history" type="button" data-format="redo" aria-label="Redo" title="Redo" data-slim="8"><svg class="format-icon" viewBox="0 0 20 20" fill="none" stroke="currentColor" aria-hidden="true"><path d="M13.25 3.5 17 7.25 13.25 11M17 7.25H8a4.6 4.6 0 0 0 0 9.25h4.5"/></svg></button>
         <select data-group="font" id="editor-font" aria-label="Font" data-pin-tool="font">
           <option value="">Font</option><option>Source Serif 4</option><option>Georgia</option><option>Arial</option>
           <option>Times New Roman</option><option>Verdana</option><option>Courier New</option>
@@ -2177,6 +2231,7 @@ async function startQuillwright() {
             <button type="button" data-colour-reset>No highlight</button>
           </div>
         </details>
+        <button data-group="letters" type="button" id="add-comment" data-pin-tool="comment" data-slim="6" aria-label="Add comment" title="Add comment (Ctrl+Alt+M)"><svg class="format-icon" viewBox="0 0 20 20" fill="none" stroke="currentColor" aria-hidden="true"><path d="M3 4.5h14v9H9l-3.5 3v-3H3zM6.5 8h7M6.5 10.5h4.5"/></svg></button>
         <div data-group="alignment" id="alignment-tools" role="group" aria-label="Paragraph alignment" data-pin-tool="alignment">
           <button data-format="justifyLeft" aria-label="Align left" title="Align left" aria-pressed="false"><svg class="format-icon" viewBox="0 0 20 20" fill="none" stroke="currentColor" aria-hidden="true"><path d="M3 4h14M3 8h9M3 12h14M3 16h9"/></svg></button>
           <button data-format="justifyCenter" aria-label="Align centre" title="Align centre" aria-pressed="false"><svg class="format-icon" viewBox="0 0 20 20" fill="none" stroke="currentColor" aria-hidden="true"><path d="M3 4h14M5.5 8h9M3 12h14M5.5 16h9"/></svg></button>
@@ -2363,6 +2418,7 @@ async function startQuillwright() {
       <button id="details-tab-snapshots" type="button" role="tab" aria-selected="false" aria-controls="details-snapshots" aria-label="Snapshots" title="Snapshots" tabindex="-1"><svg class="format-icon" viewBox="0 0 20 20" fill="none" stroke="currentColor" aria-hidden="true"><path d="M3 6.5h3.25l1.25-2h5l1.25 2H17v9H3zM12.6 10.75a2.6 2.6 0 1 1-5.2 0 2.6 2.6 0 0 1 5.2 0Z"/></svg></button>
       <button id="details-tab-info" type="button" role="tab" aria-selected="false" aria-controls="details-info" aria-label="Info" title="Info" tabindex="-1"><svg class="format-icon" viewBox="0 0 20 20" fill="none" stroke="currentColor" aria-hidden="true"><path d="M16.75 10a6.75 6.75 0 1 1-13.5 0 6.75 6.75 0 0 1 13.5 0ZM10 9.25v4M10 6.5v.25"/></svg></button>
       <button id="details-tab-names" type="button" role="tab" aria-selected="false" aria-controls="details-names" aria-label="Names" title="Names" tabindex="-1"><svg class="format-icon" viewBox="0 0 20 20" fill="none" stroke="currentColor" aria-hidden="true"><path d="M13 6.5a3 3 0 1 1-6 0 3 3 0 0 1 6 0ZM3.75 16.5c.5-3.2 2.9-5 6.25-5s5.75 1.8 6.25 5"/></svg></button>
+      <button id="details-tab-comments" type="button" role="tab" aria-selected="false" aria-controls="details-comments" aria-label="Comments" title="Comments" tabindex="-1"><svg class="format-icon" viewBox="0 0 20 20" fill="none" stroke="currentColor" aria-hidden="true"><path d="M3 4.5h14v9H9l-3.5 3v-3H3zM6.5 8h7M6.5 10.5h4.5"/></svg></button>
     </div>
     <section class="details-panel" id="details-notes" role="tabpanel" aria-labelledby="details-tab-notes">
       <div id="inspector-texts" hidden>
@@ -2450,6 +2506,17 @@ async function startQuillwright() {
       </div>
       <p class="hint">Open a chapter, a character or a place to see its names.</p>
     </section>
+    <section class="details-panel" id="details-comments" role="tabpanel" aria-labelledby="details-tab-comments" hidden>
+      <div id="inspector-comments">
+        <div id="comments-view" role="group" aria-label="Show the comments of">
+          <button type="button" id="comments-chapter" aria-pressed="true">Chapter</button>
+          <button type="button" id="comments-all" aria-pressed="false">All</button>
+        </div>
+        <ul id="comments-list" aria-label="Comments"></ul>
+        <p id="comments-empty" class="hint"></p>
+        <details id="comments-done" hidden><summary></summary><ul aria-label="Comments that are done"></ul></details>
+      </div>
+    </section>
     <input type="file" id="file" accept=".txt,.md,text/plain,text/markdown" hidden>
     <input type="file" id="word-file" accept=".docx,application/vnd.openxmlformats-officedocument.wordprocessingml.document" hidden>
   </aside>
@@ -2501,6 +2568,18 @@ async function startQuillwright() {
   <button type="button" id="dismiss-trash-undo" class="icon-button" aria-label="Dismiss Trash notice" title="Dismiss Trash notice"><svg class="format-icon" viewBox="0 0 20 20" fill="none" stroke="currentColor" aria-hidden="true"><path d="m5 5 10 10M15 5 5 15"/></svg></button>
 </section>
 <button type="button" id="open-name" hidden></button>
+<section id="comment-card" aria-label="Comment" hidden></section>
+<form id="comment-form" hidden>
+  <q id="comment-form-words" class="comment-words"></q>
+  <textarea id="comment-text" maxlength="4000" aria-label="Comment" placeholder="Write a comment"></textarea>
+  <div class="comment-buttons"><button type="submit" class="primary" data-comment-action="save">Save</button><button type="button" data-comment-action="cancel">Cancel</button></div>
+</form>
+<div id="text-menu" class="menu-items" role="group" aria-label="Text" hidden>
+  <button type="button" data-edit-action="comment"><span>Add Comment…</span><kbd aria-hidden="true">Ctrl+Alt+M</kbd></button>
+  <button type="button" data-edit-action="cut" class="menu-section"><span>Cut</span><kbd aria-hidden="true">Ctrl+X</kbd></button>
+  <button type="button" data-edit-action="copy"><span>Copy</span><kbd aria-hidden="true">Ctrl+C</kbd></button>
+  <button type="button" data-edit-action="paste"><span>Paste</span><kbd aria-hidden="true">Ctrl+V</kbd></button>
+</div>
 <dialog id="settings-dialog" aria-labelledby="settings-title">
   <form id="settings-form" novalidate>
     <h2 id="settings-title">Settings</h2>
@@ -7054,7 +7133,7 @@ function fetchPictures() {
 function label(doc) { return doc.title.trim() || 'Untitled'; }
 function hasItemData(item) {
   return Boolean(item && (item.title || item.body || item.base || item.writingStatus || item.notes || item.colourLabel || item.icon ||
-    item.synopsis || item.pictures || item.otherNames || item.wordTarget || item.keptEmpty || item.excludeFromCompile === true));
+    item.synopsis || item.pictures || item.otherNames || item.comments || item.wordTarget || item.keptEmpty || item.excludeFromCompile === true));
 }
 function hasChapterBookmarks(id) {
   return Object.values(workspace.bookmarks).some(bookmark => bookmark.chapter === id && !bookmark.removed);
@@ -7769,13 +7848,17 @@ function openBinderMenu(row, point) {
 }
 function positionBinderMenu(trigger, point) {
   const anchor = trigger.getBoundingClientRect();
-  const { clientWidth, clientHeight } = document.documentElement;
+  const { clientHeight } = document.documentElement;
   const width = binderMenu.offsetWidth;
   const height = binderMenu.offsetHeight;
   const x = point?.clientX ?? anchor.right - width;
   const y = point?.clientY ?? (anchor.bottom + height <= clientHeight ? anchor.bottom : anchor.top - height);
-  binderMenu.style.left = Math.max(4, Math.min(x, clientWidth - width - 4)) + 'px';
-  binderMenu.style.top = Math.max(4, Math.min(y, clientHeight - height - 4)) + 'px';
+  placeMenu(binderMenu, x, y);
+}
+function placeMenu(menu, x, y) {
+  const { clientWidth, clientHeight } = document.documentElement;
+  menu.style.left = Math.max(4, Math.min(x, clientWidth - menu.offsetWidth - 4)) + 'px';
+  menu.style.top = Math.max(4, Math.min(y, clientHeight - menu.offsetHeight - 4)) + 'px';
 }
 function updateSelectionCount() {
   const selection = window.getSelection();
@@ -7923,7 +8006,7 @@ function applyWritingFields(id, fields, typedIn) {
   for (const pane of editorPanes) {
     if (pane.region.hidden || pane.id !== id) continue;
     // The text came from this editor, so writing it back could only disturb the cursor.
-    if (pane.body === typedIn) renderReadingColours(typedIn);
+    if (pane.body === typedIn) renderTextMarks(typedIn);
     else writePaneDocument(pane, draft);
   }
   if (id === active) counts();
@@ -7946,6 +8029,7 @@ function edit(event) {
   const source = editorPanes.find(pane => event?.target === pane.body || event?.target === pane.title);
   if (source) activateTextPane(source);
   if (!projectId || !drafts[active]) return;
+  if (event?.target !== title && !event?.isComposing) tidyComments();
   const text = body.innerText;
   const rich = sanitizeRich(body.innerHTML);
   const id = active;
@@ -8847,7 +8931,7 @@ async function loadRevision(revision) {
 // The same file is not downloaded again when Quillwright opens and the chapter on this device came from it, unchanged.
 function downloadedHead(id, head) {
   const draft = drafts[id];
-  if (!head.rtf || !head.tag || !draft || draft.pictures === undefined || draft.icon === undefined || draft.otherNames === undefined || draft.dirty || draft.base !== head.id || draft.fileTag !== head.tag || draft.owner !== folder?.drive) return;
+  if (!head.rtf || !head.tag || !draft || draft.pictures === undefined || draft.icon === undefined || draft.otherNames === undefined || draft.comments === undefined || draft.dirty || draft.base !== head.id || draft.fileTag !== head.tag || draft.owner !== folder?.drive) return;
   const authored = draft.authoredRevision?.id === head.id;
   return normalizeCloudDocument(authored ? { ...draft, parentRevision: draft.authoredRevision.parent, sourceDevice } : draft);
 }
@@ -8894,7 +8978,7 @@ function projectRecordEntry(id, revision, saved, record) {
   const { body, rich, ...metadata } = record;
   if (record.kind !== 'document') return { saved, record: { ...metadata, ...(body ? { body, rich } : {}) } };
   // The project file is read at every sync and lists every version, so what may be long stays in the chapter's own file only.
-  const { notes, synopsis, pictures, ...listed } = metadata;
+  const { notes, synopsis, pictures, comments, ...listed } = metadata;
   return { saved, file: projectRevisionPath(id, revision), record: listed };
 }
 async function uploadProjectRtf(directory, name, content, payload, verify = false) {
@@ -9550,8 +9634,9 @@ async function updateLibrary(restorePosition, follow = true, quick = false) {
       drafts[id] = { ...latest.doc, base: latest.id, owner: folder.drive, dirty: false };
     }
     const kept = drafts[id];
-    // A page kept by an older Quillwright does not know its pictures, its icon or its other names yet.
-    if (kept.base === latest.id) for (const field of ['pictures', 'icon', 'otherNames']) kept[field] ??= latest.doc[field];
+    // A page kept by an older Quillwright does not know its pictures, its icon, its other names or its comments yet.
+    if (kept.base === latest.id && !kept.dirty && kept.comments === undefined && latest.doc.comments) kept.rich = latest.doc.rich;
+    if (kept.base === latest.id) for (const field of ['pictures', 'icon', 'otherNames', 'comments']) kept[field] ??= latest.doc[field];
     if (latest.rtf && kept.base === latest.id && !kept.dirty) {
       kept.fileTag = ['title', 'body', 'rich'].every(field => kept[field] === latest.doc[field]) ? latest.tag : undefined;
     }
@@ -10201,7 +10286,7 @@ function renderManuscriptReader() {
       openDocument(chapter.id);
     };
     prose.className = 'manuscript-text';
-    prose.innerHTML = manuscriptMarkup(chapter);
+    prose.innerHTML = withoutComments(manuscriptMarkup(chapter));
     heading.append(open);
     section.append(heading, prose);
     return section;
@@ -10352,7 +10437,7 @@ function wordParagraph(runs, style = 'Normal', newPage = false, list, format = {
 }
 function chapterParagraphs(chapter, lists) {
   const source = document.createElement('template');
-  source.innerHTML = manuscriptMarkup(chapter);
+  source.innerHTML = withoutComments(manuscriptMarkup(chapter));
   const paragraphs = [];
   let runs = [];
   let paragraphList;
@@ -10614,7 +10699,7 @@ function preparePrint(compiled) {
     }
     const content = document.createElement('div');
     content.className = 'compiled-chapter-text';
-    content.innerHTML = manuscriptMarkup(chapter);
+    content.innerHTML = withoutComments(manuscriptMarkup(chapter));
     section.append(content);
     output.append(section);
   });
@@ -12030,6 +12115,7 @@ function itemProperties(item = {}) {
     synopsis: typeof item.synopsis === 'string' ? item.synopsis.slice(0, inspectorSummary.maxLength) : '',
     pictures: picturesText(picturesOf(item)),
     otherNames: typeof item.otherNames === 'string' ? item.otherNames.slice(0, byId('inspector-other-names').maxLength) : '',
+    comments: commentsText(commentsOf(item)),
     wordTarget: Number.isSafeInteger(item.wordTarget) && item.wordTarget > 0 && item.wordTarget <= 100000000 ? item.wordTarget : 0,
     projectEndDate: validProjectEndDate(item.projectEndDate),
     excludeFromCompile: item.excludeFromCompile === true,
@@ -12069,6 +12155,7 @@ function renderInspectorProperties(doc, entries = records()) {
   dot.dataset.colour = values.colourLabel;
   renderInspectorFacts(doc, entries);
   renderNames(doc, entries);
+  renderComments(doc, entries);
 }
 function readingTime(words) {
   const minutes = Math.round(words / 250);
@@ -12113,7 +12200,7 @@ const selectDetailsTab = bindTabs(byId('inspector'), tab => {
   try { localStorage.setItem(detailsTabKey, JSON.stringify(tab.id)); }
   catch { /* The tab stays chosen for this session. */ }
   // The tab used last is chosen below while the rest of the code still loads, so its contents wait for all of it.
-  queueMicrotask(() => { renderInspectorFacts(); renderNames(); });
+  queueMicrotask(() => { renderInspectorFacts(); renderNames(); renderComments(); });
 });
 {
   const last = read(localStorage, detailsTabKey, '');
@@ -12321,6 +12408,7 @@ function renderItemCommands(item) {
   byId('split-chapter').hidden = byId('join-next').hidden = Boolean(writingId);
   byId('split-chapter').disabled = !available || !canJoin(entries, active);
   byId('join-next').disabled = !available || !nextToJoin(entries, active);
+  byId('add-comment-item').disabled = !available || !canComment(item);
   byId('change-icon').hidden = !available || kind === 'project' || Boolean(writingId);
   byId('add-picture').disabled = !available || !takesPictures(entries, active);
   const writingWindow = byId('open-writing-window');
@@ -13535,7 +13623,7 @@ const templateCommands = [byId('create-template'), byId('open-templates')];
 let renamedTemplate = '';
 // What a page takes from its template. Pictures, status and the like stay out.
 function templateContent({ body = '', rich = newDocumentMarkup(), formatted = false, synopsis = '', notes = '', icon = '' }) {
-  return { body, rich, formatted, synopsis, notes, icon };
+  return { body, rich: withoutComments(rich), formatted, synopsis, notes, icon };
 }
 function originalTemplate(project, name) {
   const { headings } = givenTemplates[name];
@@ -14568,7 +14656,7 @@ byId('history-restore-chapter').onclick = async event => {
       throw new Error('The chapter changed during the restore. Select the snapshot again.');
     }
     const { title, body, rich, formatted, pictures } = chapterContent(version.content);
-    drafts[scope.chapter] = { ...source, title, body, rich, formatted, pictures, updated, dirty: true };
+    drafts[scope.chapter] = { ...source, title, body, rich, formatted, pictures, comments: joinedComments(source, version.content), updated, dirty: true };
     if (!persist()) {
       drafts[scope.chapter] = source;
       throw new Error('Device storage is unavailable or full. The chapter could not be restored.');
@@ -15271,6 +15359,7 @@ function sanitizeRich(html) {
       if (node.matches(paragraphSelector) && (paragraphStyles.has(node.dataset.paragraphStyle) || idPattern.test(node.dataset.paragraphStyle))) {
         clean.dataset.paragraphStyle = node.dataset.paragraphStyle;
       }
+      if (tag === 'span' && idPattern.test(node.dataset.comment)) clean.dataset.comment = node.dataset.comment;
       if (styles.font) clean.style.fontFamily = editorFontFamily(styles.font) + ', var(--writing-font)';
       if (styles.size) clean.style.fontSize = styles.size + 'pt';
       if (styles.line !== undefined) clean.style.lineHeight = styles.line;
@@ -15483,12 +15572,12 @@ function writePaneDocument(pane, doc) {
   const markup = manuscriptMarkup(writing ? doc : null);
   const editor = pane.body;
   if (editor.innerHTML === markup || sanitizeRich(editor.innerHTML) === markup) {
-    renderReadingColours(editor);
+    renderTextMarks(editor);
     return false;
   }
   const scroll = editor.scrollTop;
   editor.innerHTML = markup;
-  renderReadingColours(editor);
+  renderTextMarks(editor);
   editor.scrollTop = scroll;
   paneSelections.delete(editor);
   return true;
@@ -15551,6 +15640,7 @@ function renderEditorFormat(doc) {
   const enabled = canEditDocument(doc);
   byId('format-tools').hidden = !enabled;
   byId('show-bookmarks').disabled = !enabled;
+  byId('add-comment').disabled = !canComment(doc);
 }
 function selectionInEditor(range) {
   return range && body.contains(range.commonAncestorContainer);
@@ -15645,7 +15735,7 @@ function updateFormatActions() {
 function sameManuscript(doc, state) {
   return doc.body === state.body && doc.rich === state.rich && doc.formatted === state.formatted;
 }
-function recordChapterEdit(id, fields, event) {
+function recordChapterEdit(id, fields, event, comment) {
   const draft = drafts[id];
   if (sameManuscript(draft, fields)) return;
   const history = chapterUndo.get(id) || { undo: [], redo: [] };
@@ -15656,7 +15746,7 @@ function recordChapterEdit(id, fields, event) {
   if (group !== null && last?.group === group && time - last.time < 700 && sameManuscript(before, last.after)) {
     Object.assign(last, { after: fields, time });
   } else {
-    history.undo.push({ before, after: fields, group, time });
+    history.undo.push({ before, after: fields, group, time, comment });
     if (history.undo.length > 24) history.undo.shift();
   }
   history.redo.length = 0;
@@ -15679,7 +15769,7 @@ function applyChapterUndo(action) {
   const index = indexedSearchText(body);
   const point = encodeChapterPoint(selection.focusNode, selection.focusOffset, index) ||
     encodeChapterPoint(last?.node, last?.offset, index);
-  const fields = reverting ? step.before : step.after;
+  const fields = { ...(reverting ? step.before : step.after), ...undoneComment(draft, step, reverting) };
   const lineNumber = [...body.children].findIndex(line => line.contains(selection.focusNode));
   history[action].pop();
   history[reverting ? 'redo' : 'undo'].push(step);
@@ -16914,7 +17004,8 @@ for (const button of byId('format-actions').querySelectorAll('[data-indent]')) {
   button.onclick = () => adjustIndent(Number(button.dataset.indent));
 }
 function insertPastedText(text, markup = '') {
-  const rich = markup && sanitizeRich(markup);
+  const rich = markup && pastedComments(sanitizeRich(markup));
+  noteCommentEdges();
   if (rich) document.execCommand('insertHTML', false, rich);
   else if (text) document.execCommand('insertText', false, text);
 }
@@ -17078,6 +17169,11 @@ function writingShortcut(event) {
     if (event.code === 'KeyV' || event.key.toLowerCase() === 'v') {
       event.preventDefault();
       openPastePreview();
+      return;
+    }
+    if (event.code === 'KeyM') {
+      event.preventDefault();
+      startComment();
       return;
     }
     const shortcut = /^Digit([1-9])$/.exec(event.code)?.[1] || event.key;
@@ -18301,7 +18397,8 @@ for (const pane of editorPanes) {
 document.addEventListener('selectionchange', () => {
   if (document.activeElement === body) queueChapterPosition();
 });
-function saveChapterBeforeLeaving() {
+function saveChapterBeforeLeaving(staying) {
+  if (staying !== true) leaveComment();
   for (const pane of editorPanes) commitPaneTitle(pane);
   flushChapterPosition();
   persist();
@@ -18309,7 +18406,8 @@ function saveChapterBeforeLeaving() {
 }
 document.addEventListener('visibilitychange', () => {
   if (!document.hidden) return;
-  saveChapterBeforeLeaving();
+  // A window on a computer is also hidden while another one covers it.
+  saveChapterBeforeLeaving(hasWritingWindow);
   if (!hasWritingWindow && settings.syncOnClose) syncPendingChanges(false, true);
   else if (workspaceTimer) saveOneDriveSettings(true);
 });
@@ -18880,9 +18978,9 @@ function renderEditCommands() {
     redo: writable && Boolean(field || history?.redo.length),
     cut: writable && selected, copy: (field || hasDocument) && selected,
     paste: writable, 'paste-plain': writable, 'paste-preview': canFormat, 'select-all': field || hasDocument,
-    'check-spelling': canFormat && projectId, 'dictionary-add': canFormat && projectId
+    comment: canComment(chapter), 'check-spelling': canFormat && projectId, 'dictionary-add': canFormat && projectId
   };
-  for (const menu of editMenus) for (const button of menu.querySelectorAll('button')) {
+  for (const menu of [...editMenus, textMenu]) for (const button of menu.querySelectorAll('button')) {
     const { editScope, editAction, editFormat, editTool } = button.dataset;
     if (editScope) button.disabled = editScope !== 'document' && !projectId;
     else if (editFormat || editTool || editAction) button.disabled = !(editAction in enabled ? enabled[editAction] : canFormat);
@@ -18934,6 +19032,7 @@ async function pasteFromEditMenu(plain, field) {
   }
 }
 const chapterEditActions = {
+  comment: startComment,
   'clear-formatting': clearEditorFormatting,
   indent: () => adjustIndent(1),
   outdent: () => adjustIndent(-1),
@@ -18942,7 +19041,7 @@ const chapterEditActions = {
   'dictionary-add': () => openSpelling('dictionary', wordAtChapterCaret())
 };
 document.addEventListener('click', event => {
-  const button = event.target.closest(':is(#edit-menu, #format-menu) :is([data-edit-scope], [data-edit-format], [data-edit-tool], [data-edit-action])');
+  const button = event.target.closest(':is(#edit-menu, #format-menu, #text-menu) :is([data-edit-scope], [data-edit-format], [data-edit-tool], [data-edit-action])');
   if (!button || button.disabled) return;
   const { editScope, editFormat, editTool, editAction } = button.dataset;
   if (editScope) {
@@ -19142,6 +19241,7 @@ function updatePhoneTyping() {
     page.classList.toggle('phone-typing', next);
     fitToolbar(overflowToolbars.find(toolbar => toolbar.editing));
     body.scrollTop += (body.getBoundingClientRect().top - before) / writingScale();
+    placeCommentCard();
   }
   if (next && (!typing || phoneView.height < phoneTypingHeight)) revealCaret();
   phoneTypingHeight = phoneView.height;
@@ -19605,11 +19705,15 @@ async function splitChapter(name) {
   const item = entries.get(id);
   if (id !== active || !canJoin(entries, id) || !sameManuscript(item, source)) throw new Error(changedMeanwhile);
   const { colourLabel, writingStatus, icon, excludeFromCompile } = itemProperties(item);
+  // A comment goes with its words. One that was cut in two stays, and so does one without words.
+  const comments = commentsOf(item);
+  const goes = ({ id: key }) => rest.rich.includes(key) && !first.rich.includes(key);
   const parentId = parentOf(entries, item);
   const siblings = childrenOf(entries, parentId).map(([key]) => key);
   const added = uuid();
   const changes = [{ id: added, fields: { ...rest, title: name, kind: 'document', projectId, parentId, created: new Date().toISOString(),
-    colourLabel, writingStatus, icon, excludeFromCompile } }, { id, fields: first }];
+    comments: commentsText(comments.filter(goes)), colourLabel, writingStatus, icon, excludeFromCompile } },
+    { id, fields: { ...first, comments: commentsText(comments.filter(comment => !goes(comment))) } }];
   const moves = [{ from: id, to: added, start: cut, end: Infinity, low: 0, high: Infinity, shift: -cut - dropped }];
   const jump = captureChapterJump();
   const before = rearrange(changes, moves);
@@ -19657,6 +19761,7 @@ function joinedProperties(items) {
     fields[key] = texts.length > 1 ? texts.join(between) : texts[0] || '';
     if (fields[key].length > field.maxLength) throw new Error('The ' + name + ' would be too long together. Shorten them first.');
   }
+  fields.comments = joinedComments(...items);
   fields.pictures = picturesText(picturesOf({ pictures: items.map(item => itemProperties(item).pictures).join('\n') }));
   return fields;
 }
@@ -19731,6 +19836,538 @@ byId('cancel-join').onclick = () => joinDialog.close();
 byId('split-chapter').onclick = openSplit;
 byId('join-next').onclick = () => openJoin([active, nextToJoin(records(), active)]);
 byId('join-selected').onclick = () => openJoin(joinableSelection());
+// Comments on words of the text. The text only carries the number of a comment, on a span around its words. What the comment
+// says is kept beside the text, as the notes are, so it travels with versions, snapshots and OneDrive and never gets into the book.
+const commentCard = byId('comment-card');
+const commentForm = byId('comment-form');
+const commentField = byId('comment-text');
+const textMenu = byId('text-menu');
+const wordsWritten = 'quillwright-comment';
+let allComments = false; // The whole project instead of the open chapter.
+let chosenComment = '';
+let writtenComment; // What is being written: a comment that is changed, or the words a new one will belong to.
+let commentEdges = [];
+let commentsDrawn = '';
+
+function canComment(item) { return canEditDocument(item) && !isTemplate(item); }
+function commentsOf(item) {
+  let list;
+  try { list = JSON.parse(item?.comments || '[]'); } catch { /* What cannot be read is no comment. */ }
+  return (Array.isArray(list) ? list : []).filter(comment => idPattern.test(comment?.id) && typeof comment.text === 'string')
+    .map(({ id, text, words, created, done }) => ({ id, text: text.slice(0, byId('comment-text').maxLength),
+      words: typeof words === 'string' ? words.slice(0, 200) : '', ...(validDateStamp(created) && { created }), ...(done === true && { done }) }));
+}
+function commentsText(list) { return list.length ? JSON.stringify(list) : ''; }
+// Two lists of the same chapter become one. A comment in both is as the first one has it.
+function joinedComments(...items) {
+  const found = new Map();
+  for (const comment of items.flatMap(commentsOf)) if (!found.has(comment.id)) found.set(comment.id, comment);
+  return commentsText([...found.values()]);
+}
+function storeComments(id, list, fields = {}) {
+  editableRecord(id);
+  fields = { ...fields, comments: commentsText(list) };
+  applyWritingFields(id, fields);
+  publishWritingPatch(id, fields);
+  renderComments();
+}
+function parsedMarkup(markup) {
+  const template = document.createElement('template');
+  template.innerHTML = markup;
+  return template.content;
+}
+function commentMarks(root, id) {
+  return [...root.querySelectorAll('[data-comment]')].filter(mark => !id || mark.dataset.comment === id);
+}
+function unwrap(mark) { mark.replaceWith(...mark.childNodes); }
+function withoutComments(markup) {
+  if (!markup?.includes('data-comment')) return markup;
+  const content = parsedMarkup(markup);
+  commentMarks(content).forEach(unwrap);
+  const plain = document.createElement('div');
+  plain.append(content);
+  plain.normalize();
+  return plain.innerHTML;
+}
+// The words of each comment as they are now, in the order of the text.
+function commentPlaces(item) {
+  const places = new Map();
+  let last;
+  for (const mark of item.rich?.includes('data-comment') ? commentMarks(parsedMarkup(item.rich)) : []) {
+    const block = mark.closest(paragraphSelector);
+    const { comment } = mark.dataset;
+    places.set(comment, (places.has(comment) ? places.get(comment) + (block === last ? '' : ' ') : '') + mark.textContent);
+    last = block;
+  }
+  return places;
+}
+// Only the words of open comments show on the screen that they have one.
+function renderTextMarks(editor) {
+  renderReadingColours(editor);
+  const marks = commentMarks(editor);
+  if (!marks.length) return;
+  const open = new Set(commentsOf(drafts[editorPanes.find(pane => pane.body === editor)?.id]).filter(({ done }) => !done).map(({ id }) => id));
+  for (const mark of marks) {
+    mark.classList.toggle('commented', open.has(mark.dataset.comment));
+    mark.classList.toggle('chosen', mark.dataset.comment === chosenComment);
+  }
+}
+
+// What is typed right behind or right before the words of a comment does not belong to it, but a browser puts it there.
+// So their length is noted before, and what came in addition moves out.
+function noteCommentEdges() {
+  const { focusNode, focusOffset, isCollapsed } = window.getSelection();
+  commentEdges = [];
+  if (!isCollapsed || !body.contains(focusNode)) return;
+  const between = (from, to) => {
+    const range = document.createRange();
+    range.setStart(...from);
+    range.setEnd(...to);
+    return range.toString();
+  };
+  const caret = [focusNode, focusOffset];
+  // The innermost comes first, so letters leave one comment after the other.
+  for (const mark of commentMarks(paragraphAt(focusNode) || body).reverse()) {
+    const range = document.createRange();
+    range.selectNodeContents(mark);
+    const side = range.comparePoint(...caret);
+    const [first, last] = [[mark, 0], [mark, mark.childNodes.length]];
+    const behind = !between(...(side > 0 ? [last, caret] : [caret, last]));
+    if (behind || !between(...(side < 0 ? [caret, first] : [first, caret]))) commentEdges.push({ mark, behind, length: mark.textContent.length });
+  }
+}
+function tidyComments() {
+  for (const { mark, behind, length } of commentEdges) {
+    const extra = mark.isConnected ? mark.textContent.length - length : 0;
+    if (extra <= 0) continue;
+    const range = document.createRange();
+    range.selectNodeContents(mark);
+    const letters = document.createTreeWalker(mark, NodeFilter.SHOW_TEXT);
+    let left = behind ? length : extra;
+    let node = letters.nextNode();
+    while (left > node.length) {
+      left -= node.length;
+      node = letters.nextNode();
+    }
+    if (behind) range.setStart(node, left);
+    else range.setEnd(node, left);
+    const moved = range.extractContents();
+    const end = document.createRange();
+    const last = moved.lastChild;
+    mark[behind ? 'after' : 'before'](moved);
+    end.selectNodeContents(last);
+    end.collapse(false);
+    window.getSelection().removeAllRanges();
+    window.getSelection().addRange(end);
+  }
+  commentEdges = [];
+  // A new paragraph behind a comment begins with an empty copy of it.
+  for (const mark of commentMarks(body)) if (!mark.textContent) unwrap(mark);
+}
+// Words that were cut bring their comment along to where they are pasted, also from another chapter. A copy has none.
+function pastedComments(markup) {
+  if (!markup.includes('data-comment')) return markup;
+  const content = parsedMarkup(markup);
+  for (const id of new Set(commentMarks(content).map(mark => mark.dataset.comment))) {
+    const entries = records();
+    const owners = [...new Set([active, ...projectOrder(entries)])].filter(key => commentsOf(entries.get(key)).some(comment => comment.id === id));
+    const comment = commentsOf(entries.get(owners[0])).find(item => item.id === id);
+    if (!comment || !canComment(drafts[active]) || owners.some(key => entries.get(key).rich?.includes(id))) commentMarks(content, id).forEach(unwrap);
+    else if (!owners.includes(active)) {
+      storeComments(active, [...commentsOf(drafts[active]), comment]);
+      for (const owner of owners) storeComments(owner, commentsOf(entries.get(owner)).filter(item => item.id !== id));
+    }
+  }
+  const holder = document.createElement('div');
+  holder.append(content);
+  return holder.innerHTML;
+}
+// Undo takes a new comment away together with its mark. Redo brings it back with what it says by then.
+function undoneComment(draft, step, reverting) {
+  if (!step.comment) return;
+  const list = commentsOf(draft);
+  const at = list.findIndex(({ id }) => id === step.comment.id);
+  if (at >= 0 && reverting) [step.comment] = list.splice(at, 1);
+  else if (at < 0 && !reverting) list.push(step.comment);
+  return { comments: commentsText(list) };
+}
+
+function detailsShown() { return !writingId && byId('inspector').getClientRects().length > 0; }
+function byFinger() { return touchScreen.matches || compactEditor.matches; }
+function shortWords(words) {
+  const text = words.replace(/\s+/g, ' ').trim();
+  return text.length > 60 ? text.slice(0, 60).replace(/\s\S*$/, '') + '…' : text;
+}
+function commentDay(value) {
+  const day = new Date(value);
+  const days = Math.round((new Date().setHours(0, 0, 0, 0) - new Date(value).setHours(0, 0, 0, 0)) / 86400000);
+  if (days === 0 || days === 1) return days ? 'Yesterday' : 'Today';
+  return day.toLocaleDateString('en-GB', { day: 'numeric', month: 'long', ...(day.getFullYear() !== new Date().getFullYear() && { year: 'numeric' }) });
+}
+function commentPart(tag, name, text = '') {
+  const part = document.createElement(tag);
+  part.className = name;
+  part.textContent = text;
+  return part;
+}
+// The same in the list and on the card: the words, what the comment says, and below it the day and what can be done.
+function commentParts({ created, done, words, text }, place, onCard) {
+  const saying = commentPart(onCard ? 'div' : 'button', 'comment-place');
+  const quote = commentPart('q', 'comment-words', shortWords(place ?? words));
+  const foot = commentPart('div', 'comment-foot');
+  quote.classList.toggle('gone', place === undefined);
+  saying.append(quote, commentPart('span', 'comment-text', text));
+  if (!onCard) Object.assign(saying, { type: 'button' }).dataset.commentAction = 'show';
+  foot.append(commentPart('span', 'comment-date', place === undefined && !done ? 'Its words were deleted' : created ? commentDay(created) : ''),
+    ...(done ? [['open', 'Open Again'], ['delete', 'Delete']] : [['edit', 'Edit'], ['done', 'Done']]).map(([action, name]) => {
+      const button = commentPart('button', onCard && action === 'done' ? 'primary' : '', name);
+      button.type = 'button';
+      button.dataset.commentAction = action;
+      return button;
+    }));
+  return [saying, foot];
+}
+// This follows every letter typed, so it is only worked out while its tab is shown.
+function renderComments(doc = records().get(active), entries = records()) {
+  if (writtenComment && writtenComment.from !== active) leaveComment();
+  if (byId('details-comments').hidden) return;
+  const groups = (allComments ? projectOrder(entries) : [active]).flatMap(id => {
+    const item = entries.get(id);
+    if (!item || recordKind(item) !== 'document' || isTemplate(item) || !visibleRecord(entries, item)) return [];
+    const list = commentsOf(item);
+    const places = commentPlaces(item);
+    const order = [...places.keys()];
+    const at = ({ id: key }) => places.has(key) ? order.indexOf(key) : order.length;
+    list.sort((a, b) => at(a) - at(b));
+    return [{ id, name: label(item), rows: list.map(comment => ({ comment, place: places.get(comment.id) })) }];
+  });
+  const drawn = JSON.stringify([projectId, groups, allComments, writtenComment?.comment?.id, writtenComment?.words, commentDay(new Date())]);
+  if (drawn === commentsDrawn) return;
+  commentsDrawn = drawn;
+  const writing = document.activeElement === commentField;
+  const kept = byId('inspector-comments').contains(document.activeElement);
+  const row = (chapter, { comment, place }) => {
+    const item = commentPart('li', 'comment');
+    item.dataset.commentId = comment.id;
+    item.dataset.chapter = chapter;
+    item.classList.toggle('chosen', comment.id === chosenComment);
+    item.append(...(writtenComment?.comment?.id === comment.id && !commentCard.contains(commentForm) ? [commentForm] : commentParts(comment, place)));
+    return item;
+  };
+  const list = groups.flatMap(({ id, name, rows }) => {
+    const open = rows.filter(({ comment }) => !comment.done).map(item => row(id, item));
+    if (!allComments || !open.length) return open;
+    const heading = commentPart('li', 'comment-chapter', name + ' ');
+    heading.append(commentPart('span', '', open.length));
+    return [heading, ...open];
+  });
+  if (writtenComment && !writtenComment.comment && !commentCard.contains(commentForm)) {
+    const item = commentPart('li', 'comment chosen');
+    item.append(commentForm);
+    list.unshift(item);
+  }
+  const done = allComments ? [] : groups.flatMap(({ id, rows }) => rows.filter(({ comment }) => comment.done).map(item => row(id, item)));
+  byId('comments-view').hidden = !projectId;
+  byId('comments-list').replaceChildren(...list);
+  byId('comments-done').hidden = !done.length;
+  byId('comments-done').querySelector('summary').textContent = 'Done (' + done.length + ')';
+  byId('comments-done').querySelector('ul').replaceChildren(...done);
+  for (const [name, on] of [['chapter', !allComments], ['all', allComments]]) byId('comments-' + name).setAttribute('aria-pressed', String(on));
+  byId('comments-empty').hidden = list.length > 0;
+  byId('comments-empty').textContent = allComments && projectId ? 'No open comments in this project.' : !groups.length ? 'Open a chapter to see its comments.' :
+    (done.length ? 'No open comments in this ' : 'No comments in this ') + itemName(entries, doc).toLowerCase() + '. Select some words and press the speech bubble.';
+  if (writing) commentField.focus();
+  // The button that was pressed is gone now.
+  else if (kept && !byId('inspector-comments').contains(document.activeElement)) byId(allComments ? 'comments-all' : 'comments-chapter').focus({ preventScroll: true });
+}
+function chooseComment(id) {
+  chosenComment = id;
+  for (const pane of editorPanes) for (const mark of commentMarks(pane.body)) mark.classList.toggle('chosen', mark.dataset.comment === id);
+  for (const row of byId('comments-list').children) row.classList.toggle('chosen', row.dataset.commentId === id);
+}
+// In the right panel where there is one, and otherwise on a card over the text.
+function showComment(id) {
+  chooseComment(id);
+  if (detailsShown()) {
+    selectDetailsTab(byId('details-tab-comments'));
+    renderComments();
+    byId('comments-list').querySelector('.chosen')?.scrollIntoView({ block: 'nearest' });
+    return;
+  }
+  const item = drafts[active];
+  const comment = commentsOf(item).find(entry => entry.id === id);
+  if (!comment) return;
+  commentCard.dataset.commentId = id;
+  commentCard.dataset.chapter = active;
+  showCommentCard(...commentParts(comment, commentPlaces(item).get(id), true));
+}
+function showCommentCard(...content) {
+  commentCard.replaceChildren(...content);
+  commentCard.hidden = false;
+  document.body.classList.add('comment-open');
+  placeCommentCard();
+}
+function hideCommentCard() {
+  if (commentCard.hidden) return;
+  commentCard.hidden = true;
+  document.body.classList.remove('comment-open');
+  chooseComment('');
+}
+// At the bottom of what a phone's keyboard leaves free, with the words of the comment above it.
+function placeCommentCard() {
+  if (commentCard.hidden) return;
+  const view = window.visualViewport;
+  commentCard.style.bottom = Math.max(0, document.documentElement.clientHeight - view.offsetTop - view.height) + 'px';
+  const card = commentCard.getBoundingClientRect();
+  // The text gets as much room below as the card and the keyboard cover, or its last words could not be scrolled up.
+  document.body.style.setProperty('--comment-card', Math.max(0, body.getBoundingClientRect().bottom - card.top) / writingScale() + 'px');
+  const words = (commentMarks(body, chosenComment || '-')[0] || writtenComment?.range)?.getBoundingClientRect();
+  const covered = words?.height ? Math.min(words.bottom + 14 - card.top, words.top - body.getBoundingClientRect().top - 8) : 0;
+  if (covered > 0) body.scrollTop += covered / writingScale();
+}
+function openComment(chapter, id) {
+  jumpToItem(chapter);
+  const mark = commentMarks(body, id).at(-1);
+  if (mark) {
+    const range = document.createRange();
+    range.selectNodeContents(mark);
+    range.collapse(false);
+    showChapterPlace(range);
+  }
+  showComment(id);
+  if (byFinger()) document.activeElement.blur();
+  else if (mark) body.focus({ preventScroll: true });
+}
+
+// The selected words, or the word at the cursor.
+function wordsToComment() {
+  const range = editorFormatRange();
+  if (!selectionInEditor(range)) return;
+  const index = indexedSearchText(body);
+  const { text } = index;
+  let [start, end] = [chapterPointIndex(range.startContainer, range.startOffset, index), chapterPointIndex(range.endContainer, range.endOffset, index)];
+  if (start === end) {
+    const word = [...text.matchAll(spellingWord)].find(match => match.index <= start && start <= match.index + match[0].length);
+    if (word) [start, end] = [word.index, word.index + word[0].length];
+  }
+  while (start < end && !text[start].trim()) start++;
+  while (start < end && !text[end - 1].trim()) end--;
+  return start < end ? { start, words: text.slice(start, end) } : undefined;
+}
+function startComment() {
+  if (!canComment(drafts[active])) return;
+  const place = wordsToComment();
+  leaveComment();
+  if (!place) {
+    status('Select the words first, then press the speech bubble.', 'Select words first');
+    return;
+  }
+  // Saving another comment has drawn the text again.
+  place.range = chapterIndexRange(indexedSearchText(body), place.start, place.start + place.words.length);
+  chooseComment('');
+  highlightRegistry?.set(wordsWritten, new Highlight(place.range));
+  writeComment({ ...place, chapter: active });
+}
+function writeComment(what) {
+  writtenComment = { ...what, from: active };
+  byId('comment-form-words').textContent = shortWords(what.words);
+  commentField.value = what.comment?.text || '';
+  commentForm.hidden = false;
+  if (detailsShown()) {
+    selectDetailsTab(byId('details-tab-comments'));
+    renderComments();
+  } else showCommentCard(commentForm);
+  commentField.focus({ preventScroll: true });
+  commentForm.scrollIntoView({ block: 'nearest' });
+}
+function closeCommentForm() {
+  writtenComment = undefined;
+  commentForm.hidden = true;
+  commentCard.after(commentForm);
+  highlightRegistry?.delete(wordsWritten);
+  hideCommentCard();
+}
+// Writing goes on meanwhile, perhaps on another device, so the words are looked for again where they were or next to it.
+function placeOfWords(text, { words, start, range, chapter }) {
+  const pane = editorPanes.find(({ id, body: editor }) => id === chapter && editor.contains(range.startContainer));
+  const from = pane ? chapterPointIndex(range.startContainer, range.startOffset, indexedSearchText(pane.body)) : start;
+  const [before, behind] = [text.lastIndexOf(words, from), text.indexOf(words, from)];
+  return before < 0 || behind >= 0 && behind - from < from - before ? behind : before;
+}
+function saveComment() {
+  const written = writtenComment;
+  const { chapter, comment } = written;
+  const text = commentField.value.trim();
+  const item = editableRecord(chapter);
+  const list = commentsOf(item);
+  closeCommentForm();
+  if (comment) {
+    const changed = { ...comment, text };
+    storeComments(chapter, list.some(({ id }) => id === comment.id) ? list.map(entry => entry.id === comment.id ? { ...entry, text } : entry) : [...list, changed]);
+    return comment.id;
+  }
+  const added = { id: uuid(), text, words: written.words.slice(0, 200), created: new Date().toISOString() };
+  const root = document.createElement('div');
+  root.innerHTML = manuscriptMarkup(item);
+  const { text: whole, parts } = indexedSearchText(root);
+  const start = placeOfWords(whole, written);
+  let fields;
+  if (start >= 0) {
+    for (const part of parts) {
+      const [from, to] = [Math.max(start, part.start) - part.start, Math.min(start + written.words.length, part.end) - part.start];
+      if (from >= to) continue;
+      const range = document.createRange();
+      const mark = document.createElement('span');
+      mark.dataset.comment = added.id;
+      range.setStart(part.node, from);
+      range.setEnd(part.node, to);
+      range.surroundContents(mark);
+    }
+    fields = { body: item.formatted ? chapterText(root).body : item.body, rich: sanitizeRich(root.innerHTML), formatted: false };
+    typingGroup++;
+    recordChapterEdit(chapter, fields, undefined, added);
+  }
+  storeComments(chapter, [...list, added], fields);
+  return added.id;
+}
+// Going elsewhere keeps what was written.
+function leaveComment() {
+  if (!writtenComment) return;
+  if (commentField.value.trim()) saveComment();
+  else closeCommentForm();
+}
+function cancelComment() {
+  const { chapter, range } = writtenComment;
+  closeCommentForm();
+  renderComments();
+  if (!byFinger() && chapter === active) focusChapterEditor(range);
+}
+commentForm.onsubmit = event => {
+  event.preventDefault();
+  if (!commentField.value.trim()) {
+    commentField.focus();
+    return;
+  }
+  const { chapter } = writtenComment;
+  const id = saveComment();
+  if (byFinger() || chapter !== active) return;
+  // Writing goes on behind the words.
+  const range = document.createRange();
+  const mark = commentMarks(body, id).at(-1);
+  if (mark) {
+    range.selectNodeContents(mark);
+    range.collapse(false);
+  }
+  focusChapterEditor(mark ? range : undefined);
+};
+commentForm.addEventListener('keydown', event => {
+  if (event.key === 'Enter' && (event.ctrlKey || event.metaKey)) commentForm.requestSubmit();
+  else if (event.key === 'Escape') cancelComment();
+  else return;
+  event.preventDefault();
+  event.stopPropagation();
+});
+const commentActions = {
+  show: openComment,
+  edit(chapter, id) {
+    leaveComment();
+    const item = records().get(chapter);
+    const comment = commentsOf(item).find(entry => entry.id === id);
+    if (!comment) return;
+    chooseComment(id);
+    writeComment({ chapter, comment, words: commentPlaces(item).get(id) ?? comment.words });
+  },
+  done: (chapter, id) => changeComments(chapter, list => list.map(comment => comment.id === id ? { ...comment, done: true } : comment)),
+  open: (chapter, id) => changeComments(chapter, list => list.map(({ done, ...comment }) => done && comment.id !== id ? { ...comment, done } : comment)),
+  delete(chapter, id) {
+    if (window.confirm('Delete this comment for good?')) changeComments(chapter, list => list.filter(comment => comment.id !== id));
+  }
+};
+function changeComments(chapter, change) {
+  hideCommentCard();
+  storeComments(chapter, change(commentsOf(records().get(chapter))));
+}
+for (const place of [byId('inspector-comments'), commentCard]) place.addEventListener('click', event => {
+  const action = event.target.closest('[data-comment-action]')?.dataset.commentAction;
+  if (action === 'cancel') return cancelComment();
+  const { commentId, chapter } = event.target.closest('[data-comment-id]')?.dataset || {};
+  if (action && commentId) commentActions[action]?.(chapter, commentId);
+});
+byId('comments-chapter').onclick = byId('comments-all').onclick = event => {
+  allComments = event.currentTarget.id === 'comments-all';
+  renderComments();
+};
+byId('add-comment').onmousedown = event => event.preventDefault();
+byId('add-comment').onclick = byId('add-comment-item').onclick = startComment;
+
+let cardBefore = ''; // The comment whose card the last touch has closed.
+document.addEventListener('pointerdown', event => {
+  if (!textMenu.contains(event.target)) closeTextMenu();
+  if (commentCard.contains(event.target)) return;
+  cardBefore = commentCard.hidden ? '' : chosenComment;
+  if (writtenComment && commentCard.contains(commentForm)) leaveComment();
+  else hideCommentCard();
+});
+document.addEventListener('keydown', event => {
+  if (event.key !== 'Escape' || commentCard.hidden) return;
+  event.stopPropagation();
+  if (writtenComment) cancelComment();
+  else hideCommentCard();
+}, true);
+window.visualViewport?.addEventListener('resize', placeCommentCard);
+window.visualViewport?.addEventListener('scroll', placeCommentCard);
+for (const pane of editorPanes) {
+  let writing = false;
+  let touched = false;
+  pane.body.addEventListener('pointerdown', event => {
+    writing = document.activeElement === pane.body;
+    touched = event.pointerType === 'touch';
+  });
+  pane.body.addEventListener('click', event => {
+    if (event.ctrlKey || event.metaKey || !window.getSelection().isCollapsed) return;
+    const id = event.target.closest?.('.commented')?.dataset.comment || '';
+    // The second tap on the same words is for the text itself.
+    if (!id || id === cardBefore) return chooseComment('');
+    showComment(id);
+    // Someone who only reads wants to see the comment and not the keyboard.
+    if (touched && !writing) document.activeElement.blur();
+  });
+  pane.body.addEventListener('compositionstart', noteCommentEdges);
+  pane.body.addEventListener('beforeinput', event => { if (!event.isComposing) noteCommentEdges(); });
+  pane.body.addEventListener('compositionend', () => { if (commentEdges.length) edit({ target: pane.body }); });
+  pane.body.addEventListener('input', () => { if (!writtenComment) hideCommentCard(); });
+  pane.body.addEventListener('contextmenu', event => {
+    if (!window.quillwrightDesktop || !canEditDocument(drafts[active])) return;
+    event.preventDefault();
+    openTextMenu(event);
+  });
+}
+
+// The right-click menu in the text. Its lines do the same as those of the Edit menu.
+function openTextMenu({ clientX, clientY }) {
+  editField = null;
+  if (document.activeElement === body) rememberTextSelection(window.getSelection());
+  renderEditCommands();
+  textMenu.hidden = false;
+  placeMenu(textMenu, clientX, clientY);
+  textMenu.querySelector('button').focus({ preventScroll: true });
+}
+function closeTextMenu(back = false) {
+  if (textMenu.hidden) return;
+  textMenu.hidden = true;
+  if (back) focusChapterEditor();
+}
+textMenu.addEventListener('keydown', event => {
+  const choices = [...textMenu.querySelectorAll('button:not(:disabled)')];
+  const step = { ArrowDown: 1, ArrowUp: choices.length - 1 }[event.key];
+  if (step) choices[(choices.indexOf(document.activeElement) + step) % choices.length].focus();
+  else if (['Escape', 'Tab'].includes(event.key)) closeTextMenu(true);
+  else return;
+  event.preventDefault();
+  event.stopPropagation();
+});
+textMenu.addEventListener('click', () => closeTextMenu());
+window.addEventListener('blur', () => closeTextMenu());
 // Each device keeps its own count for each day, words added minus words removed, and OneDrive shares them.
 // "days" holds the novels of all projects together, as versions before 1.2.61 know it. "places" keeps the projects apart,
 // and in each of them the novel, what stands beside it, and the goal of that day.
@@ -19960,7 +20597,7 @@ function announceWritingState(id, acknowledged) {
   writingChannel.postMessage({
     kind:'state', from:writingClient, id, acknowledged, children, outside: isOutside(entries, record), icon: iconName(entries, id, record),
     position: workspace.positions[id],
-    fields:{ kind, title:record.title, body:record.body, rich:record.rich, formatted:record.formatted, projectId:record.projectId, updated:record.updated }
+    fields:{ kind, title:record.title, body:record.body, comments:record.comments || '', rich:record.rich, formatted:record.formatted, projectId:record.projectId, updated:record.updated }
   });
 }
 function publishWritingPatch(id, fields) {
@@ -20028,6 +20665,7 @@ if (writingChannel) writingChannel.onmessage = event => {
   if (!data.fields || !['edit','state'].includes(data.kind)) return;
   const fields = {};
   for (const key of ['title','body']) if (typeof data.fields[key] === 'string') fields[key] = data.fields[key];
+  if (typeof data.fields.comments === 'string') fields.comments = commentsText(commentsOf(data.fields));
   if (typeof data.fields.rich === 'string') {
     fields.rich = sanitizeRich(data.fields.rich);
     fields.formatted = false;
