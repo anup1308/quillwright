@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
-<meta name="application-version" content="1.2.69">
+<meta name="application-version" content="1.2.70">
 <meta name="referrer" content="no-referrer">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; font-src data:; img-src 'self' data: blob:; connect-src https:; worker-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'none'">
 <title>Quillwright</title>
@@ -695,7 +695,7 @@ body.writing-only #trash-undo-notice, body.phone-typing #new-version { display: 
 .chapter-step[data-chapter-step="1"] { grid-area: 1 / 2; }
 .chapter-step[data-chapter-step="1"]::before { transform: translateX(-25%) rotate(-45deg); }
 body.writing-only .chapter-step { display: none; }
-.pane-folder { min-height: 0; overflow: auto; }
+.pane-folder { flex: 1; min-height: 0; overflow: auto; }
 #writing-panes[data-split=side-by-side] {
   grid-template-columns: minmax(0, var(--split-first)) var(--split-divider-size) minmax(0, var(--split-second));
 }
@@ -1868,6 +1868,19 @@ body:not([data-storage-problem]) #layout.focus-mode + #app-footer #show-timer { 
 .card-text { -webkit-line-clamp: 5; }
 .card-text[data-own] { color: var(--ink); }
 
+/* Where a dragged item will go: a line beside, above or below, or the folder it goes into. */
+.folder-children > [draggable=true] .item { cursor: grab; }
+.folder-children > [data-drop] { position: relative; }
+.folder-children > [data-drop]:where(:not([data-drop=inside]))::after { content: ''; position: absolute; z-index: 1; inset: 0; border-radius: 2px; background: var(--accent); }
+.folder-children > [data-drop=left]::after { inset-inline: calc(-.45rem - 1.5px) auto; width: 3px; }
+.folder-children > [data-drop=right]::after { inset-inline: auto calc(-.45rem - 1.5px); width: 3px; }
+.folder-children > [data-drop=before]::after { inset-block: -2px auto; height: 3px; }
+.folder-children > :is([data-drop=after], [data-drop=end])::after { inset-block: auto -2px; height: 3px; }
+.folder-children[data-view=list] > :is([data-drop=before], [data-drop=after])::after { inset-inline-start: calc(var(--depth) * 1.4rem + 1.4rem); }
+.folder-children[data-view=cards] > [data-drop=before]::after { inset-block-start: calc(-.45rem - 1.5px); }
+.folder-children[data-view=cards] > :is([data-drop=after], [data-drop=end])::after { inset-block-end: calc(-.45rem - 1.5px); }
+:is(.folder-children[data-view=cards] > [data-drop=inside] > .item, .folder-children[data-view=list] > [data-drop=inside], .pane-folder[data-drop=inside]) { outline: 2px solid var(--accent); outline-offset: -2px; background: var(--active) !important; }
+
 .folder-children[data-view=list] { --list-columns: minmax(0, 1fr) 8rem 8rem 5rem; --list-indent: 1.05rem; }
 .folder-children[data-view=list] > li { display: grid; grid-template-columns: var(--list-columns); align-items: start; border-bottom: 1px solid var(--line); }
 .list-heading { position: sticky; top: 0; z-index: 2; background: var(--editor-strip); }
@@ -2905,10 +2918,10 @@ async function startQuillwright() {
   <button type="button" id="load-new-version">Load Now</button>
   <button type="button" id="later-new-version">Later</button>
 </section>
-<section id="trash-undo-notice" class="corner-notice" aria-label="Trash activity" hidden>
+<section id="trash-undo-notice" class="corner-notice" aria-label="Last change" hidden>
   <span id="trash-undo-message" role="status" aria-live="polite"></span>
   <button type="button" id="undo-trash-move">Undo</button>
-  <button type="button" id="dismiss-trash-undo" class="icon-button" aria-label="Dismiss Trash notice" title="Dismiss Trash notice"><svg class="format-icon" viewBox="0 0 20 20" fill="none" stroke="currentColor" aria-hidden="true"><path d="m5 5 10 10M15 5 5 15"/></svg></button>
+  <button type="button" id="dismiss-trash-undo" class="icon-button" aria-label="Close this message" title="Close this message"><svg class="format-icon" viewBox="0 0 20 20" fill="none" stroke="currentColor" aria-hidden="true"><path d="m5 5 10 10M15 5 5 15"/></svg></button>
 </section>
 <section id="timer-notice" class="corner-notice" aria-label="Writing timer" hidden>
   <span id="timer-message" role="status"><strong></strong> <span></span></span>
@@ -6556,7 +6569,8 @@ let active = stored.active;
 let projectId = stored.projectId || '';
 const unfiledOption = 'existing-unfiled';
 let unfiledView = stored.unfiledView === true;
-let selectionMode = false;
+let selectionMode = false; // 'keys' when Ctrl or Shift began it, so that a plain click opens again.
+let together; // The pane that shows the ticked items together, and what was open there before.
 let selectionAnchor = '';
 const selectedItems = new Set();
 const collapsedFolders = new Set(stored.collapsedFolders || []);
@@ -7804,7 +7818,8 @@ function canPlace(entries, id, parentId) {
   return canHoldItems(entries, parentId, recordKind(item)) && id !== parentId &&
     !folderTrail(entries, entries.get(parentId)).includes(id);
 }
-function placeItem(id, parentId, beforeId = '') {
+// What was moved is opened, unless a folder is open: that stays, and shows it in its new place.
+function placeItem(id, parentId, beforeId = '', stay = body.hidden) {
   const entries = records();
   if (!canPlace(entries, id, parentId) || beforeId === id) return;
   const item = entries.get(id);
@@ -7834,7 +7849,10 @@ function placeItem(id, parentId, beforeId = '') {
     });
   }
   if (parentId) changeBranch(parentId, false);
-  openDocument(id);
+  if (stay) {
+    rememberWorkspace();
+    show();
+  } else openDocument(id);
   status(auth ? 'Binder order updated · syncing to OneDrive' : 'Binder order saved on this device', 'Reordered');
   queueProjectSync();
 }
@@ -7842,22 +7860,24 @@ function clearDrop() {
   if (markedDrop) delete markedDrop.dataset.drop;
   markedDrop = null;
 }
+// "destination" says where it goes, and which element shows that when it is not "element" itself.
 function bindDrop(element, destination) {
   element.ondragover = event => {
     if (!draggedItem) return;
     const target = destination(event);
+    const mark = target?.element || element;
     if (!target || !canPlace(records(), draggedItem, target.parentId) || target.beforeId === draggedItem) {
       clearDrop();
       return;
     }
     event.preventDefault();
     event.dataTransfer.dropEffect = 'move';
-    if (markedDrop !== element) clearDrop();
-    markedDrop = element;
-    element.dataset.drop = target.mode;
+    if (markedDrop !== mark) clearDrop();
+    markedDrop = mark;
+    mark.dataset.drop = target.mode;
   };
   element.ondragleave = event => {
-    if (markedDrop === element && !element.contains(event.relatedTarget)) clearDrop();
+    if (element.contains(markedDrop) && !element.contains(event.relatedTarget)) clearDrop();
   };
   element.ondrop = event => {
     if (!draggedItem) return;
@@ -7866,13 +7886,11 @@ function bindDrop(element, destination) {
     const id = draggedItem;
     draggedItem = '';
     clearDrop();
-    if (target) placeItem(id, target.parentId, target.beforeId);
+    if (target) undoableMove([id], () => placeItem(id, target.parentId, target.beforeId, target.stay));
   };
 }
-function bindBinderRow(row, entries, id, item) {
-  if (!projectId || !isBinderItem(id, item)) return;
+function bindDrag(row, id) {
   row.draggable = true;
-  row.title = item.kind === 'folder' ? 'Drag to reorder. Drop on a folder to move into it.' : 'Drag to reorder or move into a folder.';
   row.ondragstart = event => {
     if (event.target !== row) return;
     draggedItem = id;
@@ -7883,21 +7901,30 @@ function bindBinderRow(row, entries, id, item) {
     draggedItem = '';
     clearDrop();
   };
+}
+function bindBinderRow(row, entries, id, item) {
+  if (!projectId || !isBinderItem(id, item)) return;
+  bindDrag(row, id);
+  row.title = item.kind === 'folder' ? 'Drag to reorder. Drop on a folder to move into it.' : 'Drag to reorder or move into a folder.';
   bindDrop(row, event => {
-    if (draggedItem === id) return null;
     const bounds = row.getBoundingClientRect();
-    const offset = (event.clientY - bounds.top) / Math.max(bounds.height, 1);
-    const parentId = parentOf(entries, item);
-    // Only folders stand beside Manuscript, so anything else dropped there goes into the folder.
-    if (item.kind === 'folder' && (offset >= .27 && offset <= .73 || !canPlace(entries, draggedItem, parentId))) {
-      return { parentId: id, mode: 'inside' };
-    }
-    if (offset < .5) return { parentId, beforeId: id, mode: 'before' };
-    const siblings = childrenOf(entries, parentId).filter(([key, record]) =>
-      key !== draggedItem && isBinderItem(key, record));
-    const index = siblings.findIndex(([key]) => key === id);
-    return { parentId, beforeId: siblings[index + 1]?.[0], mode: 'after' };
+    return dropBeside(entries, id, (event.clientY - bounds.top) / Math.max(bounds.height, 1));
   });
+}
+// What is dropped on an item goes before or after it, or into it when it is a folder. "offset" is 0 at its beginning and 1 at its end.
+function dropBeside(entries, id, offset) {
+  if (draggedItem === id) return null;
+  const item = entries.get(id);
+  const parentId = parentOf(entries, item);
+  // Only folders stand beside Manuscript, so anything else dropped there goes into the folder.
+  if (item.kind === 'folder' && (offset >= .27 && offset <= .73 || !canPlace(entries, draggedItem, parentId))) {
+    return { parentId: id, mode: 'inside' };
+  }
+  if (offset < .5) return { parentId, beforeId: id, mode: 'before' };
+  const siblings = childrenOf(entries, parentId).filter(([key, record]) =>
+    key !== draggedItem && isBinderItem(key, record));
+  const index = siblings.findIndex(([key]) => key === id);
+  return { parentId, beforeId: siblings[index + 1]?.[0], mode: 'after' };
 }
 const iconLines = {
   rename: 'm4 13 9-9 3 3-9 9H4v-3Zm7-7 3 3',
@@ -7943,11 +7970,14 @@ function itemButton(id, item, pane, entries = records()) {
       return;
     }
     const inBinder = Boolean(button.closest('#documents'));
-    if (inBinder && isBinderItem(id, item) && (selectionMode || event.ctrlKey || event.metaKey || event.shiftKey)) {
+    if (inBinder && isBinderItem(id, item) && (selectionMode === true || event.ctrlKey || event.metaKey || event.shiftKey)) {
+      // The chapter that is open is the first of them.
+      if (!selectionMode && id !== active && recordKind(drafts[active]) === 'document' && binderMenuTrigger(active)) selectedItems.add(selectionAnchor = active);
       selectBinderItem(id, event.shiftKey);
       byId('documents').querySelector('[data-binder-id="' + id + '"] .item')?.focus();
       return;
     }
+    if (inBinder && selectionMode) stopBatchSelection();
     if (inBinder) routeBinderToUnpinnedPane();
     if (inBinder && item.kind === 'folder') {
       if (clickedTwice(id, event)) toggleFolder(id, true);
@@ -8117,7 +8147,7 @@ function renderList() {
   const novelWords = totals.get('') || 0;
   const novelTarget = itemProperties(entries.get(projectId)).wordTarget;
   const novel = wordsTowards(novelWords, novelTarget);
-  manuscript.setAttribute('aria-current', String(Boolean(projectId) && !active));
+  manuscript.setAttribute('aria-current', String(Boolean(projectId) && !active && !togetherIn(activePane)));
   manuscript.setAttribute('aria-label', 'Manuscript, ' + novel);
   manuscript.title = 'What the novel holds: ' + novel + '. You can also drop items here.';
   manuscript.querySelector('.item-words').textContent = novelWords.toLocaleString();
@@ -8216,8 +8246,8 @@ function renderList() {
 function renderChapterSteps(entries) {
   for (const pane of editorPanes) {
     const item = entries.get(pane.id);
-    showIcon(pane.itemIcon.firstElementChild, iconName(entries, pane.id, item));
-    if (pane.id === active) showIcon(byId('picker-icon'), iconName(entries, active, item));
+    showIcon(pane.itemIcon.firstElementChild, paneIcon(entries, pane));
+    if (pane === activePane) showIcon(byId('picker-icon'), paneIcon(entries, pane));
     const order = binderOrder(entries, isTemplate(item) ? templatesId(projectId) : isOutside(entries, item) ? besideManuscript(projectId) : '');
     const current = order.indexOf(pane.id);
     for (const button of pane.steps) {
@@ -8327,7 +8357,9 @@ function updateSelectionCount() {
   const progress = dailyProgress();
   const { today, goal } = progress;
   const count = selected === null ? total + (documentWordCount === 1 ? ' word' : ' words') : selected.toLocaleString() + ' of ' + total + ' words selected';
-  for (const place of [byId('words'), byId('picker-words')]) place.firstElementChild.textContent = count;
+  const several = togetherIn(activePane) ? severalItems() + ' · ' : '';
+  byId('words').firstElementChild.textContent = several + count;
+  byId('picker-words').firstElementChild.textContent = count;
   byId('today').hidden = !goal;
   byId('today').setAttribute('aria-label', todaysWords(progress) + ' today · Writing statistics');
   for (const bar of document.querySelectorAll('.day-bar')) {
@@ -8338,10 +8370,14 @@ function updateSelectionCount() {
   }
   const compact = byId('word-count-short');
   compact.textContent = selected === null ? total : selected.toLocaleString() + '/' + total;
-  byId('words').setAttribute('aria-label', count + ' · ' + todaysWords(progress) + ' today · Writing statistics');
+  byId('words').setAttribute('aria-label', several + count + ' · ' + todaysWords(progress) + ' today · Writing statistics');
 }
 function counts() {
-  documentWordCount = body.hidden ? wordTotals(records()).get(active) || 0 : wordsIn(active, body.innerText);
+  if (body.hidden) {
+    const entries = records();
+    const totals = wordTotals(entries);
+    documentWordCount = (togetherIn(activePane) ? batchRoots(entries) : [active]).reduce((sum, id) => sum + (totals.get(id) || 0), 0);
+  } else documentWordCount = wordsIn(active, body.innerText);
   updateSelectionCount();
 }
 function renderPaneContext(doc, entries) {
@@ -8352,7 +8388,7 @@ function renderPaneContext(doc, entries) {
   byId('words').hidden = byId('picker-words').hidden = !counted;
   byId('toggle-focus').disabled = !isDocument;
   if (!isDocument && inFocusMode()) setFocusMode(false);
-  byId('picker-name').textContent = doc ? label(doc) : projectId ? label(entries.get(projectId)) : 'Quillwright';
+  byId('picker-name').textContent = doc ? label(doc) : togetherIn(activePane) ? severalItems(entries) : projectId ? label(entries.get(projectId)) : 'Quillwright';
   byId('footer-right').hidden = !doc || recordKind(doc) === 'project';
   byId('download').hidden = !isDocument;
   if (counted) counts();
@@ -8368,6 +8404,10 @@ function renderPaneContext(doc, entries) {
 }
 function show() {
   const entries = records();
+  if (together && itemsTogether(entries).length < 2) {
+    leaveTogether();
+    return;
+  }
   setPaneItem(activePane, active);
   const documents = editorPanes.map(pane => {
     if (pane.region.hidden) return;
@@ -8435,6 +8475,11 @@ function editableRecord(id) {
   return draft;
 }
 function openDocument(id, { reveal = true, trackSetup = true, resumePosition } = {}) {
+  // Whatever opens in their place ends the items shown together.
+  if (togetherIn(activePane)) {
+    together = undefined;
+    stopBatchSelection();
+  }
   flushChapterPosition();
   if (isEditorSplit() && splitProject !== paneProjectKey()) restoreSplitChapters(records(), id, true);
   active = id;
@@ -8507,6 +8552,8 @@ function showProject(id, pull = true) {
   const project = entries.get(id);
   const target = project?.kind === 'project' && !project.trashed ? id : '';
   const nextUnfiled = id === unfiledOption;
+  // A sync opens the project again. The Manuscript stays open then, like a chapter or a folder.
+  const stays = projectId === target && unfiledView === nextUnfiled && !active && showsManuscript(entries);
   if (projectId !== target || unfiledView !== nextUnfiled) {
     binderNameSession = undefined;
     closeWordsBar();
@@ -8532,11 +8579,12 @@ function showProject(id, pull = true) {
     doc.kind !== 'project' && visibleRecord(entries, doc) && (doc.projectId || '') === projectId);
   visible.sort(([, a], [, b]) => b.updated.localeCompare(a.updated));
   const previous = lastOpenItems.get(projectId);
-  const selected = visible.find(([docId]) => docId === active) ||
-    visible.find(([docId]) => docId === previous) || visible.find(([, doc]) => !isOutside(entries, doc));
+  const selected = !stays && (visible.find(([docId]) => docId === active) ||
+    visible.find(([docId]) => docId === previous) || visible.find(([, doc]) => !isOutside(entries, doc)));
   const editorSetup = workspace.editorSetups[projectId];
-  const idToOpen = chapterForEditorSetup(entries, selected?.[0] || '', editorSetup);
-  if (idToOpen || (isEditorSplit() && editorPanes.some(pane => pane.id))) {
+  const idToOpen = !together && chapterForEditorSetup(entries, selected?.[0] || '', editorSetup);
+  if (together) show();
+  else if (idToOpen || (isEditorSplit() && editorPanes.some(pane => pane.id))) {
     openDocument(idToOpen, { reveal: false, trackSetup: false });
   }
   else if (projectId) openDocument('', { reveal: false, trackSetup: false });
@@ -8650,7 +8698,7 @@ function setBusy(value) {
   renderItemCommands(item);
   renderBatchActions();
   byId('retry-trash-removal').disabled = value;
-  byId('undo-trash-move').disabled = value;
+  renderTrashUndo(records());
   if (binderMenuId) renderBinderMenu();
   updateReplaceControls();
   refreshSyncDisplay();
@@ -11370,7 +11418,7 @@ function moveItem(id, value) {
   if (item.kind === 'folder' && (destination !== origin || parentId === id || folderTrail(entries, parent).includes(id))) return false;
   if (destination === origin && parentOf(entries, item) === parentId) return false;
   if (destination === origin && isBinderItem(id, item)) {
-    placeItem(id, parentId);
+    undoableMove([id], () => placeItem(id, parentId));
     return true;
   }
   Object.assign(editableRecord(id), { projectId: destination, parentId, order: undefined, updated: new Date().toISOString(), dirty: true });
@@ -11391,6 +11439,7 @@ byId('open-manuscript').onclick = event => {
     toggleManuscript();
     return;
   }
+  if (selectionMode === 'keys' || together) stopBatchSelection();
   routeBinderToUnpinnedPane();
   openBinderFolder('');
 };
@@ -11456,6 +11505,7 @@ function applyBinderFilters() {
   closeBinderMenu();
   byId('binder').scrollTop = 0;
   renderList();
+  if (together) showTicked();
 }
 binderStatusFilter.onchange = binderColourFilter.onchange = () => {
   selectBinderFilters({ view: '', status: binderStatusFilter.value, colour: binderColourFilter.value });
@@ -12965,19 +13015,21 @@ function undoableTrashItems(entries, project, move) {
     item.projectId === project && item.trashed && item.trashMove?.id === move && !unavailableParent(entries, item));
 }
 function renderTrashUndo(entries) {
-  const change = undoableRearrangement(entries);
+  const last = undoableRearrangement(entries);
+  const change = last?.quiet ? undefined : last;
   const move = !change && projectId && latestTrashMove(entries, projectId);
   const items = move && !dismissedTrashMoves.has(move.id) ? undoableTrashItems(entries, projectId, move.id) : [];
   const notice = byId('trash-undo-notice');
   notice.hidden = !change && !items.length;
   visibleTrashUndo = change || (items.length ? { project: projectId, id: move.id } : undefined);
   if (!visibleTrashUndo) return;
+  byId('undo-trash-move').disabled = busy && !isMove(change);
   const message = change ? change.message : items.length === 1 ? 'Moved “' + label(items[0][1]) + '” to Trash.' : 'Moved ' + items.length + ' items to Trash.';
   const caption = byId('trash-undo-message');
   if (caption.textContent !== message) caption.textContent = caption.title = message;
 }
 byId('dismiss-trash-undo').onclick = () => {
-  if (visibleTrashUndo && visibleTrashUndo === rearranged) rearranged = undefined;
+  if (visibleTrashUndo && visibleTrashUndo === rearranged) rearranged.quiet = true;
   else if (visibleTrashUndo) dismissedTrashMoves.add(visibleTrashUndo.id);
   renderTrashUndo(records());
 };
@@ -13718,14 +13770,18 @@ let chapterPickerOrigin;
 
 function previousChapterJump(entries) {
   return chapterJumps.get(paneProjectKey())?.findLast(jump =>
-    jump && (jump.id ? availablePaneItem(entries, jump.id) : showsManuscript(entries)));
+    jump && (jump.items ? itemsLeft(entries, jump).length > 1 : jump.id ? availablePaneItem(entries, jump.id) : showsManuscript(entries)));
+}
+function itemsLeft(entries, jump) {
+  return jump.items.filter(id => availablePaneItem(entries, id));
 }
 function renderChapterBack(entries) {
   const jump = previousChapterJump(entries);
   chapterBackButton.hidden = !jump;
-  chapterBackButton.title = jump ? 'Return to ' + (jump.id ? label(entries.get(jump.id)) : 'Manuscript') : '';
+  chapterBackButton.title = jump ? 'Return to ' + (jump.items ? itemsLeft(entries, jump).length + ' items' : jump.id ? label(entries.get(jump.id)) : 'Manuscript') : '';
 }
 function captureChapterJump() {
+  if (togetherIn(activePane)) return { id: '', pane: editorPanes.indexOf(activePane), items: [...selectedItems], mode: selectionMode, back: together.back };
   const doc = drafts[active];
   if (doc ? recordKind(doc) === 'project' : active || !showsManuscript(records())) return;
   let position = workspace.positions[active];
@@ -13766,7 +13822,11 @@ chapterBackButton.onclick = () => {
   activateTextPane(openPane || (preferred && !preferred.region.hidden ? preferred : activePane));
   if (activePane.id !== jump.id) routeBinderToUnpinnedPane();
   if (findIsOpen()) closeFind();
-  openDocument(jump.id, { resumePosition: jump.position });
+  if (jump.items) {
+    for (const id of itemsLeft(records(), jump)) selectedItems.add(id);
+    selectionMode = jump.mode;
+    showTicked(jump.back);
+  } else openDocument(jump.id, { resumePosition: jump.position });
   toggleBinder(false);
   if (body.hidden) activePane.folder.querySelector('[data-item="' + from + '"] .item')?.focus();
   else body.focus({ preventScroll: true });
@@ -15575,7 +15635,7 @@ function renderBatchActions() {
     if (!item || (item.projectId || '') !== projectId || !visibleRecord(entries, item)) selectedItems.delete(id);
   }
   byId('select-items').hidden = !projectId;
-  byId('select-items').setAttribute('aria-pressed', String(selectionMode));
+  byId('select-items').setAttribute('aria-pressed', String(Boolean(selectionMode)));
   byId('selection-tools').hidden = !projectId || !selectionMode;
   byId('selection-count').textContent = selectedItems.size + ' selected';
   for (const id of ['move-selected', 'icon-selected', 'delete-selected']) byId(id).disabled = !selectedItems.size || busy;
@@ -15594,13 +15654,42 @@ function selectBinderItem(id, range) {
   } else if (selectedItems.has(id)) selectedItems.delete(id);
   else selectedItems.add(id);
   selectionAnchor = id;
-  selectionMode = true;
-  renderList();
+  selectionMode ||= 'keys';
+  showTicked();
+}
+// Two or more ticked items are shown together in the middle panel, as if they stood in a folder of their own.
+function togetherIn(pane) { return together?.pane === pane; }
+function itemsTogether(entries) { return projectOrder(entries).filter(id => selectedItems.has(id)); }
+function severalItems(entries = records()) { return itemsTogether(entries).length + ' items'; }
+function showTicked(back) {
+  if (itemsTogether(records()).length < 2) {
+    if (together) leaveTogether();
+    else renderList();
+    return;
+  }
+  if (!together || together.pane.region.hidden) {
+    routeBinderToUnpinnedPane();
+    back ||= captureChapterJump();
+    openDocument('', { reveal: false, trackSetup: false });
+    together = { pane: activePane, back };
+  }
+  show();
+}
+function leaveTogether() {
+  const { pane, back } = together;
+  const id = back && availablePaneItem(records(), back.id) ? back.id : '';
+  together = undefined;
+  if (pane === activePane) openDocument(id, { reveal: false, trackSetup: false, resumePosition: back?.position });
+  else {
+    setPaneItem(pane, id);
+    show();
+  }
 }
 function stopBatchSelection() {
   selectedItems.clear();
   selectionMode = false;
   selectionAnchor = '';
+  if (together) leaveTogether();
 }
 function openBatchMove() {
   const entries = records();
@@ -15622,6 +15711,9 @@ function moveBatch(event) {
   const ids = batchRoots(entries);
   const parentId = byId('batch-destination').value;
   if (!ids.length || !ids.every(id => canPlace(entries, id, parentId))) return;
+  undoableMove(ids, () => moveTicked(entries, ids, parentId));
+}
+function moveTicked(entries, ids, parentId) {
   const moving = new Set(ids);
   const remaining = childrenOf(entries, parentId).filter(([id, entry]) => !moving.has(id) && isBinderItem(id, entry));
   const ranked = remaining.every(([, item], index) =>
@@ -16101,16 +16193,21 @@ function writePaneDocument(pane, doc) {
 }
 // With no chapter open, the editor lists what stands directly in Manuscript, as it does for a folder.
 function showsManuscript(entries) {
-  return Boolean(projectId && !writingId && childrenOf(entries, '').length);
+  return Boolean(projectId && !writingId && (together || childrenOf(entries, '').length));
+}
+function paneIcon(entries, pane) {
+  return togetherIn(pane) ? 'ticked' : iconName(entries, pane.id, entries.get(pane.id));
 }
 function renderPaneItem(pane, doc, entries) {
   const manuscript = !doc && showsManuscript(entries);
   const folder = manuscript || doc?.kind === 'folder';
   const writing = Boolean(doc && !folder);
-  pane.heading.querySelector('.pane-manuscript').hidden = !manuscript;
+  const heading = pane.heading.querySelector('.pane-manuscript');
+  heading.hidden = !manuscript;
+  heading.textContent = togetherIn(pane) ? severalItems(entries) : 'Manuscript';
   const icon = pane.itemIcon;
   icon.hidden = !doc && !manuscript;
-  if (!icon.hidden) showIcon(icon.firstElementChild, iconName(entries, pane.id, doc));
+  if (!icon.hidden) showIcon(icon.firstElementChild, paneIcon(entries, pane));
   icon.disabled = !hasWritingWindow || Boolean(writingId) || !doc?.projectId || !visibleRecord(entries, doc);
   if (doc) {
     const action = 'Open ' + label(doc) + ' in Writing Window';
@@ -16260,7 +16357,7 @@ function applyChapterUndo(action) {
   const history = chapterUndo.get(id);
   const draft = drafts[id];
   const step = history?.[action].at(-1);
-  if (!step && action === 'undo' && canUndoRearrangement()) return undoRearrangement();
+  if (action === 'undo' && canUndoRearrangement() && !(step?.time > rearranged.at)) return undoRearrangement();
   if (!step || !canEditDocument(draft)) return;
   const reverting = action === 'undo';
   if (!sameManuscript(draft, reverting ? step.after : step.before)) {
@@ -17880,6 +17977,7 @@ function setEditorLayout(mode) {
     flushChapterPosition();
     setPaneItem(firstPane, active);
     firstPane.positionId = '';
+    if (togetherIn(secondPane)) together.pane = firstPane;
   }
   applyEditorLayout(mode);
   if (!wasSplit && isEditorSplit()) {
@@ -18041,23 +18139,28 @@ function listHeading() {
 }
 
 function renderPaneFolder(pane, doc, entries) {
-  const children = writingId && writingFolderChildren ? writingFolderChildren : childrenOf(entries, pane.id);
+  const several = togetherIn(pane);
+  const children = writingId && writingFolderChildren ? writingFolderChildren : several ? itemsTogether(entries).map(id => [id, entries.get(id)]) : childrenOf(entries, pane.id);
   const list = pane.folder.querySelector('.folder-children');
   pane.view ||= folderView;
   const view = writingId ? 'cards' : pane.view;
   const chapters = binderOrder(entries, pane.id).filter(id => recordKind(entries.get(id)) === 'document').length;
   pane.folder.querySelector('.folder-empty').hidden = children.length > 0;
-  pane.views.querySelector('.folder-count').textContent = chapters.toLocaleString() + (standsOutside(entries, doc) ? ' page' : ' chapter') + (chapters === 1 ? '' : 's');
+  pane.views.querySelector('.folder-count').textContent = several ? 'Selected in the Binder' : chapters.toLocaleString() + (standsOutside(entries, doc) ? ' page' : ' chapter') + (chapters === 1 ? '' : 's');
   for (const button of pane.views.querySelectorAll('button')) button.setAttribute('aria-pressed', String(button.dataset.folderView === view));
-  const rows = view === 'list' ? listedItems(entries, children) :
+  // In the list a ticked folder shows what is in it, so that is not listed a second time.
+  const roots = several && new Set(batchRoots(entries));
+  const rows = view === 'list' ? listedItems(entries, several ? children.filter(([id]) => roots.has(id)) : children) :
     children.map(([id, item]) => ({ id, item, beginning: item.synopsis || cardBeginning(entries, id, item) }));
   // Drawn again only when it shows something else, so pictures and the place on the screen stay as they are.
-  const shows = JSON.stringify([view, pane.id, rows.map(({ id, item, ...more }) => [id, item.kind, item.title, iconName(entries, id, item), view === 'cards' && [item.pictures || '', Boolean(item.synopsis)], more])]);
+  const shows = JSON.stringify([view, pane.id, several, rows.map(({ id, item, ...more }) => [id, item.kind, item.title, iconName(entries, id, item), view === 'cards' && [item.pictures || '', Boolean(item.synopsis)], more])]);
   if (list.dataset.shows !== shows) {
     list.dataset.shows = shows;
     list.dataset.view = view;
     list.replaceChildren(...(view === 'list' ? [...(rows.length ? [listHeading()] : []), ...rows.map(row => listRow(row, pane, entries))] :
       rows.map(({ id, item, beginning }) => folderCard(id, item, pane, entries, doc?.projectId, beginning))));
+    // With a finger the same movement scrolls. There the Move window does it.
+    if (!several && !writingId && !touchScreen.matches) for (const row of list.querySelectorAll('[data-item]')) bindDrag(row, row.dataset.item);
   }
   for (const row of list.querySelectorAll('[data-item]')) row.querySelector('.item').setAttribute('aria-current', String(row.dataset.item === active));
   if (view === 'list') fillList(list, entries);
@@ -18070,6 +18173,22 @@ function renderOpenFolders() {
   for (const pane of open) renderPaneFolder(pane, entries.get(pane.id), entries);
   if (open.includes(activePane)) counts();
 }
+// The card or line next to the pointer says where a dragged item goes, so the gaps between them count too.
+function dropInFolder(pane, { clientX, clientY }) {
+  if (togetherIn(pane)) return null;
+  const list = pane.folder.querySelector('.folder-children');
+  const rows = [...list.querySelectorAll('[data-item]')].map(row => ({ row, at: row.getBoundingClientRect() }));
+  const last = rows.at(-1);
+  if (!last) return { parentId: pane.id, mode: 'inside', stay: true };
+  const sideBySide = list.dataset.view === 'cards' && getComputedStyle(list).gridTemplateColumns.includes(' ');
+  const mode = name => sideBySide ? { before: 'left', after: 'right' }[name] || name : name;
+  if (clientY > last.at.bottom) return { parentId: pane.id, mode: sideBySide ? 'right' : 'end', element: last.row, stay: true };
+  const away = ({ at }) => Math.hypot(Math.max(at.left - clientX, 0, clientX - at.right), Math.max(at.top - clientY, 0, clientY - at.bottom));
+  const { row, at } = rows.reduce((nearest, next) => away(next) < away(nearest) ? next : nearest);
+  const target = dropBeside(records(), row.dataset.item, sideBySide ? (clientX - at.left) / at.width : (clientY - at.top) / at.height);
+  return target && { ...target, mode: mode(target.mode), element: row, stay: true };
+}
+for (const pane of editorPanes) bindDrop(pane.folder, event => dropInFolder(pane, event));
 for (const pane of editorPanes) pane.views.onclick = event => {
   const view = event.target.closest('[data-folder-view]')?.dataset.folderView;
   if (!view) return;
@@ -19644,7 +19763,7 @@ function renderEditCommands() {
   const selected = field ? field.selectionStart !== field.selectionEnd : selectionInEditor(range) && !range.collapsed;
   const history = chapterUndo.get(active);
   const enabled = {
-    undo: writable && Boolean(field || history?.undo.length || canUndoRearrangement()),
+    undo: field ? writable : Boolean(canFormat && history?.undo.length || canUndoRearrangement()),
     redo: writable && Boolean(field || history?.redo.length),
     cut: writable && selected, copy: (field || hasDocument) && selected,
     paste: writable, 'paste-plain': writable, 'paste-preview': canFormat, 'select-all': field || hasDocument,
@@ -19724,6 +19843,7 @@ document.addEventListener('click', event => {
   const field = activeEditField();
   if (field) field.focus({ preventScroll: true });
   else {
+    if (editAction === 'undo' && body.hidden) undoRearrangement();
     if (body.hidden || byId('editor').hidden) return;
     showPhoneWorkspace('editor');
     focusChapterEditor();
@@ -19775,7 +19895,7 @@ function countWords(text) {
 }
 function writingStats() {
   const entries = records();
-  const text = (body.hidden ? binderOrder(entries, active).map(id => entries.get(id).body || '').join('\n') : body.innerText).replace(/\r\n?/g,'\n');
+  const text = (body.hidden ? (togetherIn(activePane) ? batchRoots(entries).flatMap(id => [id, ...binderOrder(entries, id)]) : binderOrder(entries, active)).map(id => entries.get(id).body || '').join('\n') : body.innerText).replace(/\r\n?/g,'\n');
   const trimmed = text.trim();
   return {
     words: countWords(text),
@@ -20164,7 +20284,7 @@ const joinBreak = byId('join-break');
 const joinBreakKey = 'quillwright-join-break';
 let splitPlan;
 let joiningIds = [];
-let rearranged; // The last split or join, as long as it can be undone.
+let rearranged; // The last split, join or move, as long as it can be undone. It knows the one before it.
 
 function canJoin(entries, id) {
   const item = entries.get(id);
@@ -20267,7 +20387,7 @@ function rearrange(changes, moves) {
   write(true);
   persist();
   for (const { id, fields } of changes) {
-    chapterUndo.delete(id);
+    if ('body' in fields || 'trashed' in fields) chapterUndo.delete(id);
     if (fields.trashed) closeWritingWindow(id);
     else announceWritingState(id);
   }
@@ -20276,8 +20396,9 @@ function rearrange(changes, moves) {
 }
 // The way back: every field as it was, and a chapter that was not there before goes to Trash.
 function rememberRearranged(message, chapter, changes, moves, before) {
+  if (rearranged) rearranged.quiet = true;
   rearranged = {
-    project: projectId, message, chapter,
+    project: projectId, message, chapter, at: performance.now(), previous: rearranged,
     changes: changes.map(({ id, fields }) => ({ id, fields: before.get(id) ?
       Object.fromEntries(Object.keys(fields).map(key => [key, before.get(id)[key]])) : { trashed: true } })),
     moves: moves.map(({ from, to, start, end, low, high, shift }) => ({ from: to, to: from, start: low, end: high, low: start, high: end, shift: -shift })),
@@ -20285,7 +20406,27 @@ function rememberRearranged(message, chapter, changes, moves, before) {
   };
   return message;
 }
-// It can be undone until one of the chapters is changed again.
+// A move only changes where things stand, so it can be taken back during a sync, and whatever is open stays open.
+function isMove(action) { return Boolean(action) && !action.chapter; }
+function undoableMove(ids, move) {
+  const places = entries => new Map([...entries].filter(([, item]) => item.projectId === projectId)
+    .map(([id, item]) => [id, { parentId: parentOf(entries, item), order: item.order }]));
+  const before = places(records());
+  move();
+  const entries = records();
+  const changes = [...places(entries)].map(([id, fields]) => ({ id, fields }))
+    .filter(({ id, fields }) => before.has(id) && Object.keys(fields).some(key => fields[key] !== before.get(id)[key]));
+  if (!changes.length) return;
+  rememberRearranged((ids.length > 1 ? ids.length + ' items were' : '“' + label(entries.get(ids[0])) + '” was') + ' moved.', '', changes, [], before);
+  const action = rearranged;
+  // The message goes by itself. Ctrl+Z and Edit > Undo still work then.
+  setTimeout(() => {
+    action.quiet = true;
+    renderTrashUndo(records());
+  }, 15000);
+  renderTrashUndo(entries);
+}
+// It can be undone until one of the chapters is changed again, and only when nothing would end up in Trash or inside itself.
 function undoableRearrangement(entries = records()) {
   if (!rearranged || rearranged.project !== projectId) return;
   const same = rearranged.after.every(([id, fields]) => {
@@ -20293,27 +20434,36 @@ function undoableRearrangement(entries = records()) {
     return item && Boolean(item.trashed) === Boolean(fields.trashed) &&
       Object.entries(fields).every(([key, value]) => (item[key] || '') === (value || ''));
   });
-  if (!same) rearranged = undefined;
+  if (!same || !rearranged.changes.every(({ id, fields }) => !('parentId' in fields) || canPlace(entries, id, fields.parentId))) rearranged = undefined;
   return rearranged;
 }
-// Ctrl+Z in one of its chapters does the same as the Undo button.
+// Ctrl+Z in one of its chapters, or while a folder is open, does the same as the Undo button.
 function canUndoRearrangement() {
-  return Boolean(undoableRearrangement()?.changes.some(({ id }) => id === active));
+  return Boolean(undoableRearrangement()?.changes.some(({ id }) => body.hidden || id === active));
 }
 function undoRearrangement() {
   const action = undoableRearrangement();
-  if (!action || busy) return false;
-  rearranged = undefined;
+  if (!action || busy && !isMove(action)) return false;
   try { rearrange(action.changes, action.moves); }
   catch (error) {
     fail(error);
     return false;
   }
-  routeBinderToUnpinnedPane();
-  openDocument(action.chapter);
+  rearranged = action.previous;
+  if (isMove(action)) show();
+  else {
+    routeBinderToUnpinnedPane();
+    openDocument(action.chapter);
+  }
   status('Put back as it was.', 'Restored');
   return true;
 }
+document.addEventListener('keydown', event => {
+  if (event.key.toLowerCase() !== 'z' || !(event.ctrlKey || event.metaKey) || event.altKey || event.shiftKey || event.defaultPrevented || event.isComposing ||
+      event.target.closest?.('input, textarea, select, [contenteditable=true]') || document.querySelector('dialog[open]') || !canUndoRearrangement()) return;
+  event.preventDefault();
+  undoRearrangement();
+});
 async function snapshotBefore(id, action) {
   try { await writeSnapshots([newSnapshot(id, ', before ' + action)]); }
   catch { throw new Error('The snapshot could not be saved, so nothing was changed.'); }
