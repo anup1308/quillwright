@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
-<meta name="application-version" content="1.2.67">
+<meta name="application-version" content="1.2.68">
 <meta name="referrer" content="no-referrer">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; font-src data:; img-src 'self' data: blob:; connect-src https:; worker-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'none'">
 <title>Quillwright</title>
@@ -1792,6 +1792,57 @@ body.comment-open .writing-text { padding-block-end: var(--comment-card); }
   .time-row input.time-when { justify-self: stretch; width: auto; margin: 0 0 .7rem 1.35rem; }
   :is(#inspector-story-time, #inspector-born) { min-height: 42px; }
 }
+#book-pages { display: grid; grid-template-columns: 13rem minmax(0, 1fr); gap: 1rem; }
+#book-cover { display: grid; place-items: center; width: 11rem; height: 17.6rem; margin-inline: auto; border-radius: 4px; overflow: hidden; background: var(--panel); box-shadow: 0 1px 6px var(--menu-shadow); }
+#book-cover > * { max-width: 100%; max-height: 100%; min-height: 0; }
+#book-cover[data-waiting]::after { content: 'On its way from OneDrive'; grid-area: 1 / 1; padding: 1rem; color: var(--muted); text-align: center; }
+#book-pages .row { flex-wrap: nowrap; justify-content: center; white-space: nowrap; margin-block-start: .5rem; }
+#book-pages label { display: grid; gap: .2rem; margin-block-end: .6rem; }
+#book-pages input { width: 100%; }
+#choose-cover { color: var(--accent); font-weight: 600; }
+#book-message { color: var(--danger); }
+@media screen and (max-width: 650px) {
+  #book-dialog { width: calc(100vw - .8rem); max-width: none; max-height: calc(100dvh - .8rem); padding: .8rem; }
+  #book-dialog :is(button, input) { min-height: 44px; }
+  #book-dialog input { font-size: var(--mobile-input-font-size); }
+  #book-pages { grid-template-columns: minmax(0, 1fr); gap: .6rem; }
+  #book-cover { width: 8rem; height: 12.8rem; }
+}
+#writing-footer { grid-template-columns: minmax(var(--footer-zoom-width), 1fr) auto minmax(0, max-content); }
+#writing-footer > #words { grid-column: 3; }
+#show-timer { display: flex; grid-area: 1 / 2; align-items: center; align-self: center; gap: .45rem; min-width: 0; min-height: 0; margin-inline-end: .5rem; padding: .08rem .6rem; border: 0; border-radius: 99px; background: var(--active); color: var(--ink); white-space: nowrap; }
+#show-timer .goal-bar { width: 2.8rem; }
+:is(#show-timer, #picker-timer, #timer-left, .pane-timer) { font-variant-numeric: tabular-nums; }
+@container writing-footer (max-width: 30rem) { #layout:not(.focus-mode) + #app-footer #show-timer .goal-bar { display: none; } }
+@container writing-footer (max-width: 22rem) { #layout:not(.focus-mode) + #app-footer #show-timer .timer-words { display: none; } }
+/* Focus Mode keeps one thing at the bottom: the words, or the timer while it runs. */
+body:not([data-storage-problem]) #layout.focus-mode + #app-footer #show-timer { grid-column: 1 / -1; justify-self: center; margin: 0; background: none; color: inherit; }
+#layout.focus-mode + #app-footer #show-timer:not([hidden]) ~ #words { display: none; }
+#picker-timer { color: var(--ink); font-weight: 600; }
+#picker-words:has(#picker-timer:not([hidden])) > :not(#picker-timer) { display: none; }
+.pane-timer { grid-area: 1 / 5; min-height: 36px; padding-inline: .6rem; border: 0; background: none; color: var(--muted); }
+#timer-dialog { width: min(27rem, calc(100vw - 1.25rem)); }
+#timer-dialog .view-choice { margin-inline-end: .4rem; }
+#timer-dialog .view-choice input { width: 4.2rem; margin: 0; border: 0; border-inline-start: 1px solid var(--line); border-radius: 0; text-align: center; appearance: textfield; }
+#timer-dialog .view-choice input::-webkit-inner-spin-button { display: none; }
+#timer-dialog .view-choice button + button { border-inline-start: 1px solid var(--line); }
+#timer-for { margin-block: .2rem .4rem; }
+#timer-now { margin-block: .4rem 1rem; }
+#timer-left { font-size: 1.9rem; font-weight: 650; }
+#timer-so-far { display: block; color: var(--muted); }
+#timer-notice { inset-inline: 0; width: max-content; margin-inline: auto; gap: .5rem; padding: .45rem .5rem .45rem .9rem; border-radius: 9px; }
+#timer-message { margin-inline-end: .5rem; }
+#timer-again { color: var(--accent); font-weight: 600; }
+#timer-notice button { flex: none; }
+:is(#new-version, #trash-undo-notice):not([hidden]) ~ #timer-notice { inset-block-end: calc(var(--below-notices) + 3.2rem); }
+@media screen and (max-width: 650px) {
+  #timer-dialog :is(button, input), #timer-notice button { min-height: 44px; }
+  #timer-dialog .view-choice button { padding-inline: .7rem; }
+  #timer-dialog .view-choice input { width: 3.6rem; font-size: var(--mobile-input-font-size); }
+  #timer-message > * { display: block; }
+  /* While someone types it stands at the top, because the line being written is mostly at the bottom. */
+  body.phone-typing #timer-notice { inset-block: calc(var(--typing-top, 0px) + var(--slim-bar-height) + .3rem) auto; }
+}
 </style>
 <!--
 Source Sans 3
@@ -2346,6 +2397,7 @@ async function startQuillwright() {
       <button id="read-manuscript" disabled>Read Manuscript</button>
       <button type="button" id="read-aloud"><span>Read Aloud</span><kbd aria-hidden="true">Ctrl+Alt+R</kbd></button>
       <button type="button" data-view="#words" aria-haspopup="dialog">Writing Statistics</button>
+      <button type="button" id="open-timer" aria-haspopup="dialog">Writing Timer…</button>
       <button type="button" id="overused-words" aria-haspopup="dialog" disabled>Overused Words</button>
       <button type="button" data-view="#toggle-focus" class="menu-section">Focus Mode</button>
       <button type="button" data-view="#toggle-inspector">Details Panel</button>
@@ -2376,7 +2428,7 @@ async function startQuillwright() {
   <div class="topbar-tools">
     <button type="button" id="go-back-chapter" hidden><svg class="format-icon" viewBox="0 0 20 20" fill="none" stroke="currentColor" aria-hidden="true"><path d="m12 5-5 5 5 5"/></svg>Go Back</button>
     <button type="button" id="open-chapter-picker" aria-haspopup="dialog" title="Go to Chapter (Ctrl+K)" disabled>
-      <span id="picker-chapter"><span class="glyph" id="picker-icon" aria-hidden="true"></span><span id="picker-name"></span></span><span class="menu-chevron" aria-hidden="true"></span><small id="picker-words"><span></span><span class="day-bar" aria-hidden="true" hidden></span></small>
+      <span id="picker-chapter"><span class="glyph" id="picker-icon" aria-hidden="true"></span><span id="picker-name"></span></span><span class="menu-chevron" aria-hidden="true"></span><small id="picker-words"><span></span><span class="day-bar" aria-hidden="true" hidden></span><span id="picker-timer" hidden></span></small>
     </button>
     <button type="button" id="phone-onedrive" class="icon-button onedrive-indicator" aria-label="OneDrive" aria-haspopup="dialog"><span class="onedrive-icon" aria-hidden="true"><svg class="format-icon" viewBox="0 0 20 20" fill="none" stroke="currentColor"><path d="M5.5 15.5a3.5 3.5 0 0 1-.6-6.9 5.2 5.2 0 0 1 9.8-.9 3.9 3.9 0 0 1 .3 7.8z"/></svg></span></button>
     <div class="workspace-actions">
@@ -2558,6 +2610,7 @@ async function startQuillwright() {
               <button type="button" class="pane-item-icon" aria-label="Open Writing Window" hidden disabled><span class="glyph" aria-hidden="true"></span></button>
               <span class="writing-title pane-manuscript" hidden>Manuscript</span>
               <input id="title" class="writing-title" aria-label="Chapter title" maxlength="180" placeholder="Untitled">
+              <button type="button" class="pane-timer slim-only" aria-haspopup="dialog" hidden></button>
               <button type="button" class="finish-typing">Done</button>
               <details id="editor-layout" class="command-menu">
                 <summary class="icon-button" aria-label="Split editor layout" title="Split editor layout"><svg class="format-icon" viewBox="0 0 20 20" fill="none" stroke="currentColor" aria-hidden="true"><rect x="3" y="4.5" width="14" height="11" rx="1.25"/><path class="split-across" d="M10 4.5v11"/><path class="split-down" d="M3 10h14"/></svg></summary>
@@ -2586,6 +2639,7 @@ async function startQuillwright() {
               <button type="button" class="pane-item-icon" aria-label="Open Writing Window" hidden disabled><span class="glyph" aria-hidden="true"></span></button>
               <span class="writing-title pane-manuscript" hidden>Manuscript</span>
               <input id="split-title" class="writing-title" aria-label="Second chapter title" maxlength="180" placeholder="Untitled">
+              <button type="button" class="pane-timer slim-only" aria-haspopup="dialog" hidden></button>
               <button type="button" class="finish-typing">Done</button>
             </div>
             <p class="template-note" hidden><span><strong>Template.</strong> New pages start with this text.</span> <button type="button">Done</button></p>
@@ -2732,6 +2786,7 @@ async function startQuillwright() {
         <option value="1.75">175%</option><option value="2">200%</option>
       </select>
     </div>
+    <button id="show-timer" type="button" title="Writing timer" aria-haspopup="dialog" hidden><span class="goal-bar" aria-hidden="true"></span><span><span class="timer-left"></span><span class="timer-words"></span></span></button>
     <button id="words" type="button" title="Writing statistics"><span id="word-count-full"></span><span id="word-count-short" aria-hidden="true">0</span><span class="day-bar" aria-hidden="true" hidden></span></button>
   </div>
   <div id="footer-right" class="toolbar-strip" role="group" aria-label="Item labels" data-overflow="More labels" hidden>
@@ -2759,6 +2814,11 @@ async function startQuillwright() {
   <span id="trash-undo-message" role="status" aria-live="polite"></span>
   <button type="button" id="undo-trash-move">Undo</button>
   <button type="button" id="dismiss-trash-undo" class="icon-button" aria-label="Dismiss Trash notice" title="Dismiss Trash notice"><svg class="format-icon" viewBox="0 0 20 20" fill="none" stroke="currentColor" aria-hidden="true"><path d="m5 5 10 10M15 5 5 15"/></svg></button>
+</section>
+<section id="timer-notice" class="corner-notice" aria-label="Writing timer" hidden>
+  <span id="timer-message" role="status"><strong></strong> <span></span></span>
+  <button type="button" id="timer-again"></button>
+  <button type="button" id="timer-done">Done</button>
 </section>
 <button type="button" id="open-name" hidden></button>
 <section id="comment-card" aria-label="Comment" hidden></section>
@@ -3215,7 +3275,19 @@ async function startQuillwright() {
       <p id="month-legend" aria-hidden="true">Less <i data-level="1"></i><i data-level="2"></i><i data-level="3"></i><i data-level="4"></i> <span></span></p>
     </section>
   </div>
-  <div class="row" id="stats-foot"><button type="button" id="open-goals" aria-haspopup="dialog">Goals…</button><button id="stats-close" autofocus>Close</button></div>
+  <div class="row" id="stats-foot"><button type="button" id="open-goals" aria-haspopup="dialog">Goals…</button><button type="button" id="stats-timer" aria-haspopup="dialog">Writing Timer…</button><button id="stats-close" autofocus>Close</button></div>
+</dialog>
+<dialog class="project-dialog" id="timer-dialog" aria-labelledby="timer-title">
+  <form id="timer-form">
+    <h2 id="timer-title">Writing Timer</h2>
+    <div id="timer-choices">
+      <p id="timer-for">Write for</p>
+      <span class="view-choice" role="group" aria-labelledby="timer-for"><button type="button" data-timer-minutes="15">15</button><button type="button" data-timer-minutes="25">25</button><button type="button" data-timer-minutes="45">45</button><button type="button" data-timer-minutes="60">60</button><input id="timer-minutes" type="number" min="1" max="600" step="1" inputmode="numeric" placeholder="…" aria-label="Another number of minutes"></span>minutes
+      <p class="hint">Your words are counted while the time runs.</p>
+    </div>
+    <p id="timer-now" hidden><span id="timer-left"></span> left <span id="timer-so-far"></span></p>
+    <div class="row"><button type="submit" class="primary" id="start-timer">Start</button><button type="button" class="primary" id="stop-timer" hidden>Stop</button><button type="button" id="close-timer">Cancel</button></div>
+  </form>
 </dialog>
 <dialog class="project-dialog" id="words-dialog" aria-labelledby="words-title">
   <h2 id="words-title">Overused Words</h2>
@@ -3373,7 +3445,27 @@ async function startQuillwright() {
   <label id="compile-options"><input id="compile-page-breaks" type="checkbox">Start each subsequent chapter on a new page</label>
   <label id="compile-keep"><input id="compile-keep-draft" type="checkbox"><span>Also keep the novel as <span id="compile-keep-name"></span></span></label>
   <p id="compile-pdf-hint" class="hint" hidden>For PDF, choose Save as PDF in your browser’s print menu.</p>
-  <div class="row"><button class="primary" id="compile-word">Export Word</button><button id="compile-pdf">Export PDF</button><button id="compile-close">Close</button></div>
+  <div class="row"><button class="primary" id="compile-word">Export Word</button><button id="compile-pdf">Export PDF</button><button id="compile-book" aria-haspopup="dialog">Export E-book…</button><button id="compile-close">Close</button></div>
+</dialog>
+<dialog class="project-dialog" id="book-dialog" aria-labelledby="book-title">
+  <h2 id="book-title">E-book</h2>
+  <div id="book-pages">
+    <div>
+      <div id="book-cover"></div>
+      <div class="row"><button type="button" id="choose-cover">Choose a Picture…</button><button type="button" id="remove-cover">Remove</button></div>
+      <input type="file" id="cover-file" accept="image/*" hidden>
+    </div>
+    <div>
+      <label><span>Title</span><input id="book-title-text" maxlength="180" autocomplete="off"></label>
+      <label><span>Subtitle</span><input id="book-subtitle" maxlength="180" autocomplete="off" placeholder="A novel"></label>
+      <label><span>Author</span><input id="book-author" maxlength="180" autocomplete="off"></label>
+      <label><span>Dedication</span><input id="book-dedication" maxlength="500" autocomplete="off"></label>
+      <label><span>Rights</span><input id="book-rights" maxlength="300" autocomplete="off" placeholder="© Year and name. All rights reserved."></label>
+      <p class="hint" id="book-about"></p>
+    </div>
+  </div>
+  <p id="book-message" role="alert" hidden></p>
+  <div class="row"><button type="button" class="primary" id="export-book">Export E-book</button><button type="button" id="close-book">Close</button></div>
 </dialog>
 <dialog class="project-dialog" id="drafts-dialog" aria-labelledby="drafts-title">
   <h2 id="drafts-title">Drafts</h2>
@@ -6971,11 +7063,14 @@ function forgetPictures(project) {
   return pictureStorage('readwrite', store => store.delete(IDBKeyRange.bound(project + '/', project + '0')));
 }
 
+// From this device, or else from OneDrive.
+async function pictureHere(project, id, part) {
+  return await findPicture(project, id, part) || (await fetchPicture(project, id).catch(() => false) ? findPicture(project, id, part) : undefined);
+}
 async function fillPicture(image) {
   const { project, picture } = image.dataset;
   if (!smallPictures.has(picture)) {
-    let bytes = await findPicture(project, picture, '/small');
-    if (!bytes && await fetchPicture(project, picture).catch(() => false)) bytes = await findPicture(project, picture, '/small');
+    const bytes = await pictureHere(project, picture, '/small');
     if (bytes && !smallPictures.has(picture)) smallPictures.set(picture, URL.createObjectURL(new Blob([bytes], { type: 'image/jpeg' })));
   }
   const url = smallPictures.get(picture);
@@ -7134,6 +7229,19 @@ function changePictures(id, change) {
   refreshOpenSearch();
 }
 
+// An error says in words that can be shown why a picture was not taken.
+async function takePicture(project, file) {
+  try {
+    const bytes = await drawPicture(file, pictureSide);
+    const picture = { id: await fingerprint(bytes) };
+    await keepPicture(project, picture.id, bytes);
+    return picture;
+  } catch (error) {
+    throw new Error(!(error instanceof TypeError) ? 'Device storage is unavailable or full. “' + file.name + '” was not added.' :
+      '“' + file.name + '” cannot be opened as a picture here. ' + (/\.hei[cf]$/i.test(file.name) ?
+        'Add it on the iPhone, or save it as JPEG first.' : 'Choose a JPEG or PNG picture.'));
+  }
+}
 async function addPictures(files, id, follow = false) {
   if (!takesPictures(records(), id)) {
     status(writingId ? 'Pictures are added in the main window, under Details.' :
@@ -7145,16 +7253,8 @@ async function addPictures(files, id, follow = false) {
   let problem = '';
   status('Adding picture…', 'Adding');
   for (const file of files) {
-    try {
-      const bytes = await drawPicture(file, pictureSide);
-      const picture = { id: await fingerprint(bytes) };
-      await keepPicture(project, picture.id, bytes);
-      added.push(picture);
-    } catch (error) {
-      problem ||= !(error instanceof TypeError) ? 'Device storage is unavailable or full. “' + file.name + '” was not added.' :
-        '“' + file.name + '” cannot be opened as a picture here. ' + (/\.hei[cf]$/i.test(file.name) ?
-          'Add it on the iPhone, or save it as JPEG first.' : 'Choose a JPEG or PNG picture.');
-    }
+    try { added.push(await takePicture(project, file)); }
+    catch ({ message }) { problem ||= message; }
   }
   const entries = records();
   if (project !== projectId || !takesPictures(entries, id)) problem ||= 'The item changed. Add the picture again.';
@@ -7404,7 +7504,10 @@ let fetchingPictures;
 function fetchPictures() {
   fetchingPictures ||= (async () => {
     const kept = new Set(await pictureStorage('readonly', store => store.getAllKeys()));
-    const missing = new Map([...records().values()].flatMap(item => picturesOf(item).map(({ id }) => [pictureKey(item.projectId, id), [item.projectId, id]])));
+    const missing = new Map([...records()].flatMap(([key, item]) => {
+      const project = item.projectId || key; // A project has its cover.
+      return picturesOf(item).map(({ id }) => [pictureKey(project, id), [project, id]]);
+    }));
     const queue = [...missing].filter(([key]) => !kept.has(key)).map(([, picture]) => picture);
     let problems = 0;
     await Promise.all([1, 2, 3].map(async () => {
@@ -9221,7 +9324,7 @@ async function loadRevision(revision) {
 function downloadedHead(id, head) {
   const draft = drafts[id];
   if (!head.rtf || !head.tag || !draft || draft.pictures === undefined || draft.icon === undefined || draft.otherNames === undefined || draft.comments === undefined ||
-      draft.storyTime === undefined || draft.kind === 'project' && (draft.wordChoices === undefined || draft.dayOne === undefined) || draft.dirty || draft.base !== head.id || draft.fileTag !== head.tag || draft.owner !== folder?.drive) return;
+      draft.storyTime === undefined || draft.kind === 'project' && (draft.wordChoices === undefined || draft.dayOne === undefined || draft.book === undefined) || draft.dirty || draft.base !== head.id || draft.fileTag !== head.tag || draft.owner !== folder?.drive) return;
   const authored = draft.authoredRevision?.id === head.id;
   return normalizeCloudDocument(authored ? { ...draft, parentRevision: draft.authoredRevision.parent, sourceDevice } : draft);
 }
@@ -9924,9 +10027,9 @@ async function updateLibrary(restorePosition, follow = true, quick = false) {
       drafts[id] = { ...latest.doc, base: latest.id, owner: folder.drive, dirty: false };
     }
     const kept = drafts[id];
-    // A page kept by an older Quillwright does not know its pictures, its icon, its other names, its comments or its story time yet, and a project not its chosen words or its Day 1.
+    // A page kept by an older Quillwright does not know its pictures, its icon, its other names, its comments or its story time yet, and a project not its chosen words, its Day 1 or its e-book.
     if (kept.base === latest.id && !kept.dirty && kept.comments === undefined && latest.doc.comments) kept.rich = latest.doc.rich;
-    if (kept.base === latest.id) for (const field of ['pictures', 'icon', 'otherNames', 'comments', 'wordChoices', 'storyTime', 'dayOne']) kept[field] ??= latest.doc[field];
+    if (kept.base === latest.id) for (const field of ['pictures', 'icon', 'otherNames', 'comments', 'wordChoices', 'storyTime', 'dayOne', 'book']) kept[field] ??= latest.doc[field];
     if (latest.rtf && kept.base === latest.id && !kept.dirty) {
       kept.fileTag = ['title', 'body', 'rich'].every(field => kept[field] === latest.doc[field]) ? latest.tag : undefined;
     }
@@ -10660,7 +10763,7 @@ function openCompile() {
 }
 function updateCompileSelection() {
   const selected = byId('compile-chapters').querySelectorAll('input:checked').length;
-  byId('compile-word').disabled = byId('compile-pdf').disabled = !selected;
+  byId('compile-word').disabled = byId('compile-pdf').disabled = byId('compile-book').disabled = !selected;
 }
 function selectedCompile() {
   const checkboxes = [...byId('compile-chapters').querySelectorAll('input')];
@@ -10902,7 +11005,7 @@ function wordNumbering(lists) {
   return '<w:numbering xmlns:w="' + wordNamespace + '">' + definitions + instances + '</w:numbering>';
 }
 
-function zipStore(parts) {
+function zipStore(parts, type = wordMimeType) {
   const encoder = new TextEncoder();
   const entryHeaders = [];
   const directory = [];
@@ -10919,9 +11022,9 @@ function zipStore(parts) {
     return value;
   });
   // OOXML is a ZIP package. Store the small XML parts without requiring a library or network request.
-  for (const [filename, xml] of Object.entries(parts)) {
+  for (const [filename, content] of Object.entries(parts)) {
     const name = encoder.encode(filename);
-    const bytes = encoder.encode(xml);
+    const bytes = typeof content === 'string' ? encoder.encode(content) : new Uint8Array(content);
     let crc = 0xffffffff;
     for (const byte of bytes) crc = crcTable[(crc ^ byte) & 0xff] ^ (crc >>> 8);
     crc = (crc ^ 0xffffffff) >>> 0;
@@ -10951,7 +11054,7 @@ function zipStore(parts) {
   end.setUint16(10, directory.length / 2, true);
   end.setUint32(12, directorySize, true);
   end.setUint32(16, offset, true);
-  return new Blob([...entryHeaders, ...directory, end.buffer], { type: wordMimeType });
+  return new Blob([...entryHeaders, ...directory, end.buffer], { type });
 }
 function wordFile(compiled) {
   const body = [wordParagraph([{ text: compiled.title }], 'Title')];
@@ -10999,12 +11102,16 @@ function preparePrint(compiled) {
   });
   document.body.classList.add('compiling');
 }
+// Read while the window still shows the choice, done once the file is there.
+function draftAfterExport(format) {
+  const { project } = compileDraft;
+  const { checked, value: name } = byId('compile-keep-draft');
+  return () => checked && keepDraft(name, 'Exported to ' + format, project).catch(fail);
+}
 async function exportCompile(format) {
   const compiled = selectedCompile();
   if (!compiled.chapters.length) return;
-  const { project } = compileDraft;
-  const { checked, value: name } = byId('compile-keep-draft');
-  const keep = () => checked && keepDraft(name, 'Exported to ' + (format === 'word' ? 'Word' : 'PDF'), project).catch(fail);
+  const keep = draftAfterExport(format === 'word' ? 'Word' : 'PDF');
   if (format === 'word') {
     downloadFile(wordFile(compiled), compiled.title, '.docx');
     byId('compile-keep-draft').checked = false;
@@ -12419,6 +12526,7 @@ function itemProperties(item = {}) {
     storyTime: typeof item.storyTime === 'string' ? item.storyTime.slice(0, byId('inspector-story-time').maxLength) : '',
     dayOne: typeof item.dayOne === 'string' ? item.dayOne.slice(0, byId('day-one-date').maxLength) : '',
     comments: commentsText(commentsOf(item)),
+    book: typeof item.book === 'string' ? item.book.slice(0, 2000) : '',
     wordChoices: typeof item.wordChoices === 'string' ? item.wordChoices.slice(0, 4000) : '',
     wordTarget: Number.isSafeInteger(item.wordTarget) && item.wordTarget > 0 && item.wordTarget <= 100000000 ? item.wordTarget : 0,
     projectEndDate: validProjectEndDate(item.projectEndDate),
@@ -12525,7 +12633,7 @@ function applyItemProperties(id, patch) {
   const entries = records();
   const item = entries.get(id);
   if (!item || (item.kind === 'project' && (id !== projectId ||
-      Object.keys(patch).some(key => !['wordTarget', 'projectEndDate', 'wordChoices', 'dayOne'].includes(key)))) ||
+      Object.keys(patch).some(key => !['wordTarget', 'projectEndDate', 'wordChoices', 'dayOne', 'book', 'pictures'].includes(key)))) ||
       !visibleRecord(entries, item)) return;
   const before = itemProperties(item);
   const after = itemProperties({ ...before, ...patch });
@@ -15133,8 +15241,7 @@ function picturesInBackup({ entries, snapshots = [] }) {
 async function backupFile(backup) {
   const parts = [JSON.stringify(backup).slice(0, -1) + ',"pictures":{'];
   for (const id of picturesInBackup(backup)) {
-    let bytes = await findPicture(backup.project, id);
-    if (!bytes && await fetchPicture(backup.project, id).catch(() => false)) bytes = await findPicture(backup.project, id);
+    const bytes = await pictureHere(backup.project, id);
     if (!bytes) continue;
     const text = await new Promise((resolve, reject) => {
       const reader = new FileReader();
@@ -19455,13 +19562,17 @@ function statsRow([name, value]) {
 function renderWritingStats() {
   const stats = writingStats();
   const { streak } = dailyProgress();
+  const timed = timedWriting();
+  const hours = Math.floor(timed.today / 60);
   renderNovelStats();
   byId('stats-list').replaceChildren(...[
     ['Streak', streak + (streak === 1 ? ' day' : ' days')],
     ['Words',stats.words], ['Characters',stats.characters],
     ['Characters without spaces',stats.noSpaces], ['Paragraphs',stats.paragraphs], ['Sentences',stats.sentences],
-    ['Estimated reading time', stats.words ? Math.max(1,Math.round(stats.words/220)) + ' min' : '0 min']
-  ].flatMap(statsRow));
+    ['Estimated reading time', stats.words ? Math.max(1,Math.round(stats.words/220)) + ' min' : '0 min'],
+    timed.minutes && ['Time today', (hours ? hours + ' h ' : '') + timed.today % 60 + ' min' + (timed.sessions ? ' · ' + timed.sessions + (timed.sessions === 1 ? ' session' : ' sessions') : '')],
+    timed.minutes && ['Words an hour', Math.round(timed.words / timed.minutes * 60)]
+  ].filter(Boolean).flatMap(statsRow));
   byId('open-goals').hidden = Boolean(writingId);
   showMonth(new Date());
 }
@@ -22024,6 +22135,274 @@ function renderStoryTime(doc, entries) {
 }
 storyTimeField.oninput = bornField.oninput = event => applyItemProperties(active, { storyTime: event.target.value });
 storyTimeField.onblur = bornField.onblur = () => renderStoryTime(records().get(active), records());
+// The novel as an e-book. An EPUB is a zip of small web pages, a list of them and a table of contents.
+// What stands on the cover and the first pages is one text in the project, a line for each field. The project's only picture is the cover.
+const bookFields = ['title-text', 'subtitle', 'author', 'dedication', 'rights'].map(name => byId('book-' + name));
+const coverFile = byId('cover-file');
+function bookDetails(entries = records()) {
+  const project = entries.get(projectId);
+  const lines = itemProperties(project).book.split('\n');
+  return bookFields.map((_, i) => lines[i] || (i ? '' : label(project)));
+}
+function typedBook() {
+  return bookFields.map(field => field.value.replace(/\s+/g, ' ').trim());
+}
+function saveBook() {
+  const [title, ...rest] = typedBook();
+  // The name of the project is not kept as a title of its own, so the book follows a new name.
+  const lines = [title === label(records().get(projectId)) ? '' : title, ...rest];
+  applyItemProperties(projectId, { book: lines.some(Boolean) ? lines.join('\n') : '' });
+}
+function showBook() {
+  bookDetails().forEach((text, i) => { bookFields[i].value = text; });
+  const { chapters } = selectedCompile();
+  const words = chapters.reduce((sum, { body }) => sum + countWords(body), 0);
+  byId('book-about').textContent = chapters.length + (chapters.length === 1 ? ' chapter' : ' chapters') + ' · ' + wordAmount(words) +
+    '. Kept with the project, so you write this only once.';
+  sayInBook('');
+  showCover();
+}
+function sayInBook(text) {
+  byId('book-message').textContent = text;
+  byId('book-message').hidden = !text;
+}
+function showCover() {
+  const [picture] = picturesOf(records().get(projectId));
+  byId('book-cover').replaceChildren(picture ? pictureImage(projectId, picture) : madeCover(typedBook()));
+  byId('remove-cover').hidden = !picture;
+}
+async function chooseCover(file) {
+  const project = projectId;
+  const buttons = ['choose-cover', 'remove-cover', 'export-book'].map(id => byId(id));
+  sayInBook('');
+  // A large picture takes a moment. What is pressed meanwhile would work with the old cover.
+  for (const button of buttons) button.disabled = true;
+  try {
+    const picture = await takePicture(project, file);
+    if (project !== projectId) return;
+    applyItemProperties(project, { pictures: picturesText([picture]) });
+    showCover();
+  } catch (error) { sayInBook(error.message); }
+  finally { for (const button of buttons) button.disabled = false; }
+}
+// The size that shops ask for. The letters get smaller until the longest title fits.
+function madeCover([title, subtitle, author]) {
+  const canvas = Object.assign(document.createElement('canvas'), { width: 1600, height: 2560 });
+  const pen = canvas.getContext('2d');
+  const font = getComputedStyle(document.documentElement).getPropertyValue('--writing-font');
+  const widest = 1240;
+  let y = 760;
+  const write = (text, weight, largest, mostLines) => {
+    let size = largest;
+    let lines;
+    do {
+      pen.font = weight + ' ' + size + 'px ' + font;
+      lines = [];
+      for (const word of text.split(' ')) {
+        const longer = lines.length ? lines.at(-1) + ' ' + word : word;
+        if (lines.length && pen.measureText(longer).width <= widest) lines[lines.length - 1] = longer;
+        else lines.push(word);
+      }
+      size -= 8;
+    } while (size > 40 && (lines.length > mostLines || lines.some(line => pen.measureText(line).width > widest)));
+    for (const line of lines) pen.fillText(line, 800, y += size * 1.25, widest);
+  };
+  pen.fillStyle = '#1f5a4c';
+  pen.fillRect(0, 0, 1600, 2560);
+  pen.textAlign = 'center';
+  pen.fillStyle = '#f6f1e2';
+  write(title, 700, 208, 6);
+  pen.fillStyle = '#cfae62';
+  pen.fillRect(530, y + 110, 540, 9);
+  pen.fillStyle = '#f6f1e2';
+  y += 150;
+  if (subtitle) write(subtitle, 400, 92, 2);
+  y = 2230;
+  if (author) write(author, 400, 112, 1);
+  return canvas;
+}
+async function coverBytes(details) {
+  const [picture] = picturesOf(records().get(projectId));
+  if (picture) {
+    const bytes = await pictureHere(projectId, picture.id);
+    if (!bytes) throw new Error('Your cover picture is still on its way from OneDrive. Try again when this device is online.');
+    return bytes;
+  }
+  await document.fonts.load('700 100px ' + getComputedStyle(document.documentElement).getPropertyValue('--writing-font'));
+  return (await new Promise(resolve => madeCover(details).toBlob(resolve, 'image/jpeg', .92))).arrayBuffer();
+}
+
+const bookXml = text => escapeWordXml(text).replace(/"/g, '&quot;');
+const bookMarks = [['bold', 'b'], ['italic', 'i'], ['underline', 'u'], ['strike', 's']];
+// The reader chooses font and size, so of the looks of a line only these four stay. Spaces and breaks at its edges go.
+function bookLine(runs) {
+  const line = runs.map(run => ({ ...run }));
+  while (line.length && (line[0].break || !(line[0].text = line[0].text.trimStart()))) line.shift();
+  while (line.length && (line.at(-1).break || !(line.at(-1).text = line.at(-1).text.trimEnd()))) line.pop();
+  return line.map(run => run.break ? '<br/>' :
+    bookMarks.reduce((text, [name, tag]) => run[name] ? '<' + tag + '>' + text + '</' + tag + '>' : text, bookXml(run.text))).join('');
+}
+function bookList({ style, start }, hasLine) {
+  const { tag, sample } = editorListStyles.get(style);
+  // Three of the bullets have no name that e-readers know.
+  const look = ['diamond', 'dash', 'check'].includes(style) ? "'" + sample + "  '" : style;
+  return '<' + tag + (tag === 'ol' && start !== 1 ? ' start="' + start + '"' : '') + ' style="list-style-type: ' + look + '">' +
+    (hasLine ? '<li>' : '<li style="list-style-type: none">');
+}
+function bookText(chapter) {
+  const lines = [];
+  let empty = 0;
+  for (const { runs, list, format } of chapterParagraphs(chapter, [])) {
+    const text = bookLine(runs);
+    if (!text && !list) { empty++; continue; }
+    lines.push({ text, list, format, empty: lines.length ? empty : 0 });
+    empty = 0;
+  }
+  // An empty line is a pause between two scenes. Where most paragraphs have one after them it is only a habit, and two of them are the pause.
+  const habit = lines.filter(line => line.empty).length * 2 > lines.length - 1;
+  const out = [];
+  const lists = [];
+  const close = depth => {
+    let text = '';
+    while (lists.length > depth) text += '</li></' + editorListStyles.get(lists.pop().style).tag + '>';
+    if (text) out[out.length - 1] += text;
+  };
+  let fresh = true; // The first line of a scene is not indented.
+  for (const { text, list, format, empty: before } of lines) {
+    if (list) {
+      close(list.level + 1);
+      if (lists.length > list.level && lists.at(-1).id !== list.id) close(list.level);
+      if (lists.length > list.level) out[out.length - 1] += '</li><li>';
+      else {
+        if (!lists.length) out.push('');
+        while (lists.length <= list.level) {
+          out[out.length - 1] += bookList(list, lists.length === list.level);
+          lists.push(list);
+        }
+      }
+      out[out.length - 1] += text;
+      fresh = false;
+      continue;
+    }
+    close(0);
+    const gap = before > (habit ? 1 : 0);
+    const place = { center: 'centre', right: 'right' }[format.align];
+    const looks = [place || ((fresh || gap) && !format.indent && 'first'), gap && 'gap'].filter(Boolean).join(' ');
+    out.push('<p' + (looks && ' class="' + looks + '"') + (format.indent ? ' style="margin-left: ' + Number((format.indent / 12).toFixed(2)) + 'em"' : '') + '>' + text + '</p>');
+    fresh = place === 'centre';
+  }
+  close(0);
+  return out.join('\n');
+}
+const bookStyle = `body { margin: 0; }
+section, nav { margin: 0 4%; }
+nav ol { padding-left: 1em; list-style: none; }
+h1 { margin: 2.5em 0 1.8em; font-size: 1.5em; line-height: 1.25; text-align: center; page-break-after: avoid; break-after: avoid; -webkit-hyphens: none; hyphens: none; }
+p { margin: 0; text-align: justify; text-indent: 1.4em; -webkit-hyphens: auto; hyphens: auto; orphans: 2; widows: 2; }
+p.first, p.centre, p.right { text-indent: 0; }
+p.centre { text-align: center; }
+p.right { text-align: right; }
+p + p.centre, p.centre + p.first { margin-top: .8em; }
+p.centre + p.centre { margin-top: 0; }
+p.gap { margin-top: 1.5em !important; }
+section ul, section ol { margin: .6em 0; padding-left: 1.6em; }
+section.cover { margin: 0; text-align: center; }
+.cover img { max-width: 100%; max-height: 100vh; }
+.titlepage, .dedication, .part { text-align: center; }
+.titlepage h1, .part h1 { margin: 38% 0 .5em; font-size: 2em; }
+.titlepage p, .dedication p { text-align: center; text-indent: 0; }
+.titlepage .author { margin-top: 3.5em; font-size: 1.2em; }
+.dedication p { margin-top: 42%; font-style: italic; }
+.copyright-page p { margin-top: 70%; font-size: .9em; text-align: left; text-indent: 0; }
+`;
+const xmlStart = '<?xml version="1.0" encoding="UTF-8"?>\n';
+function bookPage(title, body) {
+  return xmlStart + '<!DOCTYPE html>\n<html xmlns="http://www.w3.org/1999/xhtml" xmlns:epub="http://www.idpf.org/2007/ops" lang="en" xml:lang="en">\n<head><title>' +
+    bookXml(title) + '</title><link rel="stylesheet" type="text/css" href="style.css"/></head>\n<body>\n' + body + '\n</body>\n</html>\n';
+}
+async function bookFile(chapters) {
+  const details = bookDetails();
+  const [title, subtitle, author, dedication, rights] = details;
+  const cover = await coverBytes(details);
+  const pages = [];
+  const add = (name, kind, heading, content) => {
+    pages.push([name + '.xhtml', bookPage(heading, '<section class="' + kind + '" epub:type="' + kind + '">\n' + content + '\n</section>')]);
+    return name + '.xhtml';
+  };
+  const heading = text => '<h1>' + bookXml(text) + '</h1>';
+  add('cover', 'cover', title, '<img src="cover.jpg" alt="Cover"/>');
+  add('title', 'titlepage', title, [heading(title), subtitle && '<p class="subtitle">' + bookXml(subtitle) + '</p>', author && '<p class="author">' + bookXml(author) + '</p>'].filter(Boolean).join('\n'));
+  if (dedication) add('dedication', 'dedication', 'Dedication', '<p>' + bookXml(dedication) + '</p>');
+  if (rights) add('rights', 'copyright-page', 'Rights', '<p>' + bookXml(rights) + '</p>');
+  const contents = [];
+  let parts = 0;
+  chapters.forEach((chapter, index) => {
+    let place = contents;
+    for (const { id, title: name } of chapter.path) {
+      if (place.at(-1)?.id !== id) place.push({ id, name, page: add('part-' + ++parts, 'part', name, heading(name)), inside: [] });
+      place = place.at(-1).inside;
+    }
+    const name = chapter.heading || chapter.title;
+    place.push({ name, page: add('chapter-' + (index + 1), 'chapter', name, [chapter.heading && heading(chapter.heading), bookText(chapter)].filter(Boolean).join('\n')) });
+  });
+  const list = entries => '<ol>' + entries.map(({ name, page, inside }) => '<li><a href="' + page + '">' + bookXml(name) + '</a>' + (inside ? list(inside) : '') + '</li>').join('') + '</ol>';
+  const manifest = [['nav.xhtml', 'application/xhtml+xml" properties="nav'], ['style.css', 'text/css'], ['cover.jpg', 'image/jpeg" properties="cover-image'], ...pages.map(([name]) => [name, 'application/xhtml+xml'])];
+  const key = name => name.replace('.', '-');
+  // The name of its kind must come first, and nothing in the zip is packed.
+  return zipStore({
+    mimetype: 'application/epub+zip',
+    'META-INF/container.xml': xmlStart + '<container version="1.0" xmlns="urn:oasis:names:tc:opendocument:xmlns:container"><rootfiles><rootfile full-path="EPUB/book.opf" media-type="application/oebps-package+xml"/></rootfiles></container>',
+    'EPUB/book.opf': xmlStart + '<package xmlns="http://www.idpf.org/2007/opf" version="3.0" unique-identifier="book-id" xml:lang="en">\n<metadata xmlns:dc="http://purl.org/dc/elements/1.1/">' +
+      '<dc:identifier id="book-id">urn:uuid:' + bookXml(projectId) + '</dc:identifier><dc:title>' + bookXml(title) + '</dc:title><dc:language>en</dc:language>' +
+      (author && '<dc:creator>' + bookXml(author) + '</dc:creator>') + (rights && '<dc:rights>' + bookXml(rights) + '</dc:rights>') +
+      '<meta property="dcterms:modified">' + new Date().toISOString().slice(0, 19) + 'Z</meta><meta name="cover" content="cover-jpg"/></metadata>\n<manifest>' +
+      manifest.map(([name, type]) => '<item id="' + key(name) + '" href="' + name + '" media-type="' + type + '"/>').join('') + '</manifest>\n<spine>' +
+      pages.map(([name]) => '<itemref idref="' + key(name) + '"/>').join('') + '</spine>\n</package>\n',
+    'EPUB/nav.xhtml': bookPage('Contents', '<nav epub:type="toc">\n<h1>Contents</h1>\n' + list(contents) + '\n</nav>'),
+    'EPUB/style.css': bookStyle,
+    'EPUB/cover.jpg': cover,
+    ...Object.fromEntries(pages.map(([name, text]) => ['EPUB/' + name, text]))
+  }, 'application/epub+zip');
+}
+async function exportBook() {
+  const button = byId('export-book');
+  button.disabled = true;
+  sayInBook('');
+  try {
+    saveBook();
+    const file = await bookFile(selectedCompile().chapters);
+    downloadFile(file, bookDetails()[0], '.epub');
+    const keep = draftAfterExport('e-book');
+    byId('compile-keep-draft').checked = false;
+    byId('book-dialog').close();
+    await keep();
+  } catch (error) { sayInBook('The e-book was not made. ' + error.message); }
+  finally { button.disabled = false; }
+}
+byId('compile-book').onclick = () => {
+  showBook();
+  byId('book-dialog').showModal();
+};
+for (const field of bookFields) {
+  field.oninput = () => { if (byId('remove-cover').hidden) showCover(); };
+  field.onchange = () => {
+    saveBook();
+    if (!field.value.trim()) showBook();
+  };
+}
+byId('choose-cover').onclick = () => coverFile.click();
+coverFile.onchange = () => {
+  const [file] = coverFile.files;
+  coverFile.value = '';
+  if (file) chooseCover(file);
+};
+byId('remove-cover').onclick = () => {
+  applyItemProperties(projectId, { pictures: '' });
+  showCover();
+  byId('choose-cover').focus();
+};
+byId('export-book').onclick = exportBook;
+byId('close-book').onclick = () => byId('book-dialog').close();
 // Each device keeps its own count for each day, words added minus words removed, and OneDrive shares them.
 // "days" holds the novels of all projects together, as versions before 1.2.61 know it. "places" keeps the projects apart,
 // and in each of them the novel, what stands beside it, and the goal of that day.
@@ -22035,39 +22414,66 @@ function validProgress({ days, places = {} }) {
   const every = (group, fits) => Boolean(group) && typeof group === 'object' && Object.entries(group).every(([key, value]) => fits(value, key));
   return every(days, (words, day) => dayPattern.test(day) && Number.isSafeInteger(words)) &&
     every(places, (projects, day) => dayPattern.test(day) && every(projects, count => manifestObject(count) &&
-      [count.novel, count.other, count.goal].every(words => words === undefined || Number.isSafeInteger(words))));
+      [count.novel, count.other, count.goal, count.minutes, count.sessions, count.timed].every(words => words === undefined || Number.isSafeInteger(words))));
 }
 // Called before the changed text is kept, so the goal of the day is worked out from what the morning began with.
 function recordWriting(before = '', after = '', item) {
   // The main window counts what is written in a separate writing window.
   if (writingId || before === after) return;
-  const own = workspace.progress[workspace.device];
-  const day = writingDay();
   const project = item.projectId || '';
   const place = isOutside(records(), item) ? 'other' : 'novel';
   const words = countWords(after) - countWords(before);
+  timeWords(words);
+  changeCount(project, writingDay(), count => ({
+    [place]: (count[place] || 0) + words, goal: count.goal ?? (project === projectId ? todaysGoal() : undefined)
+  }), place === 'novel' ? words : undefined);
+}
+// The minutes of the timer, how often it ran, and the words written in them. Versions before 1.2.68 keep them without showing them.
+function countTime(project, day, minutes, words) {
+  changeCount(project, day, count => ({
+    minutes: (count.minutes || 0) + minutes, sessions: (count.sessions || 0) + 1, timed: (count.timed || 0) + words
+  }));
+  rememberWorkspace();
+}
+function changeCount(project, day, change, inNovel) {
+  const own = workspace.progress[workspace.device];
   // What an earlier version has counted today was all in the novel.
   const today = own?.places?.[day] || (own && day in own.days ? { [project]: { novel: own.days[day] } } : {});
   const count = today[project] || {};
-  const goal = count.goal ?? (project === projectId ? todaysGoal() : undefined);
+  const changed = change(count);
   workspace.at = Math.max(Date.now(), workspace.at + 1, (own?.at || 0) + 1);
   workspace.writer = workspace.device;
   workspace.pending = true;
   workspace.progress[workspace.device] = { at: workspace.at, writer: workspace.device,
-    days: { ...own?.days, ...(place === 'novel' ? { [day]: (own?.days[day] || 0) + words } : {}) },
+    days: { ...own?.days, ...(inNovel === undefined ? {} : { [day]: (own?.days[day] || 0) + inNovel }) },
     // ponytail: about 90 bytes for each writing day, 30 KB a year. Put old years together if that is ever felt.
-    places: { ...own?.places, [day]: { ...today, [project]: { ...count, [place]: (count[place] || 0) + words, goal } } } };
+    places: { ...own?.places, [day]: { ...today, [project]: { ...count, ...changed } } } };
 }
 function wordsByDay(everything = Boolean(workspace.goal?.everything)) {
   const total = {};
   for (const { days, places = {} } of Object.values(workspace.progress)) {
     for (const day of new Set([...Object.keys(days), ...Object.keys(places)])) {
       const words = !places[day] ? days[day] : !everything ? places[day][projectId]?.novel :
-        Object.values(places[day]).reduce((sum, { novel = 0, other = 0 }) => sum + novel + other, 0);
+        Object.values(places[day]).flatMap(({ novel, other }) => [novel, other]).reduce((sum, words) => words === undefined ? sum : (sum || 0) + words, undefined);
       if (words !== undefined) total[day] = (total[day] || 0) + words;
     }
   }
   return total;
+}
+// The timer on all devices: today, and how fast the words came in the last thirty days.
+function timedWriting() {
+  const today = writingDay();
+  const sum = { today: 0, sessions: 0, minutes: 0, words: 0 };
+  for (const { places = {} } of Object.values(workspace.progress)) for (const [day, projects] of Object.entries(places)) {
+    if (!(dayNumber(today) - dayNumber(day) <= 30)) continue;
+    for (const [project, { minutes = 0, sessions = 0, timed = 0 }] of Object.entries(projects)) {
+      if (project !== projectId && !workspace.goal?.everything) continue;
+      sum.minutes += minutes;
+      sum.words += timed;
+      if (day === today) { sum.today += minutes; sum.sessions += sessions; }
+    }
+  }
+  return sum;
 }
 // Shared by both devices: the days off (0 is Monday), what counts, and the fixed goal with the day it began. 0 words is no fixed goal.
 const largestGoal = 100000;
@@ -22236,6 +22642,156 @@ if (writingId) window.addEventListener('storage', event => {
   workspace.goal = saved.goal;
   updateSelectionCount();
 });
+// A timer for one sitting of writing. It goes by the clock, so it runs on while the page sleeps or Quillwright is closed.
+// The main window has it, and counts what is written in a separate writing window too.
+const timerKey = 'quillwright-timer';
+const timerChoiceKey = 'quillwright-timer-minutes';
+const timerDialog = byId('timer-dialog');
+const timerNotice = byId('timer-notice');
+const ownMinutes = byId('timer-minutes');
+const timerChoices = [...timerDialog.querySelectorAll('[data-timer-minutes]')];
+let timerChoice = 25;
+let timerTick;
+let timer = writingId ? null : keptTimer();
+function keptTimer() {
+  const kept = read(localStorage, timerKey, null);
+  return manifestObject(kept) && [kept.start, kept.end, kept.minutes, kept.words].every(Number.isSafeInteger) && typeof kept.project === 'string' ? kept : null;
+}
+function keepInTimer(key, value) {
+  try {
+    if (value === null) localStorage.removeItem(key);
+    else localStorage.setItem(key, JSON.stringify(value));
+  } catch { /* It still runs for as long as this page is open. */ }
+}
+function timeWords(words) {
+  if (timer && Date.now() < timer.end) timer.words += words;
+}
+function timeLeft() {
+  const seconds = Math.max(0, Math.ceil((timer.end - Date.now()) / 1000));
+  const two = number => String(number).padStart(2, '0');
+  const minutes = Math.floor(seconds / 60);
+  return (minutes < 60 ? minutes : Math.floor(minutes / 60) + ':' + two(minutes % 60)) + ':' + two(seconds % 60);
+}
+function renderTimer() {
+  const pill = byId('show-timer');
+  const beside = document.querySelectorAll('.pane-timer');
+  pill.hidden = byId('picker-timer').hidden = !timer;
+  for (const button of beside) button.hidden = !timer;
+  byId('timer-choices').hidden = byId('start-timer').hidden = Boolean(timer);
+  byId('timer-now').hidden = byId('stop-timer').hidden = !timer;
+  byId('close-timer').textContent = timer ? 'Close' : 'Cancel';
+  if (!timer) { clearInterval(timerTick); timerTick = undefined; return; }
+  timerTick ||= setInterval(tickTimer, 1000);
+  const left = timeLeft();
+  const words = wordAmount(timer.words);
+  showGoalBar(pill.querySelector('.goal-bar'), Date.now() - timer.start, timer.end - timer.start);
+  pill.querySelector('.timer-left').textContent = left;
+  pill.querySelector('.timer-words').textContent = ' · ' + words;
+  byId('picker-timer').textContent = left + ' · ' + words;
+  byId('timer-left').textContent = left;
+  byId('timer-so-far').textContent = words + ' so far';
+  for (const button of beside) {
+    button.textContent = left;
+    button.setAttribute('aria-label', 'Writing timer, ' + left + ' left');
+  }
+}
+function tickTimer() {
+  if (timer && Date.now() >= timer.end) {
+    const { minutes, words } = timer;
+    endTimer(timer.end);
+    const [first, second] = byId('timer-message').children;
+    first.textContent = minutes + (minutes === 1 ? ' minute is over.' : ' minutes are over.');
+    second.textContent = words < 0 ? 'The text is ' + wordAmount(-words) + ' shorter.' : 'You wrote ' + wordAmount(words) + '.';
+    byId('timer-again').textContent = compactEditor.matches ? 'Again' : 'Another ' + minutes;
+    timerChoice = minutes;
+    timerNotice.hidden = false;
+    timerDialog.close();
+  } else if (timer) {
+    keepInTimer(timerKey, timer);
+    renderTimer();
+  }
+}
+function startTimer(minutes) {
+  const start = Date.now();
+  timer = { start, end: start + minutes * 60000, minutes, words: 0, project: projectId };
+  timerChoice = minutes;
+  timerNotice.hidden = true;
+  keepInTimer(timerChoiceKey, minutes);
+  tickTimer();
+}
+// Less than half a minute is no sitting.
+function endTimer(at) {
+  const { start, words, project } = timer;
+  const minutes = Math.round((at - start) / 60000);
+  timer = null;
+  keepInTimer(timerKey, null);
+  renderTimer();
+  if (minutes) countTime(project, writingDay(new Date(at)), minutes, words);
+}
+function stopTimer() {
+  if (timer) endTimer(Math.min(Date.now(), timer.end));
+}
+function chosenMinutes() {
+  return !ownMinutes.value && ownMinutes.validity.valid ? timerChoice : ownMinutes.validity.valid ? Number(ownMinutes.value) : 0;
+}
+function renderTimerChoice() {
+  const minutes = chosenMinutes();
+  for (const button of timerChoices) button.ariaPressed = String(Number(button.dataset.timerMinutes) === minutes);
+  byId('start-timer').disabled = !minutes;
+}
+let timerCaret;
+function openTimer() {
+  const minutes = read(localStorage, timerChoiceKey, 25);
+  timerChoice = Number.isInteger(minutes) && minutes > 0 && minutes <= 600 ? minutes : 25;
+  ownMinutes.value = timerChoices.some(button => Number(button.dataset.timerMinutes) === timerChoice) ? '' : timerChoice;
+  renderTimerChoice();
+  renderTimer();
+  timerCaret = byFinger() ? undefined : editorFormatRange();
+  timerDialog.showModal();
+}
+for (const button of timerChoices) {
+  button.onclick = () => {
+    timerChoice = Number(button.dataset.timerMinutes);
+    ownMinutes.value = '';
+    renderTimerChoice();
+  };
+}
+ownMinutes.oninput = renderTimerChoice;
+byId('timer-form').onsubmit = event => {
+  event.preventDefault();
+  if (timer || !chosenMinutes()) return;
+  startTimer(chosenMinutes());
+  timerDialog.close();
+};
+byId('stop-timer').onclick = () => {
+  stopTimer();
+  timerDialog.close();
+};
+byId('close-timer').onclick = () => timerDialog.close();
+// On the PC the next key goes into the text again, where the cursor was.
+timerDialog.addEventListener('close', () => {
+  if (!timerCaret || !selectionInEditor(timerCaret)) return;
+  body.focus({ preventScroll: true });
+  getSelection().removeAllRanges();
+  getSelection().addRange(timerCaret);
+});
+byId('timer-again').onclick = () => startTimer(timerChoice);
+byId('timer-done').onclick = () => { timerNotice.hidden = true; };
+for (const button of [byId('open-timer'), byId('show-timer'), ...document.querySelectorAll('.pane-timer')]) button.onclick = openTimer;
+byId('stats-timer').onclick = () => {
+  byId('stats-dialog').close();
+  openTimer();
+};
+// On a phone the time stands inside the button that opens the chapters, so its lower half is for the timer.
+// The place counts, not the part that was hit, because a phone moves a tap to the nearest part that can be pressed.
+byId('open-chapter-picker').addEventListener('click', event => {
+  if (!timer || !event.detail || event.clientY < byId('picker-words').getBoundingClientRect().top) return;
+  event.stopImmediatePropagation();
+  openTimer();
+}, true);
+byId('open-timer').hidden = byId('stats-timer').hidden = Boolean(writingId);
+document.addEventListener('visibilitychange', () => { if (!document.hidden) tickTimer(); });
+renderTimer();
 const writingChannel = window.quillwrightDesktop?.openWritingWindow
   ? new BroadcastChannel('quillwright-desktop-writing-v1') : null;
 const writingClient = uuid();
