@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
-<meta name="application-version" content="1.2.70">
+<meta name="application-version" content="1.2.71">
 <meta name="referrer" content="no-referrer">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; font-src data:; img-src 'self' data: blob:; connect-src https:; worker-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'none'">
 <title>Quillwright</title>
@@ -655,11 +655,12 @@ body.writing-only #trash-undo-notice, body.phone-typing #new-version { display: 
 #format-tools button[aria-pressed=true] { background: var(--active); }
 #preview-text { flex: 1; white-space: pre-wrap; overflow: auto; overflow-wrap: anywhere; padding: .34rem var(--writing-gutter) 1.4rem; font: var(--writing-type-size)/1.75 var(--writing-font); }
 
-.writing-text { zoom: var(--text-zoom, 1); overflow: hidden scroll; scrollbar-gutter: stable; overscroll-behavior-y: contain; white-space: pre-wrap; overflow-wrap: anywhere; }
-.writing-text[data-typewriter] { padding-block: var(--typewriter-inset, .34rem); overflow-anchor: none; }
-.writing-text::-webkit-scrollbar { width: 11px; }
-.writing-text::-webkit-scrollbar-track { background: var(--strip); }
-.writing-text::-webkit-scrollbar-thumb { border: 2px solid var(--strip); border-radius: 6px; background: var(--scroll-thumb); }
+.text-view { zoom: var(--text-zoom, 1); overflow: hidden scroll; scrollbar-gutter: stable; overscroll-behavior-y: contain; }
+.writing-text { white-space: pre-wrap; overflow-wrap: anywhere; }
+.text-view[data-typewriter] { padding-block: var(--typewriter-inset, .34rem); overflow-anchor: none; }
+.text-view::-webkit-scrollbar { width: 11px; }
+.text-view::-webkit-scrollbar-track { background: var(--strip); }
+.text-view::-webkit-scrollbar-thumb { border: 2px solid var(--strip); border-radius: 6px; background: var(--scroll-thumb); }
 .writing-text:empty::before { content: attr(data-placeholder); color: var(--muted); pointer-events: none; }
 .writing-text p, .writing-text ul, .writing-text ol { margin-block: 0; }
 .writing-text > :is(p, div, ul, ol) + :is(p, div, ul, ol) { margin-block-start: .42em; }
@@ -702,7 +703,7 @@ body.writing-only .chapter-step { display: none; }
 #writing-panes[data-split=stacked] {
   grid-template-rows: minmax(0, var(--split-first)) var(--split-divider-size) minmax(0, var(--split-second));
 }
-#writing-panes[data-split=side-by-side] .writing-text {
+#writing-panes[data-split=side-by-side] .text-view {
   padding-inline: clamp(.45rem, 1.45vw, 1.12rem);
 }
 #writing-divider {
@@ -1187,10 +1188,10 @@ body.focus-mode { --menu-row-height: var(--workspace-row-height); }
 body.focus-mode :is(.topbar, .editor-toolbars) { position: absolute; inset: 0 0 auto; z-index: 8; background: var(--strip); }
 body.focus-mode .editor-toolbars { top: var(--menu-row-height); z-index: 7; background: var(--editor-strip); box-shadow: 0 3px 10px var(--menu-shadow); }
 body.focus-mode:not(.focus-menus) :is(.topbar, .editor-toolbars) { visibility: hidden; }
-body.focus-mode .writing-text:not([data-typewriter]) { padding-block-start: 4.5rem; }
-body.focus-mode .writing-text::-webkit-scrollbar-track { background: transparent; }
-body.focus-mode .writing-text::-webkit-scrollbar-thumb { border-color: var(--page); background: var(--line); }
-body.focus-mode .writing-text::-webkit-scrollbar-thumb:hover { background: var(--scroll-thumb); }
+body.focus-mode .text-view:not([data-typewriter]) { padding-block-start: 4.5rem; }
+body.focus-mode .text-view::-webkit-scrollbar-track { background: transparent; }
+body.focus-mode .text-view::-webkit-scrollbar-thumb { border-color: var(--page); background: var(--line); }
+body.focus-mode .text-view::-webkit-scrollbar-thumb:hover { background: var(--scroll-thumb); }
 /* The footer keeps only the words, unless this device is full or OneDrive needs attention. */
 #layout.focus-mode + #app-footer { display: grid; }
 body:not([data-storage-problem]) #layout.focus-mode + #app-footer, body:not([data-storage-problem]) #layout.focus-mode + #app-footer > * { border-color: transparent; background: transparent; }
@@ -1210,7 +1211,7 @@ body.focus-mode #show-menus { pointer-events: none; position: absolute; inset: 0
   #layout.focus-mode { padding-block-start: 2rem; }
   body.focus-mode .editor-toolbars { display: none; }
   body.focus-mode.focus-menus .topbar { display: flex; box-shadow: 0 3px 10px var(--menu-shadow); }
-  body.focus-mode .writing-text:not([data-typewriter]) { padding-block-start: .34rem; }
+  body.focus-mode .text-view:not([data-typewriter]) { padding-block-start: .34rem; }
   body.focus-mode #show-menus { pointer-events: auto; height: 2rem; }
   #show-menus::after { content: ''; position: absolute; inset: .8rem auto auto 50%; width: 2.6rem; height: 4px; border-radius: 2px; background: var(--muted); opacity: .5; transform: translateX(-50%); }
   #show-menus span { z-index: 1; top: .3rem; }
@@ -1461,7 +1462,7 @@ body.history-reader { display: block; height: auto; min-height: 100dvh; overflow
   #pane-tabs [aria-selected="true"] { background: var(--active); box-shadow: inset 0 -2px var(--accent); }
   #writing-panes[data-split]:not([data-split="single"]) { grid-template: minmax(0, 1fr) / minmax(0, 1fr); }
   #writing-panes[data-split]:not([data-split="single"]) :is(#writing-divider, .writing-pane:not([data-active])) { display: none; }
-  #writing-panes[data-split=side-by-side] .writing-text { padding-inline: .85rem; }
+  #writing-panes[data-split=side-by-side] .text-view { padding-inline: .85rem; }
   .writing-pane[data-pinned] .pane-heading::after { content: none; }
   .chapter-step { min-width: 36px; }
   .sync-rows > div { grid-template-columns: minmax(6.25rem, .75fr) minmax(0, 1.5fr); }
@@ -1533,7 +1534,7 @@ body.history-reader { display: block; height: auto; min-height: 100dvh; overflow
 #names-empty { margin: 0; padding: .4rem; }
 /* Only while Ctrl is held over a name. */
 ::highlight(quillwright-name) { color: var(--name); text-decoration: underline; }
-.writing-text.over-name { cursor: pointer; }
+.pane-text.over-name .writing-text { cursor: pointer; }
 /* After a tap on a name. */
 #open-name { position: fixed; z-index: 9; min-height: 42px; max-width: calc(100vw - 12px); padding: 0 .9rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
   border-color: transparent; border-radius: 9px; background: var(--ink); color: var(--paper); box-shadow: 0 3px 12px #0005; }
@@ -1596,7 +1597,7 @@ body.history-reader { display: block; height: auto; min-height: 100dvh; overflow
 #comment-card .comment-foot { flex-wrap: wrap; padding: .3rem .5rem 0; gap: .5rem; }
 #comment-card .comment-foot button { min-width: 5rem; min-height: 34px; border-color: var(--line); font-size: var(--control-font-size); }
 #comment-card .comment-foot .primary { border-color: var(--accent); }
-body.comment-open .writing-text { padding-block-end: var(--comment-card); }
+body.comment-open .text-view { padding-block-end: var(--comment-card); }
 #text-menu { position: fixed; top: 0; left: 0; z-index: 12; min-width: 13rem; }
 @media screen and (max-width: 650px) {
   #comments-view button, .comment-foot button:not(.primary), #comment-form button, #comment-card .comment-foot button { min-height: 42px; }
@@ -1851,6 +1852,8 @@ body:not([data-storage-problem]) #layout.focus-mode + #app-footer #show-timer { 
 .folder-switch[hidden] { display: none; }
 .folder-switch button { display: grid; place-items: center; width: 1.95rem; min-height: 1.4rem; padding: 0; border: 1px solid var(--line); border-radius: 0 5px 5px 0; background: var(--paper); }
 .folder-switch button:has(+ button) { border-inline-end: 0; border-radius: 5px 0 0 5px; }
+/* One in the middle has no round corners. */
+.folder-switch button + button:has(+ button) { border-radius: 0; }
 .folder-switch button:hover { background: var(--active); }
 .folder-switch [aria-pressed=true], .folder-switch [aria-pressed=true]:hover { border-color: var(--accent); background: var(--accent); color: var(--accent-text); }
 .folder-count { display: none; }
@@ -1936,6 +1939,18 @@ body:not([data-storage-problem]) #layout.focus-mode + #app-footer #show-timer { 
   .list-field { padding-block-end: .1rem; }
   .list-field > select { min-height: 32px; }
 }
+.pane-text { display: contents; }
+/* The chapters of a running text scroll together, each below a dashed line. */
+.pane-text:where(.text-view) { display: flex; flex-direction: column; flex: 1 1 0; min-width: 0; min-height: 0; padding: .34rem var(--writing-gutter) 1.4rem; touch-action: pan-y; overflow-anchor: none; }
+.pane-text > .writing-text:not(.text-view) { flex: none; min-height: 2.9em; padding: 0 0 1.15em; }
+.pane-text > .writing-text:not(.text-view):last-child { flex: 1 0 auto; }
+.pane-text > [data-chapter] + [data-chapter] { padding-block-start: 1.15em; border-block-start: 1px dashed var(--muted); }
+/* Without this the line would stay on the screen while its chapter scrolls away. */
+.pane-text > [data-chapter][data-empty] { position: relative; }
+.pane-text > [data-chapter][data-empty]::before { content: attr(data-placeholder); position: absolute; color: var(--muted); pointer-events: none; }
+.pane-text > [data-chapter]:not([data-empty])::before { content: none; }
+.running-chapter { color: var(--muted); }
+::highlight(quillwright-find) { background-color: color-mix(in srgb, #f7bd58 36%, transparent); }
 </style>
 <!--
 Source Sans 3
@@ -2487,6 +2502,7 @@ async function startQuillwright() {
       <button type="button" data-view=".writing-pane[data-active] [data-chapter-step='1']">Next Chapter</button>
       <button type="button" data-view=".writing-pane[data-active] [data-folder-view=cards]" class="menu-section"><span>Folder as Cards</span><kbd aria-hidden="true">Ctrl+1</kbd></button>
       <button type="button" data-view=".writing-pane[data-active] [data-folder-view=list]"><span>Folder as List</span><kbd aria-hidden="true">Ctrl+2</kbd></button>
+      <button type="button" data-view=".writing-pane[data-active] [data-folder-view=running]"><span>Folder as Running Text</span><kbd aria-hidden="true">Ctrl+3</kbd></button>
       <button id="open-outline" disabled>Project Outline</button>
       <button type="button" id="open-timeline" aria-haspopup="dialog" disabled>Story Timeline</button>
       <button id="read-manuscript" disabled>Read Manuscript</button>
@@ -2710,6 +2726,7 @@ async function startQuillwright() {
                 <span class="folder-count"></span>
                 <button type="button" data-folder-view="cards" aria-label="Cards" title="Cards (Ctrl+1)" aria-pressed="true"><svg class="format-icon" viewBox="0 0 20 20" fill="none" stroke="currentColor" aria-hidden="true"><path d="M3.5 4.5h5v4h-5zM11.5 4.5h5v4h-5zM3.5 11.5h5v4h-5zM11.5 11.5h5v4h-5z"/></svg></button>
                 <button type="button" data-folder-view="list" aria-label="List" title="List (Ctrl+2)" aria-pressed="false"><svg class="format-icon" viewBox="0 0 20 20" fill="none" stroke="currentColor" aria-hidden="true"><path d="M7.5 5.5H17M7.5 10H17M7.5 14.5H17M3.2 5.5h1.5M3.2 10h1.5M3.2 14.5h1.5"/></svg></button>
+                <button type="button" data-folder-view="running" aria-label="Running text" title="Running text (Ctrl+3)" aria-pressed="false"><svg class="format-icon" viewBox="0 0 20 20" fill="none" stroke="currentColor" aria-hidden="true"><path d="M3.5 4h13M3.5 7h9M3.5 10.5h2.2M8.9 10.5h2.2M14.3 10.5h2.2M3.5 14h13M3.5 17h7"/></svg></button>
               </div>
               <button type="button" class="finish-typing">Done</button>
               <details id="editor-layout" class="command-menu">
@@ -2723,7 +2740,7 @@ async function startQuillwright() {
               </details>
             </div>
             <p class="template-note" hidden><span><strong>Template.</strong> New pages start with this text.</span> <button type="button">Done</button></p>
-            <div id="body" class="writing-text" role="textbox" aria-label="Chapter text" aria-multiline="true" contenteditable="false" autocapitalize="sentences" autocorrect="on" data-placeholder="Start writing here…"></div>
+            <div class="pane-text"><div id="body" class="writing-text text-view" role="textbox" aria-label="Chapter text" aria-multiline="true" contenteditable="false" autocapitalize="sentences" autocorrect="on" data-placeholder="Start writing here…"></div></div>
             <div id="folder-view" class="pane-folder" hidden>
               <ul id="folder-children" class="folder-children"></ul>
               <p id="folder-empty" class="folder-empty hint">This folder is empty.</p>
@@ -2744,11 +2761,12 @@ async function startQuillwright() {
                 <span class="folder-count"></span>
                 <button type="button" data-folder-view="cards" aria-label="Cards" title="Cards (Ctrl+1)" aria-pressed="true"><svg class="format-icon" viewBox="0 0 20 20" fill="none" stroke="currentColor" aria-hidden="true"><path d="M3.5 4.5h5v4h-5zM11.5 4.5h5v4h-5zM3.5 11.5h5v4h-5zM11.5 11.5h5v4h-5z"/></svg></button>
                 <button type="button" data-folder-view="list" aria-label="List" title="List (Ctrl+2)" aria-pressed="false"><svg class="format-icon" viewBox="0 0 20 20" fill="none" stroke="currentColor" aria-hidden="true"><path d="M7.5 5.5H17M7.5 10H17M7.5 14.5H17M3.2 5.5h1.5M3.2 10h1.5M3.2 14.5h1.5"/></svg></button>
+                <button type="button" data-folder-view="running" aria-label="Running text" title="Running text (Ctrl+3)" aria-pressed="false"><svg class="format-icon" viewBox="0 0 20 20" fill="none" stroke="currentColor" aria-hidden="true"><path d="M3.5 4h13M3.5 7h9M3.5 10.5h2.2M8.9 10.5h2.2M14.3 10.5h2.2M3.5 14h13M3.5 17h7"/></svg></button>
               </div>
               <button type="button" class="finish-typing">Done</button>
             </div>
             <p class="template-note" hidden><span><strong>Template.</strong> New pages start with this text.</span> <button type="button">Done</button></p>
-            <div id="split-body" class="writing-text" role="textbox" aria-label="Second view of chapter text" aria-multiline="true" contenteditable="false" autocapitalize="sentences" autocorrect="on" data-placeholder="Start writing here…"></div>
+            <div class="pane-text"><div id="split-body" class="writing-text text-view" role="textbox" aria-label="Second view of chapter text" aria-multiline="true" contenteditable="false" autocapitalize="sentences" autocorrect="on" data-placeholder="Start writing here…"></div></div>
             <div class="pane-folder" hidden>
               <ul class="folder-children"></ul>
               <p class="folder-empty hint">This folder is empty.</p>
@@ -6318,7 +6336,8 @@ const minimumSplitRatio = .15;
 const emptySplitSizes = () => Object.fromEntries(splitModes.map(mode => [mode, {}]));
 const editorPanes = ['first-pane', 'second-pane'].map(id => {
   const region = byId(id);
-  return { region, tab: byId(id + '-tab'), title: region.querySelector('input.writing-title'), body: region.querySelector('.writing-text'),
+  return { region, tab: byId(id + '-tab'), title: region.querySelector('input.writing-title'), text: region.querySelector('.pane-text'),
+    body: region.querySelector('.writing-text'), home: region.querySelector('.writing-text'), // Running text has more writing areas than this one.
     itemIcon: region.querySelector('.pane-item-icon'),
     views: region.querySelector('.folder-switch'),
     heading: region.querySelector('.pane-heading'),
@@ -6635,6 +6654,7 @@ let folder;
 let storageOk = true;
 let offlineTrimmed = false;
 let documentWordCount = 0;
+let runningWordCount = 0; // All chapters of a running text together.
 let replaceAllUndo = stored.replaceAllUndo || null;
 let changesNoted = true;
 let databaseFailed = false;
@@ -6646,7 +6666,7 @@ const savedItem = doc => new Map(Object.entries(doc).map(([name, value]) => [nam
 const savedItems = new Map(Object.entries(drafts).map(([id, doc]) => [id, savedItem(doc)]));
 const savedOthers = new Map();
 const otherWriting = () => ({
-  active, projectId, unfiledView, collapsedFolders: [...collapsedFolders],
+  active: openItem(), projectId, unfiledView, collapsedFolders: [...collapsedFolders],
   collapsedProjects: [...collapsedProjects], lastOpenItems: Object.fromEntries(lastOpenItems),
   splitChapters: Object.fromEntries(splitChapters), workspace, replaceAllUndo, recentChapters,
   chapterJumps: Object.fromEntries(chapterJumps), purgedItems: Object.fromEntries(purgedItems), unsentWriting
@@ -7084,9 +7104,9 @@ function setIcon(ids, icon) {
 byId('change-icon').addEventListener('toggle', event => { if (event.target.open) fillIconMenu(iconRowsFor(active), event.target); });
 byId('icon-selected').onclick = event => openIconMenu([...selectedItems], event.currentTarget);
 if (!writingId) for (const pane of editorPanes) pane.heading.addEventListener('contextmenu', event => {
-  if (!pane.id) return;
+  if (!openItem(pane)) return;
   event.preventDefault();
-  openIconMenu(iconRowsFor(pane.id), pane.heading, event);
+  openIconMenu(iconRowsFor(openItem(pane)), pane.heading, event);
 });
 // A chapter, page or folder has pictures of its own, which show in Details and never in the text. The item only names them, one on
 // each line: the picture's fingerprint and its caption. The picture itself is a file that never changes, kept on each device and once in OneDrive.
@@ -7819,7 +7839,7 @@ function canPlace(entries, id, parentId) {
     !folderTrail(entries, entries.get(parentId)).includes(id);
 }
 // What was moved is opened, unless a folder is open: that stays, and shows it in its new place.
-function placeItem(id, parentId, beforeId = '', stay = body.hidden) {
+function placeItem(id, parentId, beforeId = '', stay = body.hidden || Boolean(activePane.running)) {
   const entries = records();
   if (!canPlace(entries, id, parentId) || beforeId === id) return;
   const item = entries.get(id);
@@ -7958,7 +7978,7 @@ function itemButton(id, item, pane, entries = records()) {
   button.className = 'item';
   button.title = name.textContent;
   button.append(itemGlyph(iconName(entries, id, item)), name);
-  button.setAttribute('aria-current', String(id === active));
+  button.setAttribute('aria-current', String(id === openItem()));
   if (!pane) {
     button.setAttribute('aria-haspopup', 'menu');
     button.setAttribute('aria-controls', binderMenu.id);
@@ -7972,7 +7992,8 @@ function itemButton(id, item, pane, entries = records()) {
     const inBinder = Boolean(button.closest('#documents'));
     if (inBinder && isBinderItem(id, item) && (selectionMode === true || event.ctrlKey || event.metaKey || event.shiftKey)) {
       // The chapter that is open is the first of them.
-      if (!selectionMode && id !== active && recordKind(drafts[active]) === 'document' && binderMenuTrigger(active)) selectedItems.add(selectionAnchor = active);
+      const open = openItem();
+      if (!selectionMode && id !== open && recordKind(drafts[open]) === 'document' && binderMenuTrigger(open)) selectedItems.add(selectionAnchor = open);
       selectBinderItem(id, event.shiftKey);
       byId('documents').querySelector('[data-binder-id="' + id + '"] .item')?.focus();
       return;
@@ -8147,7 +8168,7 @@ function renderList() {
   const novelWords = totals.get('') || 0;
   const novelTarget = itemProperties(entries.get(projectId)).wordTarget;
   const novel = wordsTowards(novelWords, novelTarget);
-  manuscript.setAttribute('aria-current', String(Boolean(projectId) && !active && !togetherIn(activePane)));
+  manuscript.setAttribute('aria-current', String(Boolean(projectId) && !openItem() && !togetherIn(activePane)));
   manuscript.setAttribute('aria-label', 'Manuscript, ' + novel);
   manuscript.title = 'What the novel holds: ' + novel + '. You can also drop items here.';
   manuscript.querySelector('.item-words').textContent = novelWords.toLocaleString();
@@ -8248,7 +8269,7 @@ function renderChapterSteps(entries) {
     const item = entries.get(pane.id);
     showIcon(pane.itemIcon.firstElementChild, paneIcon(entries, pane));
     if (pane === activePane) showIcon(byId('picker-icon'), paneIcon(entries, pane));
-    const order = binderOrder(entries, isTemplate(item) ? templatesId(projectId) : isOutside(entries, item) ? besideManuscript(projectId) : '');
+    const order = pane.running?.ids || binderOrder(entries, isTemplate(item) ? templatesId(projectId) : isOutside(entries, item) ? besideManuscript(projectId) : '');
     const current = order.indexOf(pane.id);
     for (const button of pane.steps) {
       const direction = Number(button.dataset.chapterStep);
@@ -8356,8 +8377,10 @@ function updateSelectionCount() {
   const selected = text.trim() ? countWords(text) : null;
   const progress = dailyProgress();
   const { today, goal } = progress;
-  const count = selected === null ? total + (documentWordCount === 1 ? ' word' : ' words') : selected.toLocaleString() + ' of ' + total + ' words selected';
-  const several = togetherIn(activePane) ? severalItems() + ' · ' : '';
+  // In a running text: the chapter with the cursor, of all its chapters.
+  const all = activePane.running ? runningWordCount.toLocaleString() : '';
+  const count = selected === null ? (all ? total + ' of ' + all : total) + ((all || total) === '1' ? ' word' : ' words') : selected.toLocaleString() + ' of ' + total + ' words selected';
+  const several = all && inFocusMode() ? label(drafts[active]) + ' · ' : togetherIn(activePane) ? severalItems() + ' · ' : '';
   byId('words').firstElementChild.textContent = several + count;
   byId('picker-words').firstElementChild.textContent = count;
   byId('today').hidden = !goal;
@@ -8369,7 +8392,7 @@ function updateSelectionCount() {
     bar.style.setProperty('--done', (goal ? Math.max(0, Math.min(100, today / goal * 100)) : 0) + '%');
   }
   const compact = byId('word-count-short');
-  compact.textContent = selected === null ? total : selected.toLocaleString() + '/' + total;
+  compact.textContent = selected === null ? total + (all && '/' + all) : selected.toLocaleString() + '/' + total;
   byId('words').setAttribute('aria-label', several + count + ' · ' + todaysWords(progress) + ' today · Writing statistics');
 }
 function counts() {
@@ -8378,6 +8401,8 @@ function counts() {
     const totals = wordTotals(entries);
     documentWordCount = (togetherIn(activePane) ? batchRoots(entries) : [active]).reduce((sum, id) => sum + (totals.get(id) || 0), 0);
   } else documentWordCount = wordsIn(active, body.innerText);
+  const others = activePane.running && records();
+  runningWordCount = others ? activePane.running.ids.reduce((sum, id) => sum + (id === active ? 0 : wordsIn(id, others.get(id)?.body)), documentWordCount) : 0;
   updateSelectionCount();
 }
 function renderPaneContext(doc, entries) {
@@ -8388,7 +8413,8 @@ function renderPaneContext(doc, entries) {
   byId('words').hidden = byId('picker-words').hidden = !counted;
   byId('toggle-focus').disabled = !isDocument;
   if (!isDocument && inFocusMode()) setFocusMode(false);
-  byId('picker-name').textContent = doc ? label(doc) : togetherIn(activePane) ? severalItems(entries) : projectId ? label(entries.get(projectId)) : 'Quillwright';
+  if (activePane.running) showRunningName(byId('picker-name'), activePane, entries);
+  else byId('picker-name').textContent = doc ? label(doc) : togetherIn(activePane) ? severalItems(entries) : projectId ? label(entries.get(projectId)) : 'Quillwright';
   byId('footer-right').hidden = !doc || recordKind(doc) === 'project';
   byId('download').hidden = !isDocument;
   if (counted) counts();
@@ -8409,6 +8435,8 @@ function show() {
     return;
   }
   setPaneItem(activePane, active);
+  for (const pane of editorPanes) if (!pane.region.hidden) keepRunning(pane, entries);
+  active = activePane.id;
   const documents = editorPanes.map(pane => {
     if (pane.region.hidden) return;
     if (pane !== activePane && pane.id && !availablePaneItem(entries, pane.id)) setPaneItem(pane, '');
@@ -8436,7 +8464,7 @@ function makeDraft(text = '', name = '', parentId = currentDestination(), format
   const id = uuid();
   const created = new Date().toISOString();
   drafts[id] = { ...more, title: name, body: text, projectId, parentId, formatted, rich, created, updated: created, dirty: true };
-  openDocument(id, { trackSetup });
+  goToChapter(id, { trackSetup });
 }
 function makePage(name, parentId, template = folderTemplate(parentId)) {
   const { body, rich, formatted, ...more } = templateContent(template || {});
@@ -8474,22 +8502,32 @@ function editableRecord(id) {
   if (draft && !draft.created) draft.created = createdDate(id, draft);
   return draft;
 }
+// The chapters opened last stay on this device, and Go to Chapter offers them first.
+function noteRecentChapter(id) {
+  if (recentChapters[0] !== id) recentChapters = [id, ...recentChapters.filter(chapter => chapter !== id)].slice(0, 80);
+}
 function openDocument(id, { reveal = true, trackSetup = true, resumePosition } = {}) {
   // Whatever opens in their place ends the items shown together.
   if (togetherIn(activePane)) {
+    stopRunning(activePane);
     together = undefined;
     stopBatchSelection();
   }
   flushChapterPosition();
+  // A running text that is open stays where it is, as after a sync.
+  if (activePane.running?.id === id) {
+    active = activePane.id;
+    show();
+    return;
+  }
+  stopRunning(activePane);
   if (isEditorSplit() && splitProject !== paneProjectKey()) restoreSplitChapters(records(), id, true);
   active = id;
   setPaneItem(activePane, id);
   rememberSplitChapters();
   editableRecord(id);
   const draft = drafts[id];
-  if (!writingId && draft && recordKind(draft) === 'document' && recentChapters[0] !== id) {
-    recentChapters = [id, ...recentChapters.filter(chapter => chapter !== id)].slice(0, 80);
-  }
+  if (!writingId && draft && recordKind(draft) === 'document') noteRecentChapter(id);
   if (reveal) openFolders(records(), draft);
   if (projectId && draft) lastOpenItems.set(projectId, id);
   const editorSetup = trackSetup ? changedEditorSetup() : undefined;
@@ -8510,7 +8548,12 @@ function applyWritingFields(id, fields, typedIn) {
     rememberWorkspace(false, { editorSetup: changedEditorSetup() });
   } else persist();
   for (const pane of editorPanes) {
-    if (pane.region.hidden || pane.id !== id) continue;
+    if (pane.region.hidden) continue;
+    if (pane.running) {
+      updateRunning(pane, id, draft, typedIn);
+      continue;
+    }
+    if (pane.id !== id) continue;
     // The text came from this editor, so writing it back could only disturb the cursor.
     if (pane.body === typedIn) renderTextMarks(typedIn);
     else writePaneDocument(pane, draft);
@@ -8533,8 +8576,10 @@ function applyWritingFields(id, fields, typedIn) {
 }
 function edit(event) {
   if (event?.target === formattingEditor) return;
-  const source = editorPanes.find(pane => event?.target === pane.body || event?.target === pane.title);
+  const source = editorPanes.find(pane => event?.target === pane.title || event && pane.text.contains(event.target));
   if (source) activateTextPane(source);
+  // What was typed belongs to the chapter it stands in, whatever was open a moment ago.
+  if (source?.running && event.target !== title) enterPart(source, event.target.closest('[data-chapter]'));
   if (!projectId || !drafts[active]) return;
   if (event?.target !== title && !event?.isComposing) tidyComments();
   const text = body.innerText;
@@ -8553,12 +8598,13 @@ function showProject(id, pull = true) {
   const target = project?.kind === 'project' && !project.trashed ? id : '';
   const nextUnfiled = id === unfiledOption;
   // A sync opens the project again. The Manuscript stays open then, like a chapter or a folder.
-  const stays = projectId === target && unfiledView === nextUnfiled && !active && showsManuscript(entries);
+  const stays = projectId === target && unfiledView === nextUnfiled && !openItem() && showsManuscript(entries);
   if (projectId !== target || unfiledView !== nextUnfiled) {
     binderNameSession = undefined;
     closeWordsBar();
     finishSplitResize(false);
     stopBatchSelection();
+    editorPanes.forEach(stopRunning);
     filteredCollapsedBranches.clear();
     unfiledBinderFilters = emptyBinderFilters;
     pinnedPaneIndex = null;
@@ -8579,7 +8625,7 @@ function showProject(id, pull = true) {
     doc.kind !== 'project' && visibleRecord(entries, doc) && (doc.projectId || '') === projectId);
   visible.sort(([, a], [, b]) => b.updated.localeCompare(a.updated));
   const previous = lastOpenItems.get(projectId);
-  const selected = !stays && (visible.find(([docId]) => docId === active) ||
+  const selected = !stays && (visible.find(([docId]) => docId === openItem()) ||
     visible.find(([docId]) => docId === previous) || visible.find(([, doc]) => !isOutside(entries, doc)));
   const editorSetup = workspace.editorSetups[projectId];
   const idToOpen = !together && chapterForEditorSetup(entries, selected?.[0] || '', editorSetup);
@@ -9779,11 +9825,12 @@ function rememberWorkspace(seed = false, { position, bookmark, editorSetup, spli
   }
   for (const [id, state] of changedBranches) workspace.branches[id] = { ...stamp, ...state };
   changedBranches.clear();
-  const draft = drafts[active];
-  if (projectId && draft && (draft.kind === 'folder' || hasItemData(draft) || hasChapterBookmarks(active))) {
-    lastOpenItems.set(projectId, active);
-    const chapter = draft.kind === 'folder' ? workspace.chapters[projectId]?.chapter : active;
-    workspace.chapters[projectId] = { ...stamp, item: active, chapter };
+  const open = openItem();
+  const draft = drafts[open];
+  if (projectId && draft && (draft.kind === 'folder' || hasItemData(draft) || hasChapterBookmarks(open))) {
+    lastOpenItems.set(projectId, open);
+    const chapter = draft.kind === 'folder' && !activePane.running ? workspace.chapters[projectId]?.chapter : active;
+    workspace.chapters[projectId] = { ...stamp, item: open, chapter };
   }
   const saved = persist();
   refreshSyncDisplay();
@@ -9867,7 +9914,7 @@ function workspaceView(entries) {
   const projectOnDrive = ([id]) => syncedEditorProject(id) && belongsToDrive(id);
   return {
     schema: 1, at: workspace.at, projectId, unfiledView, sourceDevice,
-    active: cloud.has(active) ? active : '',
+    active: cloud.has(openItem()) ? openItem() : '',
     branches: Object.fromEntries(Object.entries(workspace.branches).filter(([id]) => belongsToDrive(id))),
     chapters: Object.fromEntries(Object.entries(workspace.chapters)
       .filter(([project, state]) => cloud.has(project) && cloud.has(state.item))),
@@ -10074,7 +10121,10 @@ function restoreWorkspace(views, follow = true) {
   const project = cloud.get(latest.projectId)?.[0].doc;
   if ((latest.projectId && project?.kind !== 'project') || (latest.active && !cloud.has(latest.active))) return current;
   Object.assign(workspace, { at: latest.at, writer: latest.writer });
-  active = latest.active;
+  if (latest.active !== openItem()) {
+    stopRunning(activePane);
+    active = latest.active;
+  }
   return project && !project.trashed ? latest.projectId : latest.unfiledView === true ? unfiledOption : '';
 }
 // A quick check reads inside a project only when its project file has changed. A complete one reads everything: when Quillwright opens,
@@ -11532,7 +11582,7 @@ byId('clear-binder-filters').onclick = () => {
 };
 byId('new').onclick = byId('binder-new-document').onclick = () => newDocumentIn();
 byId('binder-search').onclick = () => openFind('project', workspaceSearchText.value);
-byId('binder-delete').onclick = () => selectionMode ? deleteBatch() : setRecordTrash(active, true);
+byId('binder-delete').onclick = () => selectionMode ? deleteBatch() : setRecordTrash(openItem(), true);
 for (const button of byId('phone-workspace').querySelectorAll('button')) {
   button.onclick = () => showPhoneWorkspace(button.dataset.phoneView);
 }
@@ -11571,8 +11621,8 @@ document.addEventListener('pointermove', event => {
   else if (document.body.classList.contains('focus-menus') && !focusMenusInUse() && event.clientY > Math.max(...focusRows.map(row => row.getBoundingClientRect().bottom)) + 8) setFocusMenus(false);
 });
 for (const pane of editorPanes) {
-  pane.body.addEventListener('pointerdown', () => setFocusMenus(false));
-  pane.body.addEventListener('beforeinput', () => setFocusMenus(false));
+  pane.text.addEventListener('pointerdown', () => setFocusMenus(false));
+  pane.text.addEventListener('beforeinput', () => setFocusMenus(false));
 }
 document.addEventListener('keydown', event => {
   if (event.key !== 'Escape' || event.defaultPrevented || event.isComposing || !inFocusMode() ||
@@ -11586,6 +11636,7 @@ function setFocusMode(enabled) {
   keepReadingPlace(() => {
     for (const item of [document.body, byId('layout')]) item.classList.toggle('focus-mode', enabled);
   });
+  updateSelectionCount();
   const toggle = byId('toggle-focus');
   toggle.setAttribute('aria-pressed', String(enabled));
   toggle.title = enabled ? 'Exit Focus mode' : 'Enter Focus mode';
@@ -13782,6 +13833,10 @@ function renderChapterBack(entries) {
 }
 function captureChapterJump() {
   if (togetherIn(activePane)) return { id: '', pane: editorPanes.indexOf(activePane), items: [...selectedItems], mode: selectionMode, back: together.back };
+  if (activePane.running) {
+    flushChapterPosition();
+    return { id: openItem(), pane: editorPanes.indexOf(activePane) };
+  }
   const doc = drafts[active];
   if (doc ? recordKind(doc) === 'project' : active || !showsManuscript(records())) return;
   let position = workspace.positions[active];
@@ -13799,7 +13854,7 @@ function rememberJump(jump, id) {
 }
 function jumpToChapter(id) {
   chapterPicker.close();
-  if (id === active) {
+  if (enterChapter(id) || id === active) {
     toggleBinder(false);
     return;
   }
@@ -13817,10 +13872,10 @@ chapterBackButton.onclick = () => {
   jumps.splice(jumps.indexOf(jump));
   if (!jumps.length) chapterJumps.delete(project);
   const preferred = editorPanes[jump.pane];
-  const openPane = preferred?.id === jump.id && !preferred.region.hidden ? preferred :
-    editorPanes.find(pane => pane.id === jump.id && !pane.region.hidden);
+  const openPane = preferred && openItem(preferred) === jump.id && !preferred.region.hidden ? preferred :
+    editorPanes.find(pane => openItem(pane) === jump.id && !pane.region.hidden);
   activateTextPane(openPane || (preferred && !preferred.region.hidden ? preferred : activePane));
-  if (activePane.id !== jump.id) routeBinderToUnpinnedPane();
+  if (openItem(activePane) !== jump.id) routeBinderToUnpinnedPane();
   if (findIsOpen()) closeFind();
   if (jump.items) {
     for (const id of itemsLeft(records(), jump)) selectedItems.add(id);
@@ -14213,7 +14268,7 @@ function pickTemplate({ item, name }) {
     const { body, rich, formatted, synopsis, notes, icon } = templateContent(item);
     recordChapterEdit(active, { body, rich, formatted });
     Object.assign(page, { body, rich, formatted, synopsis, notes, icon: page.icon || icon, updated: new Date().toISOString(), dirty: true });
-    openDocument(active);
+    goToChapter(active);
     toggleBinder(false);
     queueProjectSync();
     status('“' + label(page) + '” now starts with the template ' + label(item) + '.', 'Filled');
@@ -15641,7 +15696,7 @@ function renderBatchActions() {
   for (const id of ['move-selected', 'icon-selected', 'delete-selected']) byId(id).disabled = !selectedItems.size || busy;
   byId('join-selected').disabled = busy || !joinableSelection(entries).length;
   byId('binder-delete').disabled = !projectId || busy ||
-    (selectionMode ? !selectedItems.size : byId('delete-item').disabled);
+    (selectionMode ? !selectedItems.size : !openItem() || byId('delete-item').disabled);
 }
 function selectBinderItem(id, range) {
   if (range && selectionAnchor) {
@@ -15670,14 +15725,20 @@ function showTicked(back) {
   if (!together || together.pane.region.hidden) {
     routeBinderToUnpinnedPane();
     back ||= captureChapterJump();
-    openDocument('', { reveal: false, trackSetup: false });
+    flushChapterPosition();
+    stopRunning(activePane);
+    active = '';
+    setPaneItem(activePane, '');
+    rememberSplitChapters();
     together = { pane: activePane, back };
+    persist();
   }
   show();
 }
 function leaveTogether() {
   const { pane, back } = together;
   const id = back && availablePaneItem(records(), back.id) ? back.id : '';
+  stopRunning(pane);
   together = undefined;
   if (pane === activePane) openDocument(id, { reveal: false, trackSetup: false, resumePosition: back?.position });
   else {
@@ -16046,6 +16107,7 @@ function selectEditorPane(pane) {
 }
 function setPaneItem(pane, id) {
   if (pane.id === id) return;
+  stopRunning(pane);
   if (reading?.pane === pane && !reading.turning) endReading();
   if (pane.region.contains(wordsBar)) closeWordsBar();
   interruptChapterRestore(pane);
@@ -16053,7 +16115,7 @@ function setPaneItem(pane, id) {
   pane.view = '';
   pane.positionId = '';
   paneSelections.delete(pane.body);
-  pane.body.scrollTop = 0;
+  textView(pane.body).scrollTop = 0;
 }
 function restoreSplitChapters(entries, fallback, keepCurrent = false) {
   splitProject = paneProjectKey();
@@ -16062,16 +16124,16 @@ function restoreSplitChapters(entries, fallback, keepCurrent = false) {
   for (const [index, pane] of editorPanes.entries()) {
     const id = saved ? saved.items?.[index] : fallback;
     const target = keepCurrent && pane === activePane ? fallback : availablePaneItem(entries, id) ? id : '';
-    if (target !== pane.id) setPaneItem(pane, target);
+    if (target !== openItem(pane)) setPaneItem(pane, target);
     if (target) editableRecord(target);
   }
   if (!editorPanes.some(pane => pane.id) && fallback) setPaneItem(activePane, fallback);
-  return activePane.id;
+  return openItem(activePane);
 }
 function rememberSplitChapters() {
   if (!isEditorSplit() || !splitProject || splitProject !== paneProjectKey()) return;
   splitChapters.set(splitProject, {
-    items: editorPanes.map(pane => pane.id),
+    items: editorPanes.map(pane => openItem(pane)),
     focused: activePane === secondPane ? 1 : 0
   });
 }
@@ -16088,9 +16150,9 @@ function changedEditorSetup() {
   const pair = splitChapters.get(projectId);
   const value = {
     mode: writingPanes.dataset.split,
-    items: editorPanes.map((pane, index) => (isEditorSplit() ? pane.id : pair?.items?.[index]) || ''),
+    items: editorPanes.map((pane, index) => (isEditorSplit() ? openItem(pane) : pair?.items?.[index]) || ''),
     focused: isEditorSplit() ? Number(activePane === secondPane) : Number(pair?.focused === 1),
-    active: active || '', pinned: pinnedPaneIndex
+    active: openItem() || '', pinned: pinnedPaneIndex
   };
   if (value.pinned !== null && !value.items[value.pinned]) value.pinned = null;
   const saved = workspace.editorSetups[projectId];
@@ -16125,7 +16187,7 @@ function renderPinnedPane() {
   }
   const control = byId('pin-editor-pane');
   control.hidden = !isEditorSplit();
-  control.disabled = !activePane.id || records().get(activePane.id)?.kind === 'folder';
+  control.disabled = !openItem(activePane) || records().get(activePane.id)?.kind === 'folder';
   control.dataset.pinned = String(Boolean(pinned));
   control.textContent = activePane === pinned ? 'Unpin this pane' : pinned ? 'Pin this pane instead' : 'Pin this pane';
   renderPaneTabs(pinned);
@@ -16155,7 +16217,7 @@ for (const [index, pane] of editorPanes.entries()) {
       const chapter = button.dataset.chapterTarget;
       if (!chapter || !availablePaneItem(records(), chapter)) return;
       activateTextPane(pane);
-      openDocument(chapter);
+      goToChapter(chapter);
     };
   }
   pane.tab.onclick = () => activateTextPane(pane);
@@ -16171,23 +16233,28 @@ compactEditor.addEventListener('change', () => {
   matchWorkspaceWidth();
   if (isEditorSplit()) show();
 });
-function writePaneDocument(pane, doc) {
-  const writing = doc && recordKind(doc) === 'document';
+function writePaneTitle(pane, doc) {
   const value = doc?.title || '';
   const editingTitle = pane.titleItem === pane.id && document.activeElement === pane.title && pane.title.value !== pane.title.defaultValue;
   pane.titleItem = pane.id;
   pane.title.defaultValue = value;
   if (!editingTitle && pane.title.value !== value) pane.title.value = value;
-  const markup = manuscriptMarkup(writing ? doc : null);
-  const editor = pane.body;
+}
+function writePaneDocument(pane, doc) {
+  writePaneTitle(pane, doc);
+  return writeText(pane.body, doc);
+}
+function writeText(editor, doc) {
+  const markup = manuscriptMarkup(doc && recordKind(doc) === 'document' ? doc : null);
   if (editor.innerHTML === markup || sanitizeRich(editor.innerHTML) === markup) {
     renderTextMarks(editor);
     return false;
   }
-  const scroll = editor.scrollTop;
+  const view = textView(editor);
+  const scroll = view.scrollTop;
   editor.innerHTML = markup;
   renderTextMarks(editor);
-  editor.scrollTop = scroll;
+  view.scrollTop = scroll;
   paneSelections.delete(editor);
   return true;
 }
@@ -16196,32 +16263,35 @@ function showsManuscript(entries) {
   return Boolean(projectId && !writingId && (together || childrenOf(entries, '').length));
 }
 function paneIcon(entries, pane) {
-  return togetherIn(pane) ? 'ticked' : iconName(entries, pane.id, entries.get(pane.id));
+  return togetherIn(pane) ? 'ticked' : iconName(entries, openItem(pane), entries.get(openItem(pane)));
 }
 function renderPaneItem(pane, doc, entries) {
+  const { running } = pane;
+  const item = running ? entries.get(running.id) : doc; // What the icon stands for.
   const manuscript = !doc && showsManuscript(entries);
   const folder = manuscript || doc?.kind === 'folder';
   const writing = Boolean(doc && !folder);
   const heading = pane.heading.querySelector('.pane-manuscript');
-  heading.hidden = !manuscript;
-  heading.textContent = togetherIn(pane) ? severalItems(entries) : 'Manuscript';
+  heading.hidden = !manuscript && !running;
+  if (running) showRunningName(heading, pane, entries);
+  else heading.textContent = togetherIn(pane) ? severalItems(entries) : 'Manuscript';
   const icon = pane.itemIcon;
   icon.hidden = !doc && !manuscript;
   if (!icon.hidden) showIcon(icon.firstElementChild, paneIcon(entries, pane));
-  icon.disabled = !hasWritingWindow || Boolean(writingId) || !doc?.projectId || !visibleRecord(entries, doc);
-  if (doc) {
-    const action = 'Open ' + label(doc) + ' in Writing Window';
-    icon.setAttribute('aria-label', icon.disabled ? (folder ? 'Folder' : 'Chapter') : action);
+  icon.disabled = !hasWritingWindow || Boolean(writingId) || !item?.projectId || !visibleRecord(entries, item);
+  if (item) {
+    const action = 'Open ' + label(item) + ' in Writing Window';
+    icon.setAttribute('aria-label', icon.disabled ? (item.kind === 'folder' ? 'Folder' : 'Chapter') : action);
     icon.title = icon.disabled ? '' : 'Double-click to open in Writing Window';
   }
   pane.region.querySelector('.template-note').hidden = !isTemplate(doc);
-  pane.title.hidden = !doc;
+  pane.title.hidden = !doc || Boolean(running);
   pane.title.readOnly = !projectId || doc?.trashed === true;
   pane.title.maxLength = folder ? 120 : 180;
   pane.title.setAttribute('aria-label', folder ? 'Folder title' : 'Chapter title');
   pane.body.hidden = !writing;
   pane.folder.hidden = !folder;
-  pane.views.hidden = !folder || Boolean(writingId);
+  pane.views.hidden = !folder && !running || Boolean(writingId);
   for (const button of pane.views.querySelectorAll('button')) button.disabled = pane.views.hidden;
   pane.empty.hidden = Boolean(doc) || manuscript;
   pane.region.tabIndex = isEditorSplit() && !writing ? 0 : -1;
@@ -16229,7 +16299,11 @@ function renderPaneItem(pane, doc, entries) {
   // Setting this again, even to the same value, can disturb a phone's keyboard, autocorrect and dictation.
   if (pane.body.contentEditable !== String(enabled)) pane.body.contentEditable = String(enabled);
   pane.body.setAttribute('aria-readonly', String(!enabled));
-  const markupChanged = writePaneDocument(pane, doc);
+  const markupChanged = running ? renderRunningText(pane, entries) : writePaneDocument(pane, doc);
+  if (running) {
+    writePaneTitle(pane, doc);
+    renderFolderSwitch(pane, item, entries, running.ids.length);
+  }
   if (folder) renderPaneFolder(pane, doc, entries);
   restoreChapterPosition(pane, doc, markupChanged);
 }
@@ -16291,7 +16365,7 @@ function activateTextPane(pane) {
   renderPaneContext(doc, records());
   if (compactEditor.matches) restoreChapterPosition(pane, doc, false);
   for (const button of byId('documents').querySelectorAll('[data-binder-id] > .item')) {
-    button.setAttribute('aria-current', String(button.parentElement.dataset.binderId === active));
+    button.setAttribute('aria-current', String(button.parentElement.dataset.binderId === openItem()));
   }
 }
 function updateFormatActions() {
@@ -16423,7 +16497,8 @@ function applyEditorFormat(change, range = editorFormatRange()) {
   if (!canEditDocument(drafts[active])) return;
   const editor = body;
   const allSelected = wholeEditorRange(range);
-  const scroll = editor.scrollTop;
+  const view = textView(editor);
+  const scroll = view.scrollTop;
   focusChapterEditor(range);
   const before = editor.innerHTML;
   formattingEditor = editor;
@@ -16431,7 +16506,7 @@ function applyEditorFormat(change, range = editorFormatRange()) {
   finally { formattingEditor = null; }
   if (allSelected) selectChapterText(editor);
   if (editor.innerHTML !== before) edit();
-  editor.scrollTop = scroll;
+  view.scrollTop = scroll;
   updateFormatActions();
 }
 function editorCommand(action, value) {
@@ -17005,7 +17080,7 @@ function applyDeviceSettings(next) {
   if (settings.theme !== previous.theme) applyNativeTheme();
 }
 function renderDeviceSpelling() {
-  for (const pane of editorPanes) pane.body.spellcheck = settings.deviceSpelling;
+  for (const editor of document.querySelectorAll('.writing-text')) editor.spellcheck = settings.deviceSpelling;
 }
 function saveDeviceSettings(next) {
   localStorage.setItem(settingsKey, JSON.stringify(next));
@@ -17759,7 +17834,7 @@ function pasteWriting(event) {
   if (!canEditDocument(drafts[active])) return;
   event.preventDefault();
   if (pastePictures(event)) return;
-  previewOrInsertPaste(clipboardEventContents(event), directPasteTarget === event.currentTarget);
+  previewOrInsertPaste(clipboardEventContents(event), directPasteTarget === body);
 }
 function writingShortcut(event) {
   if (/^(Arrow|Home$|End$|Page)/.test(event.key)) typingGroup++;
@@ -17788,7 +17863,7 @@ function writingShortcut(event) {
   const key = event.key.toLowerCase();
   if (key === 'a' && !event.shiftKey) {
     event.preventDefault();
-    selectChapterText(event.currentTarget);
+    selectChapterText(body);
     updateFormatActions();
     return;
   }
@@ -17810,9 +17885,9 @@ for (const pane of editorPanes) {
     activateTextPane(pane);
   });
   pane.region.addEventListener('focusin', () => activateTextPane(pane));
-  pane.itemIcon.ondblclick = () => openWritingItem(pane.id);
+  pane.itemIcon.ondblclick = () => openWritingItem(openItem(pane));
   pane.itemIcon.onclick = event => {
-    if (event.detail === 0) openWritingItem(pane.id);
+    if (event.detail === 0) openWritingItem(openItem(pane));
   };
   pane.title.addEventListener('change', () => commitPaneTitle(pane));
   pane.title.addEventListener('keydown', event => {
@@ -17822,16 +17897,16 @@ for (const pane of editorPanes) {
     else commitPaneTitle(pane);
     pane.title.blur();
   });
-  pane.body.addEventListener('input', edit);
-  pane.body.addEventListener('beforeinput', event => {
+  pane.text.addEventListener('input', edit);
+  pane.text.addEventListener('beforeinput', event => {
     if (event.inputType === 'historyUndo' || event.inputType === 'historyRedo') {
       event.preventDefault();
       applyChapterUndo(event.inputType === 'historyUndo' ? 'undo' : 'redo');
     }
   });
-  pane.body.addEventListener('paste', pasteWriting);
-  pane.body.addEventListener('drop', event => event.preventDefault());
-  pane.body.addEventListener('keydown', writingShortcut);
+  pane.text.addEventListener('paste', pasteWriting);
+  pane.text.addEventListener('drop', event => event.preventDefault());
+  pane.text.addEventListener('keydown', writingShortcut);
 }
 
 const editorLayoutKey = 'quillwright-editor-layout-v1';
@@ -17975,14 +18050,16 @@ function setEditorLayout(mode) {
   if (mode === 'single' && activePane === secondPane) {
     queueChapterPosition();
     flushChapterPosition();
+    stopRunning(secondPane);
+    stopRunning(firstPane);
     setPaneItem(firstPane, active);
     firstPane.positionId = '';
     if (togetherIn(secondPane)) together.pane = firstPane;
   }
   applyEditorLayout(mode);
   if (!wasSplit && isEditorSplit()) {
-    active = restoreSplitChapters(records(), active, true);
-    setPaneItem(activePane, active);
+    restoreSplitChapters(records(), openItem(), true);
+    active = activePane.id;
     rememberSplitChapters();
   }
   const editorSetup = changedEditorSetup();
@@ -18018,9 +18095,9 @@ byId('pin-editor-pane').onclick = () => {
   renderChapterSteps(records());
 };
 
-// A folder or the Manuscript is shown as cards or as a list. The last choice counts for every folder opened after it, and stays on this device.
+// A folder or the Manuscript is shown as cards, as a list or as the running text of its chapters. The last choice counts for every folder opened after it, and stays on this device.
 const folderViewKey = 'quillwright-folder-view';
-let folderView = read(localStorage, folderViewKey, '') === 'list' ? 'list' : 'cards';
+let folderView = ['list', 'running'].find(view => view === read(localStorage, folderViewKey, '')) || 'cards';
 const closedInList = new Set(); // ponytail: open again after a restart. Keep it on the device if someone misses it.
 
 function namedButton(id, item, pane, entries) {
@@ -18138,16 +18215,20 @@ function listHeading() {
   return row;
 }
 
+function renderFolderSwitch(pane, item, entries, chapters) {
+  pane.views.querySelector('.folder-count').textContent = togetherIn(pane) ? 'Selected in the Binder' : chapters.toLocaleString() + (standsOutside(entries, item) ? ' page' : ' chapter') + (chapters === 1 ? '' : 's');
+  for (const button of pane.views.querySelectorAll('button')) button.setAttribute('aria-pressed', String(button.dataset.folderView === pane.view));
+}
 function renderPaneFolder(pane, doc, entries) {
   const several = togetherIn(pane);
   const children = writingId && writingFolderChildren ? writingFolderChildren : several ? itemsTogether(entries).map(id => [id, entries.get(id)]) : childrenOf(entries, pane.id);
   const list = pane.folder.querySelector('.folder-children');
   pane.view ||= folderView;
-  const view = writingId ? 'cards' : pane.view;
+  // Without a chapter there is no running text, and its folders are shown as cards.
+  const view = writingId || pane.view !== 'list' ? 'cards' : 'list';
   const chapters = binderOrder(entries, pane.id).filter(id => recordKind(entries.get(id)) === 'document').length;
   pane.folder.querySelector('.folder-empty').hidden = children.length > 0;
-  pane.views.querySelector('.folder-count').textContent = several ? 'Selected in the Binder' : chapters.toLocaleString() + (standsOutside(entries, doc) ? ' page' : ' chapter') + (chapters === 1 ? '' : 's');
-  for (const button of pane.views.querySelectorAll('button')) button.setAttribute('aria-pressed', String(button.dataset.folderView === view));
+  renderFolderSwitch(pane, doc, entries, chapters);
   // In the list a ticked folder shows what is in it, so that is not listed a second time.
   const roots = several && new Set(batchRoots(entries));
   const rows = view === 'list' ? listedItems(entries, several ? children.filter(([id]) => roots.has(id)) : children) :
@@ -18195,10 +18276,12 @@ for (const pane of editorPanes) pane.views.onclick = event => {
   pane.view = folderView = view;
   try { localStorage.setItem(folderViewKey, JSON.stringify(view)); } catch { /* It counts until Quillwright closes. */ }
   activateTextPane(pane);
-  renderOpenFolders();
+  if (view !== 'running' && !pane.running) return renderOpenFolders();
+  if (view !== 'running') stopRunning(pane);
+  show();
 };
 document.addEventListener('keydown', event => {
-  const view = { 1: 'cards', 2: 'list' }[event.key];
+  const view = { 1: 'cards', 2: 'list', 3: 'running' }[event.key];
   if (!view || event.defaultPrevented || event.isComposing || !(event.ctrlKey || event.metaKey) || event.altKey || event.shiftKey ||
       document.querySelector('dialog[open]')) return;
   const button = activePane.views.querySelector('[data-folder-view=' + view + ']');
@@ -18206,6 +18289,330 @@ document.addEventListener('keydown', event => {
   event.preventDefault();
   button.click();
 });
+// The running text of a folder, of the Manuscript or of several items: all its chapters under each other. Each is a writing area of
+// its own, so no key can delete across the dashed line. The chapter with the cursor is the open one, as if it had been opened alone,
+// and pane.running keeps what was opened in the Binder.
+const runningPlacesKey = 'quillwright-running-places';
+const runningPlaces = read(localStorage, runningPlacesKey, {}); // For each folder the chapter where it was left.
+
+// What is marked in the Binder: the folder, and not its chapter with the cursor. While Quillwright starts, only active knows it.
+function openItem(pane) {
+  const { running } = pane || activePane;
+  return running ? running.id : pane ? pane.id : active;
+}
+// What scrolls: the writing area of a chapter opened alone, or all of them together.
+function textView(editor = body) { return editor.closest('.text-view') || editor; }
+function partsOf(pane) { return [...pane.text.children].filter(part => part !== pane.home); }
+function chapterOf(editor) { return editor.dataset.chapter || editorPanes.find(pane => pane.body === editor)?.id; }
+// Where the text of a chapter stands on the screen. With two panes this can be more than one place.
+function editorsOf(id) {
+  return editorPanes.filter(pane => !pane.region.hidden).map(pane => pane.running ? pane.running.parts.get(id) : pane.id === id && pane.body).filter(Boolean);
+}
+function runningIds(entries, pane) {
+  const several = togetherIn(pane) && itemsTogether(entries).flatMap(id => [id, ...binderOrder(entries, id)]);
+  return [...new Set(several || binderOrder(entries, openItem(pane)))].filter(id => recordKind(entries.get(id)) === 'document');
+}
+
+// Before a pane is drawn: begins the running text where it is chosen, and ends it where nothing is left to show.
+function keepRunning(pane, entries) {
+  const id = openItem(pane);
+  const folder = togetherIn(pane) || (id ? entries.get(id)?.kind === 'folder' && availablePaneItem(entries, id) : showsManuscript(entries));
+  const ids = folder && !writingId && (pane.view || folderView) === 'running' ? runningIds(entries, pane) : [];
+  if (!ids.length) return stopRunning(pane);
+  pane.view = 'running';
+  const before = pane.running?.ids;
+  pane.running ||= { id, parts: new Map() };
+  pane.running.ids = ids;
+  if (!before) pane.byHand = false;
+  if (before && ids.includes(pane.id)) return;
+  if (before) {
+    // Its chapter is gone. The next one takes its place, and the screen stays as it is.
+    const at = before.indexOf(pane.id);
+    pane.id = pane.positionId = before.slice(at).find(key => ids.includes(key)) || before.slice(0, at).findLast(key => ids.includes(key)) || ids[0];
+    pane.appliedPosition = workspace.positions[pane.id];
+    return;
+  }
+  const last = togetherIn(pane) ? '' : runningPlaces[id || projectId];
+  pane.running.begins = !ids.includes(last);
+  pane.id = pane.running.begins ? ids[0] : last;
+  pane.positionId = '';
+}
+function stopRunning(pane) {
+  if (!pane.running) return;
+  if (pane === activePane) flushChapterPosition();
+  interruptChapterRestore(pane);
+  if (reading?.pane === pane && !reading.turning) endReading();
+  for (const part of partsOf(pane)) {
+    paneSelections.delete(part);
+    part.remove();
+  }
+  pane.text.classList.remove('text-view');
+  pane.id = pane.running.id;
+  pane.running = undefined;
+  pane.body = pane.home;
+  pane.positionId = '';
+  if (pane !== activePane) return;
+  body = pane.body;
+  active = pane.id;
+}
+
+function newPart(pane, id) {
+  const part = pane.home.cloneNode();
+  for (const name of ['id', 'style', 'hidden', 'data-typewriter']) part.removeAttribute(name);
+  part.classList.remove('text-view');
+  part.dataset.chapter = id;
+  return part;
+}
+// Remembers what a part shows, so a sync only draws the chapters that are different.
+function noteWritten(part, { body: text, rich, formatted, comments }) {
+  part.wrote = { body: text, rich, formatted, comments };
+  part.toggleAttribute('data-empty', !text?.trim());
+}
+function writePart(part, doc) {
+  const enabled = String(canEditDocument(doc));
+  if (part.contentEditable !== enabled) part.contentEditable = enabled;
+  part.setAttribute('aria-readonly', String(enabled !== 'true'));
+  part.setAttribute('aria-label', label(doc));
+  part.dataset.placeholder = label(doc) + ': start writing here…';
+  const changed = !(part.wrote && sameManuscript(part.wrote, doc)) && writeText(part, doc);
+  if (!changed && part.wrote?.comments !== doc.comments) renderTextMarks(part);
+  noteWritten(part, doc);
+  return changed;
+}
+// What stands at the top of the screen stays there when a text above it becomes longer or shorter.
+function keepRunningPlace(pane, change) {
+  const { top } = pane.text.getBoundingClientRect();
+  const below = item => item.getBoundingClientRect().bottom > top;
+  const part = pane.text.scrollTop >= 1 && partsOf(pane).find(below);
+  const places = part ? [[...part.children].find(below), part].filter(Boolean).map(item => ({ item, at: item.getBoundingClientRect().top })) : [];
+  change();
+  const place = places.find(({ item }) => item.isConnected);
+  if (place) pane.text.scrollTop += (place.item.getBoundingClientRect().top - place.at) / writingScale(pane.text);
+}
+function renderRunningText(pane, entries) {
+  const { ids, parts } = pane.running;
+  let changed = false;
+  pane.home.hidden = true;
+  pane.text.classList.add('text-view');
+  keepRunningPlace(pane, () => {
+    for (const [id, part] of parts) {
+      if (ids.includes(id)) continue;
+      paneSelections.delete(part);
+      parts.delete(id);
+      part.remove();
+    }
+    for (const id of ids) {
+      if (!parts.has(id)) parts.set(id, newPart(pane, id));
+      const written = writePart(parts.get(id), entries.get(id));
+      if (id === pane.id) changed = written;
+    }
+    const order = ids.map(id => parts.get(id));
+    const placed = partsOf(pane);
+    if (order.every((part, index) => placed[index] === part)) return;
+    // Taking out the one with the cursor would close a phone's keyboard, so the others go around it.
+    const at = order.indexOf(document.activeElement);
+    if (at < 0) pane.text.append(...order);
+    else {
+      order[at].before(...order.slice(0, at));
+      order[at].after(...order.slice(at + 1));
+    }
+  });
+  pane.body = parts.get(pane.id);
+  if (pane === activePane) body = pane.body;
+  return changed;
+}
+// "Part One › The Hill": the folder, and the chapter with the cursor.
+function showRunningName(element, pane, entries) {
+  const { id } = pane.running;
+  const chapter = document.createElement('span');
+  const names = [togetherIn(pane) ? severalItems(entries) : id ? label(entries.get(id)) : 'Manuscript', ' › ' + label(entries.get(pane.id))];
+  if (element.textContent === names.join('')) return;
+  chapter.className = 'running-chapter';
+  chapter.textContent = names[1];
+  element.replaceChildren(names[0], chapter);
+}
+function renderRunningName(pane, entries = records()) {
+  showRunningName(pane.heading.querySelector('.pane-manuscript'), pane, entries);
+  if (pane === activePane) showRunningName(byId('picker-name'), pane, entries);
+}
+// A chapter was changed here, in the other pane, in its own window or by a tool.
+function updateRunning(pane, id, doc, typedIn) {
+  const part = pane.running.parts.get(id);
+  if (id === pane.id) writePaneTitle(pane, doc);
+  if (id === pane.id || id === pane.running.id) renderRunningName(pane);
+  if (!part) return;
+  if (part === typedIn) {
+    noteWritten(part, doc);
+    renderTextMarks(part);
+  } else keepRunningPlace(pane, () => writePart(part, doc));
+}
+
+// The cursor is in another chapter now, or someone who only reads has come to it.
+function enterPart(pane, part) {
+  if (!part || pane.body === part) return;
+  if (pane === activePane) flushChapterPosition();
+  interruptChapterRestore(pane);
+  pane.body = part;
+  pane.id = pane.positionId = part.dataset.chapter;
+  pane.appliedPosition = workspace.positions[pane.id];
+  const doc = editableRecord(pane.id);
+  const entries = records();
+  rememberRunningPlace(pane);
+  writePaneTitle(pane, doc);
+  renderRunningName(pane, entries);
+  renderChapterSteps(entries);
+  if (pane !== activePane) return;
+  body = part;
+  active = pane.id;
+  typingGroup++;
+  noteRecentChapter(active);
+  persist();
+  renderPaneContext(doc, entries);
+}
+function rememberRunningPlace(pane) {
+  const key = pane.running.id || projectId;
+  pane.running.begins = false;
+  if (togetherIn(pane) || runningPlaces[key] === pane.id) return;
+  runningPlaces[key] = pane.id;
+  try { localStorage.setItem(runningPlacesKey, JSON.stringify(runningPlaces)); } catch { /* It counts until Quillwright closes. */ }
+}
+function showPartStart(part) {
+  const view = textView(part);
+  const { top, height } = view.getBoundingClientRect();
+  view.scrollTop += (part.getBoundingClientRect().top - top - height / 8) / writingScale(part);
+}
+// Goes to a chapter without leaving the running text. The answer is whether it is in there.
+function enterChapter(id, scroll = true) {
+  const pane = activePane;
+  if (!pane.running) return false;
+  if (!pane.running.parts.has(id)) {
+    if (!runningIds(records(), pane).includes(id)) return false;
+    show();
+  }
+  const part = pane.running.parts.get(id);
+  const writing = pane.text.contains(document.activeElement);
+  pane.byHand = false;
+  interruptChapterRestore(pane);
+  enterPart(pane, part);
+  // The next letter typed goes where the eye is.
+  if (writing && document.activeElement !== part) putCursorIn(part);
+  // A window that closes gives the keyboard back to the text, and that is this chapter now.
+  const openWindow = document.querySelector('dialog:modal');
+  if (openWindow) {
+    pane.returning = part;
+    openWindow.addEventListener('close', () => { pane.returning = undefined; }, { once: true });
+  }
+  if (scroll) showPartStart(part);
+  return true;
+}
+function goToChapter(id, options) {
+  if (enterChapter(id)) show();
+  else openDocument(id, options);
+}
+
+function caretAt(x, y) {
+  const caret = document.caretPositionFromPoint?.(x, y);
+  const range = caret ? null : document.caretRangeFromPoint?.(x, y);
+  return { node: caret?.offsetNode || range?.startContainer, offset: caret?.offset ?? range?.startOffset };
+}
+function putCursorIn(part, range = paneSelections.get(part)?.range || edgeOfPart(part, 1)) {
+  const selection = window.getSelection();
+  part.focus({ preventScroll: true });
+  selection.removeAllRanges();
+  selection.addRange(range);
+  rememberTextSelection(selection);
+}
+// The place before the first letter, coming from above, or behind the last one.
+function edgeOfPart(part, step) {
+  const range = document.createRange();
+  let node = part;
+  while (step > 0 ? node.firstChild : node.lastChild) node = step > 0 ? node.firstChild : node.lastChild;
+  if (node.nodeName === 'BR') range.setStartBefore(node);
+  else range.setStart(node, step > 0 ? 0 : node.length || 0);
+  range.collapse(true);
+  return range;
+}
+// A browser stops the cursor at the end of a writing area. Here it goes on into the next one.
+function crossLine(pane, step, sideways) {
+  const selection = window.getSelection();
+  const { ids, parts } = pane.running;
+  const part = parts.get(ids[ids.indexOf(pane.id) + step]);
+  if (!part || !selection.isCollapsed || !body.contains(selection.focusNode)) return false;
+  const text = document.createRange();
+  text.selectNodeContents(body);
+  const line = chapterPointBounds(selection.getRangeAt(0));
+  const all = text.getBoundingClientRect();
+  if (line && all.height && (step > 0 ? all.bottom - line.bottom : line.top - all.top) > line.height * .8) return false;
+  if (sideways) {
+    if (step > 0) text.setStart(selection.focusNode, selection.focusOffset);
+    else text.setEnd(selection.focusNode, selection.focusOffset);
+    if (text.toString()) return false;
+  }
+  const edge = edgeOfPart(part, step);
+  putCursorIn(part, edge);
+  revealCaret();
+  const next = !sideways && line && chapterPointBounds(edge, part);
+  const { node, offset } = next ? caretAt(line.left, (next.top + next.bottom) / 2) : {};
+  if (part.contains(node)) {
+    selection.collapse(node, offset);
+    rememberTextSelection(selection);
+  }
+  return true;
+}
+function turnPage(pane, step) {
+  const view = pane.text;
+  const { left, top, bottom } = view.getBoundingClientRect();
+  const range = window.getSelection().getRangeAt(0);
+  const line = chapterPointBounds(range);
+  const before = view.scrollTop;
+  const wanted = view.clientHeight * .9;
+  view.scrollTop += step * wanted;
+  const inside = y => Math.max(top + 12, Math.min(bottom - 12, y));
+  // On the last page the cursor goes to its last line, and on the first to its first.
+  const y = Math.abs(view.scrollTop - before) < wanted - 1 ? inside(step * Infinity) : inside(line ? (line.top + line.bottom) / 2 : top);
+  const part = partsOf(pane).findLast(item => item.getBoundingClientRect().top <= y) || partsOf(pane)[0];
+  const { node, offset } = caretAt(line?.left ?? left + 40, y);
+  const place = edgeOfPart(part, part.getBoundingClientRect().top > y - 40 ? 1 : -1);
+  if (part.contains(node)) {
+    place.setStart(node, offset);
+    place.collapse(true);
+  }
+  putCursorIn(part, place);
+}
+// Without a cursor in the text, as on a phone while reading, the name and the words belong to the chapter on the screen.
+function followReader(pane) {
+  if (!pane.running || pane !== activePane || !pane.byHand || pane.restoring || reading?.pane === pane || findIsOpen() || pane.text.contains(document.activeElement)) return;
+  const view = pane.text;
+  const { top, height } = view.getBoundingClientRect();
+  // At the beginning the top line counts and at the end the last one, so every chapter gets its turn.
+  const line = top + height * view.scrollTop / Math.max(1, view.scrollHeight - view.clientHeight);
+  enterPart(pane, partsOf(pane).findLast(part => part.getBoundingClientRect().top <= line) || partsOf(pane)[0]);
+  queueChapterPosition(false);
+}
+
+for (const pane of editorPanes) {
+  for (const change of ['focusin', 'beforeinput']) pane.text.addEventListener(change, event => {
+    if (!pane.running) return;
+    const part = event.target.closest('[data-chapter]');
+    if (pane.returning?.isConnected && part !== pane.returning) putCursorIn(pane.returning);
+    else enterPart(pane, part);
+  }, true);
+  for (const change of ['wheel', 'touchmove', 'pointerdown']) pane.text.addEventListener(change, () => { pane.byHand = true; }, { passive: true });
+  pane.text.addEventListener('scroll', () => {
+    // Not only at the end: after a strong flick the text runs on for seconds.
+    if (pane.running && pane.byHand) pane.followTimer ||= setTimeout(() => {
+      pane.followTimer = undefined;
+      followReader(pane);
+    }, 150);
+  }, { passive: true });
+  pane.text.addEventListener('keydown', event => {
+    const step = { ArrowDown: 1, ArrowRight: 1, PageDown: 1, ArrowUp: -1, ArrowLeft: -1, PageUp: -1 }[event.key];
+    if (!step || !pane.running || event.defaultPrevented || event.isComposing || event.ctrlKey || event.metaKey || event.altKey || event.shiftKey) return;
+    if (event.key.startsWith('Page')) turnPage(pane, step);
+    else if (!crossLine(pane, step, /Left|Right/.test(event.key))) return;
+    event.preventDefault();
+  });
+}
 const findForm = byId('find');
 const findWindow = byId('find-window');
 const findControl = id => findForm.querySelector('#' + id);
@@ -18233,11 +18640,14 @@ let findSizeObserver;
 let replaceWorking = false;
 let findSelection;
 let findDocumentText = '';
+let findInRunning = false; // The search box was set to a folder only because of its running text.
 
+const runningText = 'running';
 function findIsOpen() {
   return findWindow.open || Boolean(findPopup && !findPopup.closed);
 }
 function resetFindResults() {
+  highlightRegistry?.delete('quillwright-find');
   findItems.replaceChildren();
   findMatches = [];
   findGroups = [];
@@ -18317,7 +18727,13 @@ function openFind(scope, query) {
     }
   }
   if (!findIsOpen()) findWindow.showModal();
+  // A running text is searched as a whole.
+  if (activePane.running && (scope || findScope.value) === 'document') {
+    scope = 'folder';
+    findInRunning = true;
+  } else if (findInRunning && !scope && !activePane.running) scope = 'document';
   if (scope) findScope.value = scope;
+  if (!activePane.running) findInRunning = false;
   if (query !== undefined) findText.value = query;
   changeSearchScope();
   findPopup?.focus();
@@ -18340,10 +18756,13 @@ function updateFindFolders(reset = false) {
   const entries = records();
   const target = entries.get(active);
   const previous = !reset && findFolder.value;
-  const current = target?.kind === 'folder' ? active : parentOf(entries, target);
+  // The Manuscript and several items have a running text too, but no folder of their own.
+  const inside = activePane.running && !openItem() ? [new Option(togetherIn(activePane) ? severalItems(entries) : 'Manuscript', runningText)] : [];
+  const current = inside.length ? runningText : activePane.running ? openItem() : target?.kind === 'folder' ? active : parentOf(entries, target);
   const folders = projectOrder(entries).filter(id => entries.get(id).kind === 'folder');
-  findFolder.replaceChildren(new Option('Choose a folder', ''), ...folders.map(id => new Option(folderPath(entries, id, ' › '), id)));
-  findFolder.value = folders.includes(previous) ? previous : folders.includes(current) ? current : '';
+  findFolder.replaceChildren(new Option('Choose a folder', ''), ...inside, ...folders.map(id => new Option(folderPath(entries, id, ' › '), id)));
+  const offered = inside.length ? [runningText, ...folders] : folders;
+  findFolder.value = [previous, current].find(id => offered.includes(id)) || '';
 }
 
 function searchPattern() {
@@ -18769,7 +19188,7 @@ function openChapterBookmarks() {
   const caret = encodeChapterPoint(selection.focusNode, selection.focusOffset, index) ||
     encodeChapterPoint(last?.node, last?.offset, index);
   const prior = workspace.positions[active]?.caret;
-  bookmarkPoint = caret || (validChapterPoint(prior) ? prior : chapterScrollAnchor(index, getComputedStyle(body)).top) ||
+  bookmarkPoint = caret || (validChapterPoint(prior) ? prior : chapterScrollAnchor(index).top) ||
     encodeChapterPoint(body, 0, index);
   const selectedText = selection.rangeCount && !selection.isCollapsed && selectionInEditor(selection.getRangeAt(0));
   bookmarkName.value = selectedText ? selection.toString().replace(/\s+/g, ' ').trim().slice(0, 80) : '';
@@ -18827,8 +19246,9 @@ function showChapterPlace(range) {
   rememberTextSelection(selection);
   const bounds = chapterPointBounds(range);
   if (bounds) {
-    const viewport = body.getBoundingClientRect();
-    body.scrollTop += (bounds.top - viewport.top - viewport.height / 3) / writingScale();
+    const view = textView();
+    const viewport = view.getBoundingClientRect();
+    view.scrollTop += (bounds.top - viewport.top - viewport.height / 3) / writingScale();
   }
   queueChapterPosition();
 }
@@ -18877,13 +19297,14 @@ byId('bookmark-form').onsubmit = event => {
   } else bookmarkMessage.textContent = 'The bookmark could not be saved.';
 };
 function writingScale(editor = body) {
-  return Number(getComputedStyle(editor).zoom) || 1;
+  return Number(getComputedStyle(textView(editor)).zoom) || 1;
 }
 const typewriterButton = byId('toggle-typewriter');
 function typewriterInset(editor) {
-  return parseFloat(editor.style.getPropertyValue('--typewriter-inset')) || 0;
+  return parseFloat(textView(editor).style.getPropertyValue('--typewriter-inset')) || 0;
 }
 function updateTypewriterInset(editor) {
+  editor = textView(editor);
   const previous = typewriterInset(editor);
   const next = settings.typewriter && editor.clientHeight > 0 ? Math.floor(editor.clientHeight * .46) : 0;
   if (previous === next) return;
@@ -18904,14 +19325,15 @@ function scheduleTypewriterScroll(pane) {
     updateTypewriterInset(editor);
     const line = chapterPointBounds(selection.getRangeAt(0), editor);
     if (!line?.height) return;
-    const bounds = editor.getBoundingClientRect();
+    const view = textView(editor);
+    const bounds = view.getBoundingClientRect();
     const viewport = window.visualViewport;
     const viewTop = viewport?.offsetTop ?? 0;
     const top = Math.max(bounds.top, viewTop);
     const bottom = Math.min(bounds.bottom, viewTop + (viewport?.height ?? window.innerHeight));
     if (top >= bottom) return;
     const delta = ((line.top + line.bottom - top - bottom) / 2) / writingScale(editor);
-    if (Math.abs(delta) >= 1) editor.scrollTop += delta;
+    if (Math.abs(delta) >= 1) view.scrollTop += delta;
   });
 }
 function renderTypewriterMode() {
@@ -18929,28 +19351,27 @@ if (window.ResizeObserver) {
     if (!settings.typewriter) return;
     for (const { target } of entries) updateTypewriterInset(target);
   });
-  for (const pane of editorPanes) typewriterResize.observe(pane.body, { box: 'border-box' });
+  for (const pane of editorPanes) for (const view of [pane.home, pane.text]) typewriterResize.observe(view, { box: 'border-box' });
 }
 window.visualViewport?.addEventListener('resize', () => scheduleTypewriterScroll(activePane));
 renderTypewriterMode();
 
-function chapterScrollAnchor(index, font, editor = body) {
-  if (editor.scrollTop < 1) return { top: null, topInset: 0 };
-  const zoom = Number(font.zoom) || 1;
-  const bounds = editor.getBoundingClientRect();
-  const x = Math.min(bounds.right - 4, bounds.left + (parseFloat(font.paddingLeft) || 0) * zoom + 3);
-  const y = bounds.top + 3;
-  const caret = document.caretPositionFromPoint?.(x, y);
-  const range = caret ? null : document.caretRangeFromPoint?.(x, y);
-  const top = encodeChapterPoint(caret?.offsetNode || range?.startContainer,
-    caret?.offset ?? range?.startOffset, index, editor);
+function chapterScrollAnchor(index, editor = body) {
+  const view = textView(editor);
+  if (view.scrollTop < 1) return { top: null, topInset: 0 };
+  const zoom = writingScale(editor);
+  const bounds = view.getBoundingClientRect();
+  const x = Math.min(bounds.right - 4, bounds.left + (parseFloat(getComputedStyle(view).paddingLeft) || 0) * zoom + 3);
+  const { node, offset } = caretAt(x, bounds.top + 3);
+  const top = encodeChapterPoint(node, offset, index, editor);
   const point = chapterPointBounds(decodeChapterPoint(top, index, editor), editor);
   return { top, topInset: point ? (point.top - bounds.top) / zoom : 0 };
 }
 function restoreWritingScroll(editor, index, position) {
+  const view = textView(editor);
   const anchor = chapterPointBounds(decodeChapterPoint(position.top, index, editor), editor);
-  editor.scrollTop = anchor
-    ? editor.scrollTop + (anchor.top - editor.getBoundingClientRect().top) / writingScale(editor) - position.topInset
+  view.scrollTop = anchor
+    ? view.scrollTop + (anchor.top - view.getBoundingClientRect().top) / writingScale(editor) - position.topInset
     : position.scroll > 0 ? position.scroll + typewriterInset(editor) - (position.editorInset ?? 0) : 0;
 }
 const textZoomKey = 'quillwright-text-zoom-v2';
@@ -18982,15 +19403,18 @@ renderTextZoom();
 
 // Changes how the page is laid out and leaves the first line in view where it was on the screen.
 function keepReadingPlace(change) {
-  const previous = editorPanes.filter(pane => pane.body.clientWidth && !pane.body.hidden && !pane.restoring).map(({ body: editor }) => {
-    const index = editor.scrollTop < 1 ? null : indexedSearchText(editor);
-    return { editor, index, top: editor.getBoundingClientRect().top, position: {
-      scroll: editor.scrollTop, editorInset: typewriterInset(editor), ...chapterScrollAnchor(index, getComputedStyle(editor), editor)
+  const previous = editorPanes.filter(pane => pane.body.clientWidth && !pane.body.hidden && !pane.restoring).map(pane => {
+    const view = textView(pane.body);
+    const { top } = view.getBoundingClientRect();
+    const editor = pane.running && partsOf(pane).find(part => part.getBoundingClientRect().bottom > top + 4) || pane.body;
+    const index = view.scrollTop < 1 ? null : indexedSearchText(editor);
+    return { editor, view, index, top, position: {
+      scroll: view.scrollTop, editorInset: typewriterInset(editor), ...chapterScrollAnchor(index, editor)
     } };
   });
   change();
-  for (const { editor, index, top, position } of previous) {
-    position.topInset += (top - editor.getBoundingClientRect().top) / writingScale(editor);
+  for (const { editor, view, index, top, position } of previous) {
+    position.topInset += (top - view.getBoundingClientRect().top) / writingScale(editor);
     restoreWritingScroll(editor, index, position);
   }
   queueChapterPosition(false);
@@ -19029,7 +19453,6 @@ function sameChapterReading(a, b) {
 }
 function readChapterPosition(editor, id, ...points) {
   const index = indexedSearchText(editor);
-  const font = getComputedStyle(editor);
   let caret = null;
   for (const point of points) {
     caret = encodeChapterPoint(point?.node, point?.offset, index, editor);
@@ -19038,9 +19461,9 @@ function readChapterPosition(editor, id, ...points) {
   return {
     updated: drafts[id]?.updated || '',
     caret: caret || workspace.positions[id]?.caret || null,
-    scroll: Math.max(0, editor.scrollTop), width: editor.clientWidth, fontSize: font.fontSize, zoom: Number(font.zoom) || 1,
+    scroll: Math.max(0, editor.scrollTop), width: editor.clientWidth, fontSize: getComputedStyle(editor).fontSize, zoom: writingScale(editor),
     editorInset: typewriterInset(editor),
-    ...chapterScrollAnchor(index, font, editor)
+    ...chapterScrollAnchor(index, editor)
   };
 }
 function interruptChapterRestore(pane = activePane) {
@@ -19066,6 +19489,12 @@ function flushChapterPosition() {
   const caret = queuedChapterCaret;
   queuedChapterCaret = undefined;
   if (!id || activePane.restoring || findIsOpen() || byId('editor').hidden || !body.clientWidth || body.hidden) return;
+  if (activePane.running) {
+    // Scrolled far away from, a chapter keeps the place where it was written in.
+    const [view, part] = [activePane.text, body].map(item => item.getBoundingClientRect());
+    if (part.bottom < view.top || part.top > view.bottom) return;
+    rememberRunningPlace(activePane);
+  }
   const position = readChapterPosition(body, id, caret);
   if (sameChapterReading(prior, position)) return;
   if (writingId) {
@@ -19086,9 +19515,14 @@ function restoreChapterPosition(pane, doc, markupChanged) {
     interruptChapterRestore(pane);
   }
   if (!id) return;
-  const position = workspace.positions[id];
+  const { running } = pane;
+  // Opened for the first time, a running text begins at its top, wherever its first chapter was left.
+  const position = running?.begins ? undefined : workspace.positions[id];
   const accepted = validChapterPosition(position) && Date.parse(position.updated) <= (Date.parse(doc.updated) || Infinity);
   if (!switched && (!accepted || (position === pane.appliedPosition && !markupChanged))) return;
+  // While a running text is open, only a text that was written anew needs its cursor again.
+  const stays = running && !switched && Boolean(pane.appliedPosition);
+  if (stays && !markupChanged) return;
   // A second view of the same chapter keeps its local scroll when the other view moves.
   if (!switched && pane !== activePane && active === id && !markupChanged) return;
   if (pane === activePane && findIsOpen()) {
@@ -19098,6 +19532,7 @@ function restoreChapterPosition(pane, doc, markupChanged) {
   interruptChapterRestore(pane);
   pane.restoring = true;
   const editor = pane.body;
+  const view = textView(editor);
   pane.restoreFrame = requestAnimationFrame(() => {
     if (pane.positionId === id && !pane.region.hidden && !byId('editor').hidden && !editor.hidden) {
       updateTypewriterInset(editor);
@@ -19112,13 +19547,15 @@ function restoreChapterPosition(pane, doc, markupChanged) {
             selection.addRange(caret);
           }
         }
-        const isSameLayout = Math.abs(editor.clientWidth - position.width) < 2 &&
+        const isSameLayout = !running && Math.abs(editor.clientWidth - position.width) < 2 &&
           getComputedStyle(editor).fontSize === position.fontSize && writingScale(editor) === (position.zoom ?? 1) &&
           typewriterInset(editor) === (position.editorInset ?? 0);
-        if (isSameLayout) editor.scrollTop = position.scroll;
-        else restoreWritingScroll(editor, index, position);
+        if (isSameLayout) view.scrollTop = position.scroll;
+        else if (running && !position.top && !stays) showPartStart(editor);
+        else if (!stays) restoreWritingScroll(editor, index, position);
         pane.appliedPosition = position;
-      } else if (switched) editor.scrollTop = 0;
+      } else if (switched && running && !running.begins) showPartStart(editor);
+      else if (switched) view.scrollTop = 0;
     }
     pane.restoreFrame = requestAnimationFrame(() => {
       pane.restoreFrame = undefined;
@@ -19137,7 +19574,7 @@ function trackChapterInteraction() {
   queueChapterPosition();
 }
 for (const pane of editorPanes) {
-  const editor = pane.body;
+  const editor = pane.text;
   editor.addEventListener('input', event => {
     writtenHereAt = performance.now();
     if (!event.isComposing) scheduleTypewriterScroll(pane);
@@ -19149,7 +19586,7 @@ for (const pane of editorPanes) {
   editor.addEventListener('pointerup', () => scheduleTypewriterScroll(pane));
   editor.addEventListener('scroll', () => {
     if (pane === activePane) queueChapterPosition(false);
-  }, { passive: true });
+  }, { passive: true, capture: true });
   editor.addEventListener('wheel', event => {
     interruptChapterRestore(pane);
     if (!event.ctrlKey) return;
@@ -19291,10 +19728,11 @@ function markDocumentMatch(scroll, nativeSelection = false) {
     nativeFindRange = range;
   }
   if (scroll) {
-    const visible = body.getBoundingClientRect();
+    const view = textView();
+    const visible = view.getBoundingClientRect();
     const bounds = range.getBoundingClientRect();
     if (bounds.top < visible.top || bounds.bottom > visible.bottom) {
-      body.scrollTop += (bounds.top - visible.top - visible.height / 3) / writingScale();
+      view.scrollTop += (bounds.top - visible.top - visible.height / 3) / writingScale();
     }
   }
 }
@@ -19321,7 +19759,7 @@ function collectScopeMatches(pattern) {
   for (const id of projectOrder(entries)) {
     const item = entries.get(id);
     const ancestors = folderTrail(entries, item);
-    if (folderScope && id !== findFolder.value && !ancestors.includes(findFolder.value)) continue;
+    if (folderScope && (findFolder.value === runningText ? !activePane.running?.ids.includes(id) : id !== findFolder.value && !ancestors.includes(findFolder.value))) continue;
     const text = item.kind === 'folder' ? '' : renderedSearchText(item);
     const matches = searchMatches(id, item.title, text, pattern, picturesOf(item));
     if (!matches.length) continue;
@@ -19364,7 +19802,7 @@ function renderScopeResults() {
     }
     button.onclick = () => {
       findIndex = first;
-      if (id !== active) openDocument(id);
+      if (id !== active) goToChapter(id);
       toggleBinder(false);
       showScopeSelection(true);
       findItems.querySelector('[aria-current=true]')?.focus({ preventScroll: true });
@@ -19379,6 +19817,7 @@ function renderScopeResults() {
 }
 function showScopeSelection(scroll = false) {
   const match = findMatches[findIndex];
+  if (scroll && match && match.id !== active) enterChapter(match.id, match.field === 'title');
   if (match?.id === active && !byId('editor').hidden && (match.field === 'caption' || !body.hidden)) {
     findParts = indexedSearchText(body).parts;
     markDocumentMatch(scroll);
@@ -19390,6 +19829,18 @@ function showScopeSelection(scroll = false) {
     const visible = findItems.getBoundingClientRect();
     if (row && (row.top < visible.top || row.bottom > visible.bottom)) findItems.scrollTop += row.top - visible.top;
   }
+}
+// In a running text every place is marked, so they are seen while scrolling.
+function markRunningMatches() {
+  const places = !activePane.running || findScope.value === 'document' ? [] : findGroups.flatMap(({ id, matches }) => {
+    const part = activePane.running.parts.get(id);
+    const index = part && indexedSearchText(part);
+    return part ? matches.filter(({ field }) => field === 'body').map(({ start, end }) => chapterIndexRange(index, start, end, part)) : [];
+  });
+  const marks = places.length && highlightRegistry && new Highlight(...places);
+  if (!marks) return highlightRegistry?.delete('quillwright-find');
+  marks.priority = -1; // Below the place where the search stands.
+  highlightRegistry.set('quillwright-find', marks);
 }
 function updateFindCount() {
   let empty = 'No matches';
@@ -19613,8 +20064,8 @@ async function replaceMatches(all, jump = false) {
   const multiItem = scope !== 'document';
   const scopeId = scope === 'project' ? projectId : scope === 'folder' ? findFolder.value : active;
   const scopeItem = records().get(scopeId);
-  if (!scopeItem) { renderFind(); return; }
-  const scopeName = label(scopeItem);
+  if (!scopeItem && scopeId !== runningText) { renderFind(); return; }
+  const scopeName = scopeItem ? label(scopeItem) : findFolder.selectedOptions[0].text;
   const following = !all && findMatches.length > 1 ? findMatches[(findIndex + 1) % findMatches.length] : null;
   let plan;
   try {
@@ -19658,11 +20109,13 @@ function renderFind(reset = false, scroll = false) {
     findParts = [];
     findItems.replaceChildren();
     clearFindMarker();
+    markRunningMatches();
     updateFindCount();
     findSummary.textContent = '0 matches';
   } else {
     if (multiItem) collectScopeMatches(pattern);
     else collectDocumentMatches(pattern);
+    markRunningMatches();
     findIndex = reset ? 0 : Math.max(0, Math.min(findIndex, findMatches.length - 1));
     if (multiItem) showScopeSelection(scroll);
     else {
@@ -19895,7 +20348,7 @@ function countWords(text) {
 }
 function writingStats() {
   const entries = records();
-  const text = (body.hidden ? (togetherIn(activePane) ? batchRoots(entries).flatMap(id => [id, ...binderOrder(entries, id)]) : binderOrder(entries, active)).map(id => entries.get(id).body || '').join('\n') : body.innerText).replace(/\r\n?/g,'\n');
+  const text = (body.hidden || activePane.running ? (activePane.running ? activePane.running.ids : togetherIn(activePane) ? batchRoots(entries).flatMap(id => [id, ...binderOrder(entries, id)]) : binderOrder(entries, active)).map(id => entries.get(id).body || '').join('\n') : body.innerText).replace(/\r\n?/g,'\n');
   const trimmed = text.trim();
   return {
     words: countWords(text),
@@ -20015,12 +20468,12 @@ function revealCaret() {
   const caret = document.createRange();
   caret.setStart(selection.focusNode, selection.focusOffset);
   const line = chapterPointBounds(caret);
-  const view = body.getBoundingClientRect();
+  const view = textView().getBoundingClientRect();
   // Anything this tall is a paragraph, not the line being typed.
   if (!line || line.height > view.height / 2) return;
   const gap = 8;
   const move = line.bottom + gap > view.bottom ? line.bottom + gap - view.bottom : line.top < view.top ? line.top - gap - view.top : 0;
-  if (move) body.scrollTop += move / writingScale();
+  if (move) textView().scrollTop += move / writingScale();
 }
 function updatePhoneTyping() {
   const typing = phoneTyping();
@@ -20035,10 +20488,11 @@ function updatePhoneTyping() {
   }
   if (next !== typing) {
     // The text keeps its place on screen while the menus above it come and go.
-    const before = body.getBoundingClientRect().top;
+    const view = textView();
+    const before = view.getBoundingClientRect().top;
     page.classList.toggle('phone-typing', next);
     fitToolbar(overflowToolbars.find(toolbar => toolbar.editing));
-    body.scrollTop += (body.getBoundingClientRect().top - before) / writingScale();
+    view.scrollTop += (view.getBoundingClientRect().top - before) / writingScale();
     placeCommentCard();
   }
   if (next && (!typing || phoneView.height < phoneTypingHeight)) revealCaret();
@@ -20060,7 +20514,7 @@ if (phoneView && !writingId) {
   phoneView.addEventListener('scroll', updatePhoneTyping);
   for (const change of ['focusin', 'focusout']) document.addEventListener(change, () => setTimeout(updatePhoneTyping));
   compactEditor.addEventListener('change', updatePhoneTyping);
-  for (const pane of editorPanes) pane.body.addEventListener('input', () => { if (phoneTyping()) revealCaret(); });
+  for (const pane of editorPanes) pane.text.addEventListener('input', () => { if (phoneTyping()) revealCaret(); });
 }
 for (const button of document.querySelectorAll('.finish-typing')) button.onclick = () => document.activeElement.blur();
 
@@ -20202,21 +20656,21 @@ function openChapterAtName(id, page) {
 
 // The name at a point of the screen. A finger is less exact than a mouse.
 function nameAt(pane, x, y, near = 1) {
-  const caret = document.caretPositionFromPoint?.(x, y);
-  const point = caret ? null : document.caretRangeFromPoint?.(x, y);
-  const node = caret?.offsetNode || point?.startContainer;
-  if (node?.nodeType !== Node.TEXT_NODE || !pane.body.contains(node)) return;
-  const index = indexedSearchText(pane.body);
-  const at = chapterPointIndex(node, caret?.offset ?? point.startOffset, index);
-  const place = namesIn(index.text, findNames(records())).find(({ start, end, ids }) => start <= at && at <= end && ids.some(id => id !== pane.id));
+  const { node, offset } = caretAt(x, y);
+  const editor = node?.parentElement?.closest('.writing-text');
+  if (node?.nodeType !== Node.TEXT_NODE || !pane.text.contains(editor)) return;
+  const own = chapterOf(editor);
+  const index = indexedSearchText(editor);
+  const at = chapterPointIndex(node, offset, index);
+  const place = namesIn(index.text, findNames(records())).find(({ start, end, ids }) => start <= at && at <= end && ids.some(id => id !== own));
   if (!place) return;
-  const range = chapterIndexRange(index, place.start, place.end, pane.body);
+  const range = chapterIndexRange(index, place.start, place.end, editor);
   const inside = [...range.getClientRects()].some(({ left, right, top, bottom }) => x >= left - near && x <= right + near && y >= top - near && y <= bottom + near);
-  return inside ? { id: place.ids.find(id => id !== pane.id), range } : undefined;
+  return inside ? { id: place.ids.find(id => id !== own), range } : undefined;
 }
 function pointAtName(event) {
   const name = pointedAt && (event.ctrlKey || event.metaKey) ? nameAt(pointedAt.pane, pointedAt.x, pointedAt.y) : undefined;
-  for (const pane of editorPanes) pane.body.classList.toggle('over-name', Boolean(name) && pane === pointedAt.pane);
+  for (const pane of editorPanes) pane.text.classList.toggle('over-name', Boolean(name) && pane === pointedAt.pane);
   if (name) highlightRegistry?.set('quillwright-name', new Highlight(name.range));
   else highlightRegistry?.delete('quillwright-name');
 }
@@ -20227,7 +20681,7 @@ function showOpenName(name) {
 }
 function placeOpenName() {
   const name = tappedName?.range.getClientRects()[0];
-  const view = body.getBoundingClientRect();
+  const view = textView().getBoundingClientRect();
   openNameButton.hidden = !name || name.bottom < view.top || name.top > view.bottom;
   if (openNameButton.hidden) return;
   const { width, height } = openNameButton.getBoundingClientRect();
@@ -20239,12 +20693,12 @@ function placeOpenName() {
 if (!writingId) {
   let touched = false;
   for (const pane of editorPanes) {
-    pane.body.addEventListener('pointermove', event => {
+    pane.text.addEventListener('pointermove', event => {
       pointedAt = { pane, x: event.clientX, y: event.clientY };
       pointAtName(event);
     });
-    pane.body.addEventListener('pointerleave', event => { pointedAt = undefined; pointAtName(event); });
-    pane.body.addEventListener('click', event => {
+    pane.text.addEventListener('pointerleave', event => { pointedAt = undefined; pointAtName(event); });
+    pane.text.addEventListener('click', event => {
       const held = event.ctrlKey || event.metaKey;
       const name = held || touched ? nameAt(pane, event.clientX, event.clientY, touched ? 7 : 1) : undefined;
       if (held && name) {
@@ -20252,10 +20706,10 @@ if (!writingId) {
         pointAtName({});
       } else if (touched) showOpenName(name);
     });
-    pane.body.addEventListener('input', () => showOpenName());
-    pane.body.addEventListener('scroll', placeOpenName);
+    pane.text.addEventListener('input', () => showOpenName());
+    pane.text.addEventListener('scroll', placeOpenName, true);
     // The mark on a name found by the list goes with the next touch of the text. An open search keeps its own.
-    for (const change of ['pointerdown', 'input']) pane.body.addEventListener(change, () => { if (!findIsOpen()) clearFindMarker(); });
+    for (const change of ['pointerdown', 'input']) pane.text.addEventListener(change, () => { if (!findIsOpen()) clearFindMarker(); });
   }
   for (const change of ['keydown', 'keyup']) document.addEventListener(change, event => { if (['Control', 'Meta'].includes(event.key)) pointAtName(event); });
   window.addEventListener('blur', () => pointAtName({}));
@@ -20439,7 +20893,7 @@ function undoableRearrangement(entries = records()) {
 }
 // Ctrl+Z in one of its chapters, or while a folder is open, does the same as the Undo button.
 function canUndoRearrangement() {
-  return Boolean(undoableRearrangement()?.changes.some(({ id }) => body.hidden || id === active));
+  return Boolean(undoableRearrangement()?.changes.some(({ id }) => body.hidden || activePane.running || id === active));
 }
 function undoRearrangement() {
   const action = undoableRearrangement();
@@ -20453,7 +20907,7 @@ function undoRearrangement() {
   if (isMove(action)) show();
   else {
     routeBinderToUnpinnedPane();
-    openDocument(action.chapter);
+    goToChapter(action.chapter);
   }
   status('Put back as it was.', 'Restored');
   return true;
@@ -20735,7 +21189,7 @@ function renderTextMarks(editor) {
   renderReadingColours(editor);
   const marks = commentMarks(editor);
   if (!marks.length) return;
-  const open = new Set(commentsOf(drafts[editorPanes.find(pane => pane.body === editor)?.id]).filter(({ done }) => !done).map(({ id }) => id));
+  const open = new Set(commentsOf(drafts[chapterOf(editor)] || cloud.get(chapterOf(editor))?.[0].doc).filter(({ done }) => !done).map(({ id }) => id));
   for (const mark of marks) {
     mark.classList.toggle('commented', open.has(mark.dataset.comment));
     mark.classList.toggle('chosen', mark.dataset.comment === chosenComment);
@@ -20911,7 +21365,7 @@ function renderComments(doc = records().get(active), entries = records()) {
 }
 function chooseComment(id) {
   chosenComment = id;
-  for (const pane of editorPanes) for (const mark of commentMarks(pane.body)) mark.classList.toggle('chosen', mark.dataset.comment === id);
+  for (const pane of editorPanes) for (const mark of commentMarks(pane.text)) mark.classList.toggle('chosen', mark.dataset.comment === id);
   for (const row of byId('comments-list').children) row.classList.toggle('chosen', row.dataset.commentId === id);
 }
 // In the right panel where there is one, and otherwise on a card over the text.
@@ -20949,10 +21403,12 @@ function placeCommentCard() {
   commentCard.style.bottom = Math.max(0, document.documentElement.clientHeight - view.offsetTop - view.height) + 'px';
   const card = commentCard.getBoundingClientRect();
   // The text gets as much room below as the card and the keyboard cover, or its last words could not be scrolled up.
-  document.body.style.setProperty('--comment-card', Math.max(0, body.getBoundingClientRect().bottom - card.top) / writingScale() + 'px');
+  const text = textView();
+  const shown = text.getBoundingClientRect();
+  document.body.style.setProperty('--comment-card', Math.max(0, shown.bottom - card.top) / writingScale() + 'px');
   const words = (commentMarks(body, chosenComment || '-')[0] || writtenComment?.range)?.getBoundingClientRect();
-  const covered = words?.height ? Math.min(words.bottom + 14 - card.top, words.top - body.getBoundingClientRect().top - 8) : 0;
-  if (covered > 0) body.scrollTop += covered / writingScale();
+  const covered = words?.height ? Math.min(words.bottom + 14 - card.top, words.top - shown.top - 8) : 0;
+  if (covered > 0) text.scrollTop += covered / writingScale();
 }
 function openComment(chapter, id) {
   jumpToItem(chapter);
@@ -21018,8 +21474,8 @@ function closeCommentForm() {
 }
 // Writing goes on meanwhile, perhaps on another device, so the words are looked for again where they were or next to it.
 function placeOfWords(text, { words, start, range, chapter }) {
-  const pane = editorPanes.find(({ id, body: editor }) => id === chapter && editor.contains(range.startContainer));
-  const from = pane ? chapterPointIndex(range.startContainer, range.startOffset, indexedSearchText(pane.body)) : start;
+  const editor = editorsOf(chapter).find(item => item.contains(range.startContainer));
+  const from = editor ? chapterPointIndex(range.startContainer, range.startOffset, indexedSearchText(editor)) : start;
   const [before, behind] = [text.lastIndexOf(words, from), text.indexOf(words, from)];
   return before < 0 || behind >= 0 && behind - from < from - before ? behind : before;
 }
@@ -21148,11 +21604,11 @@ window.visualViewport?.addEventListener('scroll', placeCommentCard);
 for (const pane of editorPanes) {
   let writing = false;
   let touched = false;
-  pane.body.addEventListener('pointerdown', event => {
-    writing = document.activeElement === pane.body;
+  pane.text.addEventListener('pointerdown', event => {
+    writing = pane.text.contains(document.activeElement);
     touched = event.pointerType === 'touch';
   });
-  pane.body.addEventListener('click', event => {
+  pane.text.addEventListener('click', event => {
     if (event.ctrlKey || event.metaKey || !window.getSelection().isCollapsed) return;
     const id = event.target.closest?.('.commented')?.dataset.comment || '';
     // The second tap on the same words is for the text itself.
@@ -21161,11 +21617,11 @@ for (const pane of editorPanes) {
     // Someone who only reads wants to see the comment and not the keyboard.
     if (touched && !writing) document.activeElement.blur();
   });
-  pane.body.addEventListener('compositionstart', noteCommentEdges);
-  pane.body.addEventListener('beforeinput', event => { if (!event.isComposing) noteCommentEdges(); });
-  pane.body.addEventListener('compositionend', () => { if (commentEdges.length) edit({ target: pane.body }); });
-  pane.body.addEventListener('input', () => { if (!writtenComment) hideCommentCard(); });
-  pane.body.addEventListener('contextmenu', event => {
+  pane.text.addEventListener('compositionstart', noteCommentEdges);
+  pane.text.addEventListener('beforeinput', event => { if (!event.isComposing) noteCommentEdges(); });
+  pane.text.addEventListener('compositionend', () => { if (commentEdges.length) edit({ target: pane.body }); });
+  pane.text.addEventListener('input', () => { if (!writtenComment) hideCommentCard(); });
+  pane.text.addEventListener('contextmenu', event => {
     if (!window.quillwrightDesktop || !canEditDocument(drafts[active])) return;
     event.preventDefault();
     openTextMenu(event);
@@ -21617,7 +22073,7 @@ const readingKey = 'quillwright-reading';
 const readingChoice = { voice: '', speed: 1, ...read(localStorage, readingKey, {}) };
 let readingPatience = 8000; // How long a voice may take to begin.
 let readingTimer;
-let reading; // { pane, id, index, sentences, at, part, range, playing, item }
+let reading; // { pane, editor, id, index, sentences, at, part, range, playing, item }
 
 const hasWords = text => /[\p{L}\p{N}]/u.test(text);
 function sentencesOf(text, from = 0, to = text.length) {
@@ -21651,12 +22107,12 @@ function beginReading() {
   if (at < 0) at = sentences.length - 1;
   if (!part) {
     // On a phone the cursor can be far from what is on the screen.
-    const view = body.getBoundingClientRect();
+    const view = textView().getBoundingClientRect();
     const place = ({ start, end }) => chapterIndexRange(index, start, end).getBoundingClientRect();
     const { top, bottom } = place(sentences[at]);
     if (bottom <= view.top || top >= view.bottom) at = Math.max(0, sentences.findIndex(sentence => place(sentence).top >= view.top));
   }
-  reading = { pane: activePane, id: active, index, sentences, at, part };
+  reading = { pane: activePane, editor: body, id: active, index, sentences, at, part };
   activePane.region.append(readingBar);
   if (byFinger()) document.activeElement.blur(); // The keyboard would hide the bar.
   offerVoices();
@@ -21664,13 +22120,13 @@ function beginReading() {
 }
 // The text may have been corrected, here or by OneDrive. The range of the sentence moves along with the letters before it.
 function refreshReading() {
-  const { pane, sentences, at, range, part, index: { text } } = reading;
-  const index = indexedSearchText(pane.body);
+  const { editor, sentences, at, range, part, index: { text } } = reading;
+  const index = indexedSearchText(editor);
   reading.index = index;
   if (index.text === text) return;
   const place = (node, offset) => chapterPointIndex(node, offset, index);
-  const from = pane.body.contains(range?.startContainer) ? place(range.startContainer, range.startOffset) : sentences[at].start;
-  reading.sentences = part && pane.body.contains(part.commonAncestorContainer) ?
+  const from = editor.contains(range?.startContainer) ? place(range.startContainer, range.startOffset) : sentences[at].start;
+  reading.sentences = part && editor.contains(part.commonAncestorContainer) ?
     sentencesOf(index.text, place(part.startContainer, part.startOffset), place(part.endContainer, part.endOffset)) : sentencesOf(index.text);
   const found = reading.sentences.findIndex(({ end }) => end > from);
   reading.at = found < 0 ? reading.sentences.length - 1 : found;
@@ -21702,10 +22158,10 @@ function endReading() {
 }
 function readSentence() {
   silenceReading();
-  const { pane, index, sentences, at, playing } = reading;
-  if (pane.region.hidden || !sentences.length) return endReading();
+  const { pane, editor, index, sentences, at, playing } = reading;
+  if (pane.region.hidden || !editor.isConnected || !sentences.length) return endReading();
   const { start, end, title: name } = sentences[at];
-  reading.range = chapterIndexRange(index, start, end, pane.body);
+  reading.range = chapterIndexRange(index, start, end, editor);
   highlightRegistry?.set('quillwright-sentence', new Highlight(reading.range));
   followReading();
   renderReading();
@@ -21722,7 +22178,7 @@ function readSentence() {
     clearTimeout(readingTimer);
     const length = charLength || item.text.slice(charIndex).match(/^[\p{L}\p{M}\p{N}'’-]+/u)?.[0].length;
     if (!length) return;
-    const spoken = new Highlight(chapterIndexRange(index, start + charIndex, Math.min(end, start + charIndex + length), pane.body));
+    const spoken = new Highlight(chapterIndexRange(index, start + charIndex, Math.min(end, start + charIndex + length), editor));
     spoken.priority = 1;
     highlightRegistry?.set('quillwright-spoken', spoken);
   };
@@ -21739,25 +22195,27 @@ function stepReading(by) {
 }
 function readNextChapter() {
   const { pane, id, part, playing } = reading;
-  const chapters = manuscriptChapters();
+  const entries = records();
+  const chapters = pane.running ? pane.running.ids.map(key => ({ ...entries.get(key), id: key })) : manuscriptChapters();
   const at = chapters.findIndex(chapter => chapter.id === id);
   const next = part || at < 0 || pane !== activePane ? undefined : chapters.slice(at + 1).find(({ body: text }) => hasWords(text));
   if (!next) return endReading();
   reading.turning = true;
-  openDocument(next.id);
+  goToChapter(next.id);
   const index = indexedSearchText(body);
   const name = playing && records().get(next.id).title.trim();
-  reading = { pane, id: next.id, index, at: 0, playing, sentences: [...(name ? [{ start: 0, end: 0, title: name }] : []), ...sentencesOf(index.text)] };
-  body.scrollTop = 0;
+  reading = { pane, editor: body, id: next.id, index, at: 0, playing, sentences: [...(name ? [{ start: 0, end: 0, title: name }] : []), ...sentencesOf(index.text)] };
+  if (!pane.running) body.scrollTop = 0;
   readSentence();
 }
 function followReading() {
   const { pane, range } = reading;
   const place = range.getBoundingClientRect();
-  const view = pane.body.getBoundingClientRect();
+  const text = textView(reading.editor);
+  const view = text.getBoundingClientRect();
   interruptChapterRestore(pane);
   if (range.collapsed || place.top >= view.top && place.bottom <= view.bottom) return;
-  pane.body.scrollTop += (place.top - view.top - view.height / 4) / writingScale();
+  text.scrollTop += (place.top - view.top - view.height / 4) / writingScale();
 }
 function renderReading() {
   readingBar.hidden = false;
@@ -21805,7 +22263,7 @@ if ('speechSynthesis' in window) {
   readingVoice.onchange = () => chooseReading({ voice: readingVoice.value });
   speechSynthesis.addEventListener?.('voiceschanged', offerVoices);
   viewMenu.addEventListener('toggle', () => { byId('read-aloud').disabled = body.hidden || !hasWords(body.textContent); });
-  for (const pane of editorPanes) pane.body.addEventListener('input', () => { if (reading?.playing && reading.pane === pane) pauseReading(); });
+  for (const pane of editorPanes) pane.text.addEventListener('input', () => { if (reading?.playing && reading.pane === pane) pauseReading(); });
   document.addEventListener('keydown', event => {
     if (event.code !== 'KeyR' || !event.altKey || !(event.ctrlKey || event.metaKey) || event.shiftKey || event.getModifierState('AltGraph') ||
         event.defaultPrevented || document.querySelector('dialog[open]')) return;
