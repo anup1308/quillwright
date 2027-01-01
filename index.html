@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
-<meta name="application-version" content="1.2.71">
+<meta name="application-version" content="1.2.72">
 <meta name="referrer" content="no-referrer">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; font-src data:; img-src 'self' data: blob:; connect-src https:; worker-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'none'">
 <title>Quillwright</title>
@@ -423,12 +423,17 @@ a { color: var(--accent); }
 :where(.topbar-commands > .command-menu) > .menu-items { max-height: calc(100dvh - 42px); overflow-y: auto; }
 .topbar .menu-items button:has(kbd), #text-menu button { display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
 :is(.topbar, #text-menu) kbd { flex: none; color: var(--muted); font: inherit; font-size: var(--small-font-size); }
-.topbar .menu-items button[aria-pressed=true] { box-shadow: inset 2px 0 var(--accent); color: var(--accent); }
+.topbar .menu-items button[aria-pressed=true] { color: var(--accent); }
+/* Small pictures and ticks have a column of their own before the names. */
+.topbar .menu-items:not(.toolbar-overflow, #icon-menu) > button:not([data-submenu-back]) { position: relative; padding-inline-start: 2.1rem; }
+.topbar :is(.submenu > summary, .menu-field) { position: relative; padding-inline-start: calc(2.1rem + 1px); }
+.topbar .menu-items :is(button, summary) > .glyph { position: absolute; inset: 50% auto auto .55rem; transform: translateY(-50%); }
+.topbar .menu-items button[aria-pressed=true]::before { content: ''; position: absolute; inset: calc(50% - .42rem) auto auto .9rem; width: .3rem; height: .58rem; border: solid; border-width: 0 1.7px 1.7px 0; transform: rotate(42deg); }
 .menu-field { display: flex; align-items: center; justify-content: space-between; gap: .7rem; min-height: 28px; padding-inline: calc(.7rem + 1px) .4rem; font-size: var(--control-font-size); }
 .menu-field select { min-height: 24px; }
+#label-choices button { display: flex; align-items: center; gap: .45rem; }
 #switch-project-list button { max-width: 20rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .submenu > summary { justify-content: space-between; padding-inline: calc(.7rem + 1px); }
-.toolbar-overflow > :is(#open-onedrive, #open-settings) { padding-inline: calc(.5rem - 1px); }
 .toolbar-strip { display: flex; flex-wrap: nowrap; align-items: center; justify-content: flex-start; min-width: 0; white-space: nowrap; }
 .toolbar-strip > * { flex: none; }
 .toolbar-strip > [data-toolbar-fixed] { max-width: 50%; overflow: hidden; text-overflow: ellipsis; }
@@ -506,12 +511,13 @@ a { color: var(--accent); }
 #documents .binder-name-form button { display: grid; place-items: center; min-width: 24px; padding-inline: .2rem; }
 @media (pointer: coarse) { .binder-name-form input, #purge-name { font-size: var(--mobile-input-font-size); } }
 #item-properties-error, #move-item-error { color: var(--danger); margin-block: .4rem; }
-#delete-project, button.danger { color: var(--danger); }
+#delete-project, #delete-item, button.danger { color: var(--danger); }
 #trash-dialog ul { list-style: none; padding: 0; }
 #trash-dialog li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .1rem .5rem; padding-block: .2rem; border-top: 1px solid var(--line); overflow-wrap: anywhere; }
 @media screen and (max-width: 650px) {
   .panel-divider:not(#texts-divider) { display: none; }
   .command-menu summary { min-height: 36px; }
+  .topbar .menu-items kbd { display: none; }
 }
 
 .topbar, .panel-bar, .binder, .inspector, .workspace, .editor-inner, .sheet { margin-block: 0; padding-block: 0; }
@@ -2397,33 +2403,38 @@ async function startQuillwright() {
 <header class="topbar" role="toolbar" aria-label="Writing commands">
   <div class="topbar-commands toolbar-strip" data-overflow="Menus">
   <details class="command-menu">
-    <summary>Project</summary>
+    <summary>File</summary>
     <div class="menu-items">
-      <button id="open-project-library" aria-haspopup="dialog">Project Library</button>
+      <button id="new-project" data-menu-key><span>New Project…</span><kbd aria-hidden="true">Ctrl+Shift+N</kbd></button>
+      <button id="open-project-library" aria-haspopup="dialog" data-menu-key><span>Open Project…</span><kbd aria-hidden="true">Ctrl+O</kbd></button>
       <details id="switch-project" class="command-menu submenu">
-        <summary>Switch Project<span class="menu-chevron" aria-hidden="true"></span></summary>
+        <summary>Recent Projects<span class="menu-chevron" aria-hidden="true"></span></summary>
         <div id="switch-project-list" class="menu-items"></div>
       </details>
-      <button id="new-project">New Project</button><button id="rename-project" disabled>Rename Project</button>
-      <button id="open-project-one-drive" type="button" disabled>Open OneDrive Folder</button>
+      <button id="rename-project" class="menu-section" disabled>Rename Project</button>
+      <button id="open-project-one-drive" type="button" disabled>Show Project in OneDrive</button>
+      <button type="button" data-view="#sync-now" class="menu-section"><span>Sync Now</span><kbd aria-hidden="true">Ctrl+S</kbd></button>
+      <button type="button" id="open-onedrive" aria-haspopup="dialog"><span>OneDrive…</span></button>
+      <button id="open-drafts" aria-haspopup="dialog" disabled>Drafts…</button>
       <details class="command-menu submenu menu-section">
         <summary>Import<span class="menu-chevron" aria-hidden="true"></span></summary>
         <div class="menu-items">
           <button id="import" disabled>Text</button><button id="import-word" disabled>Word (.docx)</button>
         </div>
       </details>
-      <button id="compile-project" disabled>Compile Project</button>
-      <button id="open-drafts" aria-haspopup="dialog" disabled>Drafts…</button>
-      <button id="download">Download Text</button>
+      <button id="download">Export as Text</button>
       <details class="command-menu submenu">
-        <summary>Backups<span class="menu-chevron" aria-hidden="true"></span></summary>
+        <summary>Back Up<span class="menu-chevron" aria-hidden="true"></span></summary>
         <div class="menu-items">
           <button id="download-backup" disabled>Download Project Backup</button><button id="restore-backup">Restore Project Backup</button>
           <button id="open-backup-folder" type="button" aria-describedby="backup-note" hidden>Open Automatic Backups</button>
           <p id="backup-note" class="hint" role="status" hidden></p>
         </div>
       </details>
-      <button id="delete-project" class="menu-section" disabled>Delete Project</button><button id="browse-trash">Recently Deleted</button>
+      <button id="compile-project" class="menu-section" data-menu-key disabled><span>Compile…</span><kbd aria-hidden="true">Ctrl+Shift+E</kbd></button>
+      <button type="button" id="open-settings" class="menu-section" aria-haspopup="dialog" data-menu-key><span>Settings…</span><kbd aria-hidden="true">Ctrl+,</kbd></button>
+      <button id="browse-trash" class="menu-section">Recently Deleted</button>
+      <button id="delete-project" disabled>Delete Project</button>
     </div>
   </details>
   <details id="edit-menu" class="command-menu">
@@ -2437,12 +2448,71 @@ async function startQuillwright() {
       <button type="button" data-edit-action="paste-plain" disabled>Paste and Match Style</button>
       <button type="button" data-edit-action="paste-preview" aria-haspopup="dialog" disabled><span>Paste Preview…</span><kbd aria-hidden="true">Ctrl+Alt+V</kbd></button>
       <button type="button" data-edit-action="select-all" disabled><span>Select All</span><kbd aria-hidden="true">Ctrl+A</kbd></button>
+      <button type="button" id="add-comment-item" class="menu-section" disabled><span>Add Comment…</span><kbd aria-hidden="true">Ctrl+Alt+M</kbd></button>
       <button type="button" class="menu-section" data-edit-scope="document" aria-haspopup="dialog"><span>Find and Replace…</span><kbd aria-hidden="true">Ctrl+F</kbd></button>
       <button type="button" data-edit-scope="folder" aria-haspopup="dialog" disabled>Find in Folder…</button>
       <button type="button" data-edit-scope="project" aria-haspopup="dialog" disabled><span>Find in Project…</span><kbd aria-hidden="true">Ctrl+Shift+F</kbd></button>
       <button type="button" class="menu-section" data-edit-action="check-spelling" aria-haspopup="dialog" disabled>Check Spelling…</button>
       <button type="button" data-edit-action="dictionary-add" aria-haspopup="dialog" disabled>Add Word to Dictionary…</button>
-      <button id="open-project-dictionary" aria-haspopup="dialog" disabled>Spelling Dictionary…</button>
+    </div>
+  </details>
+  <details id="view-menu" class="command-menu">
+    <summary>View</summary>
+    <div class="menu-items">
+      <button type="button" id="go-to-chapter" aria-haspopup="dialog"><span>Go to Chapter…</span><kbd aria-hidden="true">Ctrl+K</kbd></button>
+      <button type="button" data-view=".writing-pane[data-active] [data-chapter-step='-1']">Previous Chapter</button>
+      <button type="button" data-view=".writing-pane[data-active] [data-chapter-step='1']">Next Chapter</button>
+      <button type="button" data-view=".writing-pane[data-active] [data-folder-view=cards]" class="menu-section"><span>Folder as Cards</span><kbd aria-hidden="true">Ctrl+1</kbd></button>
+      <button type="button" data-view=".writing-pane[data-active] [data-folder-view=list]"><span>Folder as List</span><kbd aria-hidden="true">Ctrl+2</kbd></button>
+      <button type="button" data-view=".writing-pane[data-active] [data-folder-view=running]"><span>Folder as Running Text</span><kbd aria-hidden="true">Ctrl+3</kbd></button>
+      <button id="open-outline" class="menu-section" disabled>Project Outline</button>
+      <button type="button" id="open-timeline" aria-haspopup="dialog" disabled>Story Timeline</button>
+      <button id="read-manuscript" class="menu-section" disabled>Read Manuscript</button>
+      <button type="button" id="read-aloud"><span>Read Aloud</span><kbd aria-hidden="true">Ctrl+Alt+R</kbd></button>
+      <button type="button" data-view="#toggle-focus" class="menu-section">Focus Mode</button>
+      <button type="button" data-view="#toggle-typewriter">Typewriter Scrolling</button>
+      <button type="button" data-view="#toggle-inspector">Details Panel</button>
+      <label class="menu-field">Zoom<select id="view-zoom"></select></label>
+    </div>
+  </details>
+  <details class="command-menu">
+    <summary>Project</summary>
+    <div class="menu-items">
+      <button id="new" data-menu-key disabled><span>New Chapter</span><kbd aria-hidden="true">Ctrl+N</kbd></button>
+      <button id="new-folder" data-menu-key hidden><span>New Folder</span><kbd aria-hidden="true">Alt+Shift+N</kbd></button>
+      <button id="new-outside-folder" hidden>New Folder Beside Manuscript</button>
+      <details id="new-from-template" class="command-menu submenu" hidden>
+        <summary>New From Template<span class="menu-chevron" aria-hidden="true"></span></summary>
+        <div id="template-choices" class="menu-items">
+          <button type="button" id="create-template" class="menu-section" aria-haspopup="dialog">Create New Template…</button><button type="button" id="open-templates" aria-haspopup="dialog">Templates…</button>
+        </div>
+      </details>
+      <button type="button" id="writing-goals" class="menu-section" aria-haspopup="dialog" data-menu-key><span>Writing Goals…</span><kbd aria-hidden="true">Ctrl+Shift+T</kbd></button>
+      <button type="button" data-view="#words" aria-haspopup="dialog"><span>Writing Statistics…</span></button>
+      <button type="button" id="open-timer" aria-haspopup="dialog"><span>Writing Timer…</span></button>
+      <button type="button" id="overused-words" aria-haspopup="dialog" disabled>Overused Words</button>
+      <button id="open-project-dictionary" class="menu-section" aria-haspopup="dialog" disabled>Spelling Dictionary…</button>
+    </div>
+  </details>
+  <details class="command-menu">
+    <summary>Documents</summary>
+    <div class="menu-items">
+      <details class="command-menu submenu">
+        <summary>Snapshots<span class="menu-chevron" aria-hidden="true"></span></summary>
+        <div class="menu-items">
+          <button id="open-snapshots" disabled>Take Snapshot</button><button id="open-chapter-history" aria-controls="chapter-history" disabled>Show Snapshots</button>
+        </div>
+      </details>
+      <button type="button" id="split-chapter" class="menu-section" aria-haspopup="dialog" disabled>Split Chapter…</button>
+      <button type="button" id="join-next" aria-haspopup="dialog" data-menu-key disabled><span>Join with Next Chapter…</span><kbd aria-hidden="true">Ctrl+Shift+M</kbd></button>
+      <button type="button" id="move-to" class="menu-section" aria-haspopup="dialog" disabled>Move To…</button>
+      <button id="rename-item" class="menu-section" disabled>Rename</button>
+      <details id="change-icon" class="command-menu submenu" hidden><summary>Change Icon<span class="menu-chevron" aria-hidden="true"></span></summary></details>
+      <details id="label-menu" class="command-menu submenu" hidden><summary>Label<span class="menu-chevron" aria-hidden="true"></span></summary><div id="label-choices" class="menu-items"></div></details>
+      <button type="button" id="add-picture" disabled>Add Picture…</button><input type="file" id="picture-files" accept="image/*" multiple hidden>
+      <button id="properties-item" disabled>Properties…</button>
+      <button id="open-bookmarks" class="menu-section" aria-haspopup="dialog" disabled><span>Bookmarks…</span></button>
+      <button id="delete-item" class="menu-section" disabled>Move to Trash</button>
     </div>
   </details>
   <details id="format-menu" class="command-menu">
@@ -2470,58 +2540,17 @@ async function startQuillwright() {
     </div>
   </details>
   <details class="command-menu">
-    <summary>Chapter</summary>
+    <summary>Window</summary>
     <div class="menu-items">
-      <button id="new" disabled>New Chapter</button><button id="new-folder" hidden>New Folder</button><button id="new-outside-folder" hidden>New Folder Beside Manuscript</button>
-      <details id="new-from-template" class="command-menu submenu" hidden>
-        <summary>New from Template<span class="menu-chevron" aria-hidden="true"></span></summary>
-        <div id="template-choices" class="menu-items">
-          <button type="button" id="create-template" class="menu-section" aria-haspopup="dialog">Create New Template…</button><button type="button" id="open-templates" aria-haspopup="dialog">Templates…</button>
-        </div>
-      </details>
-      <button type="button" id="add-picture" disabled>Add Picture…</button><input type="file" id="picture-files" accept="image/*" multiple hidden>
-      <button type="button" id="open-quick-note" class="menu-section" aria-haspopup="dialog" disabled><span>Quick Note…</span><kbd aria-hidden="true">Ctrl+Shift+N</kbd></button>
-      <button id="rename-item" class="menu-section" disabled>Rename Chapter</button>
-      <details id="change-icon" class="command-menu submenu" hidden><summary>Change Icon<span class="menu-chevron" aria-hidden="true"></span></summary></details>
-      <button id="properties-item" disabled>Properties</button>
-      <button id="open-writing-window" hidden disabled>Open Writing Window</button>
-      <button type="button" id="add-comment-item" class="menu-section" disabled><span>Add Comment…</span><kbd aria-hidden="true">Ctrl+Alt+M</kbd></button>
-      <button type="button" id="split-chapter" class="menu-section" aria-haspopup="dialog" disabled>Split Chapter…</button>
-      <button type="button" id="join-next" aria-haspopup="dialog" disabled>Join with Next Chapter…</button>
-      <button id="open-snapshots" class="menu-section" disabled>Take Snapshot</button>
-      <button id="open-chapter-history" aria-controls="chapter-history" disabled>Snapshots</button>
-      <button id="open-bookmarks" aria-haspopup="dialog" disabled>Bookmarks</button>
-      <button id="delete-item" class="menu-section" disabled>Delete Chapter</button>
-    </div>
-  </details>
-  <details id="view-menu" class="command-menu">
-    <summary>View</summary>
-    <div class="menu-items">
-      <button type="button" id="go-to-chapter" aria-haspopup="dialog"><span>Go to Chapter</span><kbd aria-hidden="true">Ctrl+K</kbd></button>
-      <button type="button" data-view=".writing-pane[data-active] [data-chapter-step='-1']">Previous Chapter</button>
-      <button type="button" data-view=".writing-pane[data-active] [data-chapter-step='1']">Next Chapter</button>
-      <button type="button" data-view=".writing-pane[data-active] [data-folder-view=cards]" class="menu-section"><span>Folder as Cards</span><kbd aria-hidden="true">Ctrl+1</kbd></button>
-      <button type="button" data-view=".writing-pane[data-active] [data-folder-view=list]"><span>Folder as List</span><kbd aria-hidden="true">Ctrl+2</kbd></button>
-      <button type="button" data-view=".writing-pane[data-active] [data-folder-view=running]"><span>Folder as Running Text</span><kbd aria-hidden="true">Ctrl+3</kbd></button>
-      <button id="open-outline" disabled>Project Outline</button>
-      <button type="button" id="open-timeline" aria-haspopup="dialog" disabled>Story Timeline</button>
-      <button id="read-manuscript" disabled>Read Manuscript</button>
-      <button type="button" id="read-aloud"><span>Read Aloud</span><kbd aria-hidden="true">Ctrl+Alt+R</kbd></button>
-      <button type="button" data-view="#words" aria-haspopup="dialog">Writing Statistics</button>
-      <button type="button" id="open-timer" aria-haspopup="dialog">Writing Timer…</button>
-      <button type="button" id="overused-words" aria-haspopup="dialog" disabled>Overused Words</button>
-      <button type="button" data-view="#toggle-focus" class="menu-section">Focus Mode</button>
-      <button type="button" data-view="#toggle-inspector">Details Panel</button>
-      <button type="button" data-view="#toggle-typewriter">Typewriter Scrolling</button>
-      <label class="menu-field">Zoom<select id="view-zoom"></select></label>
-      <button type="button" data-view="#editor-layout [data-split=single]" class="menu-section">Single Pane</button>
+      <button type="button" data-view="#editor-layout [data-split=single]">Single Pane</button>
       <button type="button" data-view="#editor-layout [data-split=side-by-side]">Side by Side</button>
       <button type="button" data-view="#editor-layout [data-split=stacked]">Top and Bottom</button>
       <button type="button" data-view="#pin-editor-pane">Pin this pane</button>
+      <button type="button" id="open-quick-note" class="menu-section" aria-haspopup="dialog" disabled><span>Quick Note…</span><kbd aria-hidden="true">Alt+Shift+Enter</kbd></button>
+      <button type="button" id="open-beside" class="menu-section" aria-haspopup="dialog" disabled>Open Beside…</button>
+      <button id="open-writing-window" hidden disabled>Open Writing Window</button>
     </div>
   </details>
-  <button type="button" id="open-onedrive" aria-haspopup="dialog">OneDrive</button>
-  <button type="button" id="open-settings" aria-haspopup="dialog">Settings</button>
   <details class="command-menu">
     <summary>Help</summary>
     <div class="menu-items">
@@ -3136,7 +3165,7 @@ async function startQuillwright() {
   <dl>
     <dt>Find and replace</dt><dd>Ctrl+F</dd>
     <dt>Go to chapter</dt><dd>Ctrl+K</dd>
-    <dt>Quick note</dt><dd>Ctrl+Shift+N</dd>
+    <dt>Quick note</dt><dd>Alt+Shift+Enter</dd>
     <dt>Binder item actions</dt><dd>Right-click, Shift+F10, or touch and hold</dd>
   </dl>
   <button type="button" id="close-about">Close</button>
@@ -6907,6 +6936,11 @@ const itemIcons = {
   chart: 'gM3 11h3.5v6.5H3z|oM8.25 7h3.5v10.5h-3.5z|bM13.5 3H17v14.5h-3.5z',
   tube: 'nM7 2.5h6v12a3 3 0 0 1-6 0z|pM7 9h6v5.5a3 3 0 0 1-6 0z|NM5.8 2.5h8.4',
   marks: 'kM3.5 13.5c3-1 4-3 4-6.5h-4v4h2|kM11.5 13.5c3-1 4-3 4-6.5h-4v4h2',
+  target: 'rM10 2.5a7.5 7.5 0 1 1 0 15 7.5 7.5 0 0 1 0-15z|nM10 5a5 5 0 1 1 0 10 5 5 0 0 1 0-10z|rM10 7.7a2.3 2.3 0 1 1 0 4.6 2.3 2.3 0 0 1 0-4.6z',
+  cloud: 'bM5.8 16a3.6 3.6 0 0 1-.4-7.2 4.9 4.9 0 0 1 9.4-.8 4 4 0 0 1-.2 8z',
+  export: 'nM3 5.5h10v12H3z|PM8.5 10.5l8-8M11.5 2.5h5v5',
+  bookmark: 'rM5.5 2.5h9v15L10 13.7l-4.5 3.8z',
+  template: 'bM3.5 2.5h13v15h-13z|BM6.5 6.5h7M10 6.5v7.5',
   scissors: 'NM6.5 7.5L16 15M6.5 12.5L16 5|rM5 4.5a2.2 2.2 0 1 1 0 4.4 2.2 2.2 0 0 1 0-4.4z|rM5 11.1a2.2 2.2 0 1 1 0 4.4 2.2 2.2 0 0 1 0-4.4z'
 };
 // What Change Icon offers. The short name is stored with the chapter, so it stays the same for ever.
@@ -6975,7 +7009,9 @@ function iconName(entries, id, item) {
 byId('open-manuscript').prepend(itemGlyph('manuscript'));
 document.querySelector('#binder-trash > summary').prepend(itemGlyph('trash'));
 for (const [button, name] of [['#binder-create > summary', 'add'], ['#toggle-binder-filters', 'filter'], ['#binder-search', 'search'], ['#binder-delete', 'remove'],
-  ['#open-active-writing-window', 'window'], ['#select-items', 'several']]) document.querySelector(button).append(itemGlyph(name));
+  ['#open-active-writing-window', 'window'], ['#select-items', 'several'],
+  ['#open-onedrive', 'cloud'], ['#compile-project', 'export'], ['#open-settings', 'cog'], ['#new', 'page'], ['#new-folder', 'part'], ['#new-from-template > summary', 'template'],
+  ['#writing-goals', 'target'], ['.topbar [data-view="#words"]', 'chart'], ['#open-timer', 'clock'], ['#open-bookmarks', 'bookmark']]) document.querySelector(button).append(itemGlyph(name));
 
 // One list of icons for every place that offers it. It moves to where it is asked for.
 const iconMenu = byId('icon-menu');
@@ -7730,7 +7766,8 @@ function fillMoveDestinations(select, entries, itemId) {
 }
 function renderProjects() {
   const entries = records();
-  const choices = listProjects(entries).map(([id, project]) => [id, label(project)]);
+  const opened = ([id]) => workspace.chapters[id]?.at || 0;
+  const choices = listProjects(entries).sort((a, b) => opened(b) - opened(a)).map(([id, project]) => [id, label(project)]);
   if ([...entries.values()].some(entry => !entry.projectId && recordKind(entry) === 'document' &&
       !entry.trashed && (entry.title || entry.body))) choices.push([unfiledOption, 'Unfiled Chapters']);
   byId('switch-project').hidden = !choices.length;
@@ -7755,7 +7792,7 @@ function renderProjects() {
   refreshSyncDisplay();
   byId('download-backup').disabled = !projectId || busy;
   byId('open-project-dictionary').disabled = !projectId;
-  byId('new').disabled = byId('open-quick-note').disabled = !projectId;
+  byId('new').disabled = byId('open-quick-note').disabled = byId('open-beside').disabled = !projectId;
   byId('import').disabled = !projectId;
   renderItemCommands(item);
   for (const id of ['new-folder', 'new-outside-folder', 'new-from-template', 'binder-root', 'binder-create', 'binder-search', 'binder-delete']) byId(id).hidden = !projectId;
@@ -8447,7 +8484,7 @@ function show() {
   renderSplitSize();
   byId('editor-empty').hidden = hasEditor;
   byId('empty-project').hidden = byId('empty-library').hidden = Boolean(projectId);
-  byId('editor-empty-message').textContent = projectId ? 'Choose New Chapter from the Chapter menu to start your draft.' : 'Create or choose a project to start writing.';
+  byId('editor-empty-message').textContent = projectId ? 'Choose New Chapter from the Project menu to start your draft.' : 'Create or choose a project to start writing.';
   for (const [index, pane] of editorPanes.entries()) {
     if (!pane.region.hidden) renderPaneItem(pane, documents[index], entries);
   }
@@ -12373,7 +12410,13 @@ function positionFlyout(anchor, panel, parent, owner, onBack) {
   const bottom = viewportTop + (view?.height || window.innerHeight) - 4;
   const icons = panel === iconMenu;
   const { scrollTop } = panel;
-  const preferredWidth = icons ? layIconColumns(bottom - top) : Math.max(0, Math.min(258, right - left));
+  if (!icons) {
+    panel.dataset.flyout = 'side';
+    panel.style.setProperty('--flyout-width', 'max-content');
+  }
+  // As wide as its longest line, so no key beside a name is cut off.
+  const longest = icons ? layIconColumns(bottom - top) : Math.ceil(panel.getBoundingClientRect().width);
+  const preferredWidth = icons ? longest : Math.max(0, Math.min(Math.max(258, longest), right - left));
   const parentBounds = parent.getBoundingClientRect();
   const gap = 3;
   const roomRight = right - parentBounds.right - gap;
@@ -12382,7 +12425,7 @@ function positionFlyout(anchor, panel, parent, owner, onBack) {
   const room = opensLeft ? roomLeft : roomRight;
   // The columns of icons may lie on the menu they belong to. A finger needs the higher rows of the other form.
   const drill = icons ? compactEditor.matches || preferredWidth > right - left : room < Math.min(144, preferredWidth);
-  const width = icons ? Math.min(preferredWidth, right - left) : drill ? Math.min(Math.max(parentBounds.width, 180), right - left) : Math.min(preferredWidth, room);
+  const width = icons ? Math.min(preferredWidth, right - left) : drill ? Math.min(Math.max(parentBounds.width, 180, longest), right - left) : Math.min(preferredWidth, room);
   const wanted = drill ? parentBounds.left : opensLeft ? parentBounds.left - gap - width : parentBounds.right + gap;
   panel.dataset.flyout = drill ? 'drill' : 'side';
   owner.dataset.flyoutSide = opensLeft && !drill ? 'left' : 'right';
@@ -12603,7 +12646,17 @@ for (const [value, name] of colourNames) {
   button.setAttribute('role', 'menuitemradio');
   button.append(colourDot(value, true), name);
   binderColours.append(button);
+  const choice = document.createElement('button');
+  choice.type = 'button';
+  choice.dataset.colour = value;
+  choice.append(colourDot(value, true), name);
+  choice.onclick = () => applyItemProperties(active, { colourLabel: value });
+  byId('label-choices').append(choice);
 }
+byId('label-menu').addEventListener('toggle', () => {
+  const { colourLabel } = itemProperties(records().get(active));
+  for (const choice of document.querySelectorAll('#label-choices [data-colour]')) choice.setAttribute('aria-pressed', String(choice.dataset.colour === colourLabel));
+});
 binderMenu.addEventListener('keydown', event => {
   if (event.key === 'Escape' || event.key === 'Tab' || (event.key === 'ArrowLeft' && binderSubmenu())) {
     if (event.key !== 'Tab' && binderSubmenu()) {
@@ -12985,17 +13038,17 @@ function renderItemCommands(item) {
   const entries = records();
   const available = Boolean(item && !busy && visibleRecord(entries, item));
   const kind = recordKind(item);
-  const type = kind === 'project' ? 'Chapter' : itemName(entries, item);
-  byId('new').textContent = byId('binder-new-document').textContent = isOutsidePlace(entries, currentDestination()) ? 'New Page' : 'New Chapter';
+  byId('new').firstElementChild.textContent = byId('binder-new-document').textContent = isOutsidePlace(entries, currentDestination()) ? 'New Page' : 'New Chapter';
   byId('properties-item').disabled = !available;
   const part = kind === 'document' && isOutside(entries, item) && !isTemplate(item) ? 'Page' : 'Chapter';
   byId('split-chapter').textContent = 'Split ' + part + '…';
-  byId('join-next').textContent = 'Join with Next ' + part + '…';
+  byId('join-next').firstElementChild.textContent = 'Join with Next ' + part + '…';
   byId('split-chapter').hidden = byId('join-next').hidden = Boolean(writingId);
   byId('split-chapter').disabled = !available || !canJoin(entries, active);
   byId('join-next').disabled = !available || !nextToJoin(entries, active);
   byId('add-comment-item').disabled = !available || !canComment(item);
-  byId('change-icon').hidden = !available || kind === 'project' || Boolean(writingId);
+  byId('change-icon').hidden = byId('label-menu').hidden = !available || kind === 'project' || Boolean(writingId);
+  byId('move-to').disabled = !available || kind === 'project' || isTemplate(item);
   byId('add-picture').disabled = !available || !takesPictures(entries, active);
   const writingWindow = byId('open-writing-window');
   writingWindow.hidden = !hasWritingWindow;
@@ -13007,8 +13060,6 @@ function renderItemCommands(item) {
   byId('open-bookmarks').disabled = byId('open-chapter-history').disabled || kind !== 'document';
   byId('save-panel-snapshot').disabled = byId('open-snapshots').disabled =
     byId('open-chapter-history').disabled || kind !== 'folder' && !hasItemData(item) || takingSnapshot;
-  byId('rename-item').textContent = 'Rename ' + type;
-  byId('delete-item').textContent = 'Delete ' + type;
   byId('rename-item').disabled = !available;
   byId('delete-item').disabled = !available || isGivenTemplate(active, item) || (kind === 'document' && !hasItemData(item) && !cloud.has(active));
 }
@@ -13022,6 +13073,7 @@ function openWritingItem(id) {
   flushChapterPosition();
   return window.quillwrightDesktop.openWritingWindow(id).catch(fail);
 }
+byId('move-to').onclick = () => openMoveItem(active);
 byId('open-writing-window').onclick = () => openWritingItem(active);
 byId('open-active-writing-window').onclick = () => openWritingItem(active);
 const binderTrash = byId('binder-trash');
@@ -13930,20 +13982,28 @@ function renderChapterPicker(entries = records()) {
     }
     button.append(index, itemGlyph(iconName(entries, id, entries.get(id))), description);
     if (id === active) button.setAttribute('aria-current', 'true');
-    button.onclick = () => jumpToChapter(id);
+    button.onclick = () => {
+      if (!pickBeside) return jumpToChapter(id);
+      chapterPicker.close();
+      openBeside(id);
+    };
     row.append(button);
     return row;
   }));
 }
-function openChapterPicker() {
+let pickBeside = false;
+function openChapterPicker(beside = false) {
   if (chapterPicker.open || byId('open-chapter-picker').disabled) return;
+  pickBeside = beside;
+  byId('chapter-picker-heading').textContent = beside ? 'Open Beside' : 'Go to Chapter';
   chapterPickerOrigin = { project: paneProjectKey(), jump: captureChapterJump() };
   chapterPickerInput.value = '';
   renderChapterPicker();
   chapterPicker.showModal();
   chapterPickerInput.focus();
 }
-byId('open-chapter-picker').onclick = byId('go-to-chapter').onclick = openChapterPicker;
+byId('open-chapter-picker').onclick = byId('go-to-chapter').onclick = () => openChapterPicker();
+byId('open-beside').onclick = () => openChapterPicker(true);
 byId('close-chapter-picker').onclick = () => chapterPicker.close();
 byId('picker-today').onclick = () => { chapterPicker.close(); openWritingStats(); };
 chapterPickerInput.oninput = () => renderChapterPicker();
@@ -14218,12 +14278,12 @@ byId('quick-note-form').onsubmit = event => {
   }, 1500);
 };
 document.addEventListener('keydown', event => {
-  if (event.defaultPrevented || event.isComposing || !(event.ctrlKey || event.metaKey) || !event.shiftKey || event.altKey ||
-      event.key.toLowerCase() !== 'n' || document.querySelector('dialog:modal')) return;
+  if (event.defaultPrevented || event.isComposing || !event.altKey || !event.shiftKey || event.ctrlKey || event.metaKey ||
+      event.key !== 'Enter' || document.querySelector('dialog:modal')) return;
   event.preventDefault();
   if (projectId) openQuickNote();
 });
-// Chapter > New from Template, and the Templates window. A template is a page in a folder that only this window shows.
+// Project > New From Template, and the Templates window. A template is a page in a folder that only this window shows.
 const templatesWindow = byId('templates-window');
 const templateDialog = byId('template-dialog');
 const templateCommands = [byId('create-template'), byId('open-templates')];
@@ -17171,7 +17231,6 @@ function shortcutRows() {
     action: style.name, location: 'Saved paragraph styles', keys: [keyboardStyleLabel(style.shortcut)]
   }));
   return [
-    { action: 'Sync Now', location: 'OneDrive', keys: ['Ctrl+S'] },
     ...menu,
     { action: 'Binder item actions', location: 'Focused Binder item', keys: ['Shift+F10', 'Menu key'] },
     { action: 'Next match', location: 'Find field', keys: ['Enter'] },
@@ -20316,9 +20375,9 @@ document.addEventListener('click', event => {
   }
 });
 
-// The View menu works the buttons on the screen, so both always show and do the same.
+// These commands press a button on the screen, so both always show and do the same.
 const viewMenu = byId('view-menu');
-const viewCommands = viewMenu.querySelectorAll('[data-view]');
+const viewCommands = document.querySelectorAll('.topbar [data-view]');
 const viewZoom = byId('view-zoom');
 for (const item of viewCommands) item.onclick = () => document.querySelector(item.dataset.view).click();
 viewZoom.onchange = () => {
@@ -20330,7 +20389,10 @@ viewMenu.addEventListener('toggle', () => {
   if (!viewMenu.open) return;
   viewZoom.replaceChildren(...Array.from(textZoomPicker.options, option => new Option(option.text, option.value)));
   viewZoom.value = textZoomPicker.value;
-  for (const item of viewCommands) {
+});
+for (const menu of new Set(Array.from(viewCommands, item => item.closest('.command-menu')))) menu.addEventListener('toggle', () => {
+  if (!menu.open) return;
+  for (const item of menu.querySelectorAll('[data-view]')) {
     const control = document.querySelector(item.dataset.view);
     if (control.id === 'pin-editor-pane') item.textContent = control.textContent;
     const on = control.getAttribute('aria-pressed') ?? control.getAttribute('aria-expanded');
@@ -20338,6 +20400,17 @@ viewMenu.addEventListener('toggle', () => {
     item.disabled = control.disabled;
     item.hidden = getComputedStyle(control).display === 'none';
   }
+});
+
+// The key written beside one of these commands presses it. The other commands listen for theirs where they work.
+const menuKeys = new Map(Array.from(document.querySelectorAll('.topbar [data-menu-key]'), button => [button.querySelector('kbd').textContent, button]));
+document.addEventListener('keydown', event => {
+  if (writingId || event.defaultPrevented || event.isComposing || document.querySelector('dialog:modal')) return;
+  const held = [(event.ctrlKey || event.metaKey) && 'Ctrl', event.altKey && 'Alt', event.shiftKey && 'Shift'].filter(Boolean);
+  const button = held.length && menuKeys.get([...held, event.code.startsWith('Key') ? event.code.slice(3) : event.key].join('+'));
+  if (!button) return;
+  event.preventDefault();
+  if (!event.repeat && !button.disabled && !button.hidden) button.click();
 });
 
 const wordSegmenter = typeof Intl.Segmenter === 'function' ? new Intl.Segmenter(undefined,{granularity:'word'}) : null;
@@ -23471,7 +23544,7 @@ function saveGoals() {
   updateSelectionCount();
 }
 byId('settings-goals').addEventListener('input', renderGoalSum);
-byId('open-goals').onclick = byId('outline-goals').onclick = () => openSettings('goals');
+byId('open-goals').onclick = byId('writing-goals').onclick = byId('outline-goals').onclick = () => openSettings('goals');
 settingsDialog.addEventListener('close', () => { if (byId('stats-dialog').open) renderWritingStats(); });
 
 // A window left open past midnight starts the new day by itself.
