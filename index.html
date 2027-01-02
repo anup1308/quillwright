@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
-<meta name="application-version" content="1.2.72">
+<meta name="application-version" content="1.2.73">
 <meta name="referrer" content="no-referrer">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; font-src data:; img-src 'self' data: blob:; connect-src https:; worker-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'none'">
 <title>Quillwright</title>
@@ -386,6 +386,8 @@ a { color: var(--accent); }
   body.compiling{background:white;color:#000}
   body.compiling > :not(#compiled-pages){display:none!important}
   body.compiling #compiled-pages{display:block;font:12pt/1.1 "Times New Roman",serif;color:#000;print-color-adjust:exact;-webkit-print-color-adjust:exact}
+  @page own-paper{size:auto;margin:1in}
+  #compiled-pages.own-paper{page:own-paper}
   #compiled-pages h1,#compiled-pages h2{break-after:avoid;overflow-wrap:anywhere}
   #compiled-pages h1{margin:0 0 9pt;font-size:18pt}
   #compiled-pages h2{margin:11pt 0 6pt;font-size:15pt}
@@ -431,7 +433,9 @@ a { color: var(--accent); }
 .topbar .menu-items button[aria-pressed=true]::before { content: ''; position: absolute; inset: calc(50% - .42rem) auto auto .9rem; width: .3rem; height: .58rem; border: solid; border-width: 0 1.7px 1.7px 0; transform: rotate(42deg); }
 .menu-field { display: flex; align-items: center; justify-content: space-between; gap: .7rem; min-height: 28px; padding-inline: calc(.7rem + 1px) .4rem; font-size: var(--control-font-size); }
 .menu-field select { min-height: 24px; }
-#label-choices button { display: flex; align-items: center; gap: .45rem; }
+:is(#label-choices, #theme-choices) button { display: flex; align-items: center; gap: .45rem; }
+.paper-dot { width: .8rem; height: .8rem; border: 1px solid var(--muted); border-radius: 50%; background: var(--page); }
+#minimize-window[hidden] + .menu-section { border-top: 0; }
 #switch-project-list button { max-width: 20rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .submenu > summary { justify-content: space-between; padding-inline: calc(.7rem + 1px); }
 .toolbar-strip { display: flex; flex-wrap: nowrap; align-items: center; justify-content: flex-start; min-width: 0; white-space: nowrap; }
@@ -512,7 +516,12 @@ a { color: var(--accent); }
 @media (pointer: coarse) { .binder-name-form input, #purge-name { font-size: var(--mobile-input-font-size); } }
 #item-properties-error, #move-item-error { color: var(--danger); margin-block: .4rem; }
 #delete-project, #delete-item, button.danger { color: var(--danger); }
-#trash-dialog ul { list-style: none; padding: 0; }
+:is(#trash-dialog, #empty-trash-dialog) ul { list-style: none; padding: 0; }
+#empty-trash-list { margin: 0; max-height: min(38dvh, 20rem); overflow: auto; border-block: 1px solid var(--line); }
+#empty-trash-list li { display: flex; align-items: baseline; gap: .45rem; padding: .25rem .15rem; overflow-wrap: anywhere; }
+#empty-trash-list .glyph { align-self: center; }
+#empty-trash-submit:not(:disabled) { border-color: transparent; background: var(--danger); color: var(--page); }
+#empty-trash-list small { margin-inline-start: auto; flex: none; color: var(--muted); }
 #trash-dialog li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .1rem .5rem; padding-block: .2rem; border-top: 1px solid var(--line); overflow-wrap: anywhere; }
 @media screen and (max-width: 650px) {
   .panel-divider:not(#texts-divider) { display: none; }
@@ -565,7 +574,7 @@ a { color: var(--accent); }
 body.writing-only #trash-undo-notice, body.phone-typing #new-version { display: none !important; }
 #later-new-version { flex: none; }
 #new-version:has(~ #trash-undo-notice:not([hidden])) { inset-block-end: calc(var(--below-notices) + 3.2rem); }
-#trash-error, #purge-error { color: var(--danger); }
+#trash-error, #purge-error, #empty-trash-error { color: var(--danger); }
 @media screen and (max-width: 650px) {
   .topbar-commands > button, .command-menu summary, .menu-items button, .panel-bar button, .panel-bar select, .inspector > select,
   #documents .entry button { min-height: 34px; }
@@ -2431,10 +2440,12 @@ async function startQuillwright() {
           <p id="backup-note" class="hint" role="status" hidden></p>
         </div>
       </details>
-      <button id="compile-project" class="menu-section" data-menu-key disabled><span>Compile…</span><kbd aria-hidden="true">Ctrl+Shift+E</kbd></button>
+      <button type="button" id="print-chapter" class="menu-section" data-menu-key disabled><span>Print Chapter…</span><kbd aria-hidden="true">Ctrl+P</kbd></button>
+      <button id="compile-project" data-menu-key disabled><span>Compile…</span><kbd aria-hidden="true">Ctrl+Shift+E</kbd></button>
       <button type="button" id="open-settings" class="menu-section" aria-haspopup="dialog" data-menu-key><span>Settings…</span><kbd aria-hidden="true">Ctrl+,</kbd></button>
       <button id="browse-trash" class="menu-section">Recently Deleted</button>
       <button id="delete-project" disabled>Delete Project</button>
+      <button type="button" id="exit-app" class="menu-section" hidden>Exit</button>
     </div>
   </details>
   <details id="edit-menu" class="command-menu">
@@ -2492,6 +2503,7 @@ async function startQuillwright() {
       <button type="button" id="open-timer" aria-haspopup="dialog"><span>Writing Timer…</span></button>
       <button type="button" id="overused-words" aria-haspopup="dialog" disabled>Overused Words</button>
       <button id="open-project-dictionary" class="menu-section" aria-haspopup="dialog" disabled>Spelling Dictionary…</button>
+      <button type="button" id="empty-trash" class="menu-section" aria-haspopup="dialog" disabled><span>Empty Trash…</span></button>
     </div>
   </details>
   <details class="command-menu">
@@ -2503,9 +2515,12 @@ async function startQuillwright() {
           <button id="open-snapshots" disabled>Take Snapshot</button><button id="open-chapter-history" aria-controls="chapter-history" disabled>Show Snapshots</button>
         </div>
       </details>
-      <button type="button" id="split-chapter" class="menu-section" aria-haspopup="dialog" disabled>Split Chapter…</button>
+      <button type="button" id="duplicate-item" class="menu-section" data-menu-key disabled><span>Duplicate</span><kbd aria-hidden="true">Ctrl+D</kbd></button>
+      <button type="button" id="split-chapter" aria-haspopup="dialog" disabled>Split Chapter…</button>
       <button type="button" id="join-next" aria-haspopup="dialog" data-menu-key disabled><span>Join with Next Chapter…</span><kbd aria-hidden="true">Ctrl+Shift+M</kbd></button>
-      <button type="button" id="move-to" class="menu-section" aria-haspopup="dialog" disabled>Move To…</button>
+      <button type="button" id="group-items" class="menu-section" disabled><span>New Folder From Selection</span></button>
+      <button type="button" id="ungroup-item" disabled><span>Ungroup</span></button>
+      <button type="button" id="move-to" aria-haspopup="dialog" disabled>Move To…</button>
       <button id="rename-item" class="menu-section" disabled>Rename</button>
       <details id="change-icon" class="command-menu submenu" hidden><summary>Change Icon<span class="menu-chevron" aria-hidden="true"></span></summary></details>
       <details id="label-menu" class="command-menu submenu" hidden><summary>Label<span class="menu-chevron" aria-hidden="true"></span></summary><div id="label-choices" class="menu-items"></div></details>
@@ -2542,10 +2557,15 @@ async function startQuillwright() {
   <details class="command-menu">
     <summary>Window</summary>
     <div class="menu-items">
-      <button type="button" data-view="#editor-layout [data-split=single]">Single Pane</button>
+      <button type="button" id="minimize-window" hidden>Minimize</button>
+      <button type="button" data-view="#editor-layout [data-split=single]" class="menu-section">Single Pane</button>
       <button type="button" data-view="#editor-layout [data-split=side-by-side]">Side by Side</button>
       <button type="button" data-view="#editor-layout [data-split=stacked]">Top and Bottom</button>
       <button type="button" data-view="#pin-editor-pane">Pin this pane</button>
+      <details id="themes-menu" class="command-menu submenu menu-section">
+        <summary>Themes<span class="menu-chevron" aria-hidden="true"></span></summary>
+        <div id="theme-choices" class="menu-items"></div>
+      </details>
       <button type="button" id="open-quick-note" class="menu-section" aria-haspopup="dialog" disabled><span>Quick Note…</span><kbd aria-hidden="true">Alt+Shift+Enter</kbd></button>
       <button type="button" id="open-beside" class="menu-section" aria-haspopup="dialog" disabled>Open Beside…</button>
       <button id="open-writing-window" hidden disabled>Open Writing Window</button>
@@ -2713,7 +2733,7 @@ async function startQuillwright() {
       <button type="button" id="clear-binder-filters" aria-label="Clear binder filters" hidden>Clear</button>
     </div>
     <div class="panel-bar toolbar-strip" id="selection-tools" data-overflow="More selection actions" hidden>
-      <span id="selection-count" aria-live="polite" data-toolbar-fixed></span><button id="move-selected">Move</button><button id="join-selected" title="Join Chapters">Join</button><button id="icon-selected" title="Change Icon">Icon</button><button id="delete-selected">Delete</button>
+      <span id="selection-count" aria-live="polite" data-toolbar-fixed></span><button id="move-selected">Move</button><button id="join-selected" title="Join Chapters">Join</button><button id="group-selected" title="New Folder From Selection">Folder</button><button id="icon-selected" title="Change Icon">Icon</button><button id="delete-selected">Delete</button>
     </div>
     <div id="binder-root" hidden>
       <button type="button" class="expand" aria-expanded="true" aria-controls="manuscript-items"></button>
@@ -3372,7 +3392,9 @@ async function startQuillwright() {
   <div id="binder-colour-options" class="menu-items" role="group" aria-label="Colour labels" hidden></div>
   <button type="button" role="menuitem" tabindex="-1" data-item-action="icon" aria-expanded="false" aria-controls="icon-menu">Change Icon <span class="menu-chevron" aria-hidden="true"></span></button>
   <button type="button" role="menuitem" tabindex="-1" data-item-action="rename">Rename</button>
+  <button type="button" role="menuitem" tabindex="-1" data-item-action="duplicate">Duplicate</button>
   <button type="button" role="menuitem" tabindex="-1" data-item-action="move">Move to…</button>
+  <button type="button" role="menuitem" tabindex="-1" data-item-action="ungroup">Ungroup</button>
   <button type="button" role="menuitem" tabindex="-1" data-item-action="join">Join with Next Chapter…</button>
   <button type="button" role="menuitem" tabindex="-1" data-item-action="new-document" data-folder-action>New Chapter</button>
   <button type="button" role="menuitem" tabindex="-1" data-item-action="new-folder" data-folder-action>New Folder</button>
@@ -3523,6 +3545,19 @@ async function startQuillwright() {
   <ul id="trash-items" aria-labelledby="trash-items-title"></ul>
   <p id="trash-error" role="alert" hidden></p>
   <button id="close-trash">Close</button>
+</dialog>
+<dialog id="empty-trash-dialog" aria-labelledby="empty-trash-title">
+  <form id="empty-trash-form">
+    <h2 id="empty-trash-title">Empty Trash</h2>
+    <p id="empty-trash-summary" aria-live="polite"></p>
+    <ul id="empty-trash-list"></ul>
+    <p id="empty-trash-place"></p>
+    <p id="empty-trash-copy" aria-live="polite"></p>
+    <p id="empty-trash-error" role="alert" hidden></p>
+    <button type="button" id="save-trash-copy">Save a Copy…</button>
+    <button id="empty-trash-submit" class="danger" type="submit" disabled>Empty Trash</button>
+    <button type="button" id="cancel-empty-trash">Cancel</button>
+  </form>
 </dialog>
 <dialog id="purge-dialog" aria-labelledby="purge-title">
   <form id="purge-form">
@@ -6941,6 +6976,10 @@ const itemIcons = {
   export: 'nM3 5.5h10v12H3z|PM8.5 10.5l8-8M11.5 2.5h5v5',
   bookmark: 'rM5.5 2.5h9v15L10 13.7l-4.5 3.8z',
   template: 'bM3.5 2.5h13v15h-13z|BM6.5 6.5h7M10 6.5v7.5',
+  printer: 'nM5.5 2.5h9v5h-9z|kM2.5 7.5h15v6.5h-15z|nM5.5 11.5h9v6h-9z|BM7.5 14.5h5',
+  copy: 'nM3 3h9.5v11.5H3z|bM7.5 6h9.5v11.5H7.5z|NM9.8 9.5h4.9M9.8 12.3h4.9',
+  group: 'yM2 4.5h5.5l1.5 2h9v10.5H2z|GM10 8.8v5.6M7.2 11.6h5.6',
+  ungroup: 'yM2 4.5h5.5l1.5 2h9v10.5H2z|RM7.2 11.6h5.6',
   scissors: 'NM6.5 7.5L16 15M6.5 12.5L16 5|rM5 4.5a2.2 2.2 0 1 1 0 4.4 2.2 2.2 0 0 1 0-4.4z|rM5 11.1a2.2 2.2 0 1 1 0 4.4 2.2 2.2 0 0 1 0-4.4z'
 };
 // What Change Icon offers. The short name is stored with the chapter, so it stays the same for ever.
@@ -7011,7 +7050,8 @@ document.querySelector('#binder-trash > summary').prepend(itemGlyph('trash'));
 for (const [button, name] of [['#binder-create > summary', 'add'], ['#toggle-binder-filters', 'filter'], ['#binder-search', 'search'], ['#binder-delete', 'remove'],
   ['#open-active-writing-window', 'window'], ['#select-items', 'several'],
   ['#open-onedrive', 'cloud'], ['#compile-project', 'export'], ['#open-settings', 'cog'], ['#new', 'page'], ['#new-folder', 'part'], ['#new-from-template > summary', 'template'],
-  ['#writing-goals', 'target'], ['.topbar [data-view="#words"]', 'chart'], ['#open-timer', 'clock'], ['#open-bookmarks', 'bookmark']]) document.querySelector(button).append(itemGlyph(name));
+  ['#writing-goals', 'target'], ['.topbar [data-view="#words"]', 'chart'], ['#open-timer', 'clock'], ['#open-bookmarks', 'bookmark'],
+  ['#print-chapter', 'printer'], ['#empty-trash', 'trash'], ['#duplicate-item', 'copy'], ['#group-items', 'group'], ['#ungroup-item', 'ungroup']]) document.querySelector(button).append(itemGlyph(name));
 
 // One list of icons for every place that offers it. It moves to where it is asked for.
 const iconMenu = byId('icon-menu');
@@ -8369,7 +8409,7 @@ function renderBinderMenu(entries = records()) {
   for (const button of binderMenu.querySelectorAll('button[data-item-action]')) {
     const action = button.dataset.itemAction;
     button.hidden = (button.hasAttribute('data-folder-action') && !isFolder) ||
-      (action === 'target' && isFolder) || (action === 'join' && !canJoin(entries, binderMenuId)) || (action === 'open' && (!hasWritingWindow || !item.projectId));
+      (action === 'target' && isFolder) || (action === 'join' && !canJoin(entries, binderMenuId)) || (action === 'ungroup' && !itemsToUngroup(entries, binderMenuId).length) || (action === 'open' && (!hasWritingWindow || !item.projectId));
     button.disabled = (busy && action !== 'properties') ||
       (action === 'delete' && !isFolder && !hasItemData(item) && !cloud.has(binderMenuId)) ||
       (action === 'join' && !nextToJoin(entries, binderMenuId));
@@ -11308,6 +11348,30 @@ function preparePrint(compiled) {
   });
   document.body.classList.add('compiling');
 }
+// Takes the pages away again, when they are printed or saved.
+function printDone() {
+  const pageTitle = document.title;
+  return () => {
+    document.body.classList.remove('compiling');
+    byId('compiled-pages').classList.remove('own-paper');
+    byId('compiled-pages').replaceChildren();
+    document.title = pageTitle;
+  };
+}
+function printPages(name, reset) {
+  document.title = name;
+  window.addEventListener('afterprint', reset, { once: true });
+  window.print();
+}
+// The open chapter with its name above it, on the paper the printer has.
+byId('print-chapter').onclick = () => {
+  const item = records().get(active);
+  if (!item || recordKind(item) !== 'document') return;
+  const reset = printDone();
+  preparePrint({ title: label(item), chapters: [item] });
+  byId('compiled-pages').classList.add('own-paper');
+  printPages(label(item), reset);
+};
 // Read while the window still shows the choice, done once the file is there.
 function draftAfterExport(format) {
   const { project } = compileDraft;
@@ -11326,12 +11390,7 @@ async function exportCompile(format) {
   }
   byId('compile-dialog').close();
   preparePrint(compiled);
-  const pageTitle = document.title;
-  const reset = () => {
-    document.body.classList.remove('compiling');
-    byId('compiled-pages').replaceChildren();
-    document.title = pageTitle;
-  };
+  const reset = printDone();
   if (window.quillwrightDesktop) {
     byId('compile-project').disabled = true;
     try {
@@ -11344,9 +11403,7 @@ async function exportCompile(format) {
       byId('compile-project').disabled = !projectId;
     }
   } else {
-    document.title = compiled.title;
-    window.addEventListener('afterprint', reset, { once: true });
-    window.print();
+    printPages(compiled.title, reset);
     await keep();
   }
 }
@@ -12710,6 +12767,8 @@ binderMenu.addEventListener('click', event => {
     case 'set-colour': applyItemProperties(id, { colourLabel: button.dataset.colour }); break;
     case 'rename': editName(recordKind(item), id); break;
     case 'move': openMoveItem(id); break;
+    case 'duplicate': duplicateItems([id]); break;
+    case 'ungroup': ungroupFolder(id); break;
     case 'join': openJoin([id, nextToJoin(entries, id)]); break;
     case 'new-document': newDocumentIn(id); break;
     case 'new-folder': editName('folder', '', id); break;
@@ -13049,6 +13108,8 @@ function renderItemCommands(item) {
   byId('add-comment-item').disabled = !available || !canComment(item);
   byId('change-icon').hidden = byId('label-menu').hidden = !available || kind === 'project' || Boolean(writingId);
   byId('move-to').disabled = !available || kind === 'project' || isTemplate(item);
+  renderGroupCommands(entries);
+  byId('print-chapter').disabled = !item || kind !== 'document' || Boolean(writingId);
   byId('add-picture').disabled = !available || !takesPictures(entries, active);
   const writingWindow = byId('open-writing-window');
   writingWindow.hidden = !hasWritingWindow;
@@ -13145,6 +13206,22 @@ function inProjectTrash(entries, id, project) {
   return Boolean(idPattern.test(id) && entries.get(project)?.kind === 'project' && item?.projectId === project && recordKind(item) !== 'project' &&
     !entries.get(project)?.trashed && (item.trashed || unavailableParent(entries, item)));
 }
+// What is in Trash, as it lies there: "roots" stand alone, "items" are in a folder that is in Trash too.
+function trashTree(entries, project = projectId) {
+  const items = new Map();
+  const roots = [];
+  for (const [id, item] of entries) {
+    if (!inProjectTrash(entries, id, project)) continue;
+    const parent = parentOf(entries, item);
+    if (!parent || !inProjectTrash(entries, parent, project)) roots.push([id, item]);
+    else {
+      if (!items.has(parent)) items.set(parent, []);
+      items.get(parent).push([id, item]);
+    }
+  }
+  return { roots, items };
+}
+function byName([, a], [, b]) { return label(a).localeCompare(label(b)); }
 function renderProjectTrash(entries) {
   renderTrashUndo(entries);
   const list = byId('binder-trash-items');
@@ -13154,21 +13231,12 @@ function renderProjectTrash(entries) {
     list.replaceChildren();
   }
   binderTrash.hidden = !projectId;
-  binderTrash.classList.toggle('empty', ![...entries.keys()].some(id => inProjectTrash(entries, id, projectId)));
+  const empty = ![...entries.keys()].some(id => inProjectTrash(entries, id, projectId));
+  binderTrash.classList.toggle('empty', empty);
+  byId('empty-trash').disabled = empty;
   if (binderTrash.hidden || !binderTrash.open) return;
   const opened = new Set([...list.querySelectorAll('details[open]')].map(folder => folder.dataset.trashId));
-  const items = new Map();
-  const roots = [];
-  for (const [id, item] of entries) {
-    if (!inProjectTrash(entries, id, projectId)) continue;
-    const parent = parentOf(entries, item);
-    if (!parent || !inProjectTrash(entries, parent, projectId)) roots.push([id, item]);
-    else {
-      if (!items.has(parent)) items.set(parent, []);
-      items.get(parent).push([id, item]);
-    }
-  }
-  const byName = ([, a], [, b]) => label(a).localeCompare(label(b));
+  const { roots, items } = trashTree(entries);
   function trashRow([id, item]) {
     const node = document.createElement('li');
     const folder = recordKind(item) === 'folder';
@@ -13386,12 +13454,12 @@ function checkedTrashEntries(checked) {
   }
   return entries;
 }
-async function removePurgedFiles(groups, drive) {
+async function removePurgedFiles(groups, drive, recycle = false) {
   const roots = new Set(groups.map(group => group.root));
   const files = new Map(groups.flatMap(group => group.files.map(file => [file.item, file])));
   let recycled = false;
   const wholeProject = groups.some(group => group.root === group.project);
-  let permanentlyAllowed = !wholeProject;
+  let permanentlyAllowed = !wholeProject && !recycle;
   for (const file of files.values()) {
     if (!auth || folder?.drive !== drive) throw new Error('OneDrive account changed. Try again.');
     const path = '/drives/' + encodeURIComponent(drive) + '/items/' + encodeURIComponent(file.item);
@@ -13420,13 +13488,45 @@ async function removePurgedFiles(groups, drive) {
   status(recycled ? 'Deleted from Quillwright. OneDrive moved files to its Recycle Bin.' :
     'Permanently deleted. No matching files remain in the Quillwright folder on OneDrive.', 'Deleted');
 }
+function needsOneDrive(project, ids) {
+  return !(auth && navigator.onLine) && [project, ...ids].some(id => cloud.has(id) || drafts[id]?.base);
+}
+const connectToPurge = 'Connect to OneDrive before permanently deleting items from a synced project.';
+// Each group is an item in Trash with everything in it.
+async function purgeItems(project, groups, checked, recycle) {
+  if (!checked) {
+    await forgetPurgedItems(groups.map(({ ids }) => ({ project, ids })));
+    if (!persist()) throw new Error('Device storage could not finish removing the ' + (groups.length > 1 ? 'items.' : 'item.'));
+    showProject(project, false);
+    status('Permanently deleted from this device.', 'Deleted');
+    return;
+  }
+  const { drive, library, index } = checked;
+  if (!auth || folder?.drive !== drive) throw new Error('OneDrive account changed. Try again.');
+  await updateProjectManifest(project, manifest => {
+    for (const { root, ids } of groups) {
+      manifest.purges[root] = [...new Set([...(manifest.purges[root] || []), ...ids])];
+      for (const key of ids) delete manifest.records[key];
+    }
+    for (const [snapshot, entry] of Object.entries(manifest.snapshots)) {
+      if (groups.some(({ ids }) => ids.has(entry.chapter))) manifest.snapshots[snapshot] = { chapter: entry.chapter, removed: true };
+    }
+  });
+  const purged = groups.map(({ root, ids }) => ({ project, root, ids, drive, itemIds: [...ids] }));
+  const removals = purged.map(group => ({ ...group, files: purgeCloudFiles(group.ids, library, index) }));
+  for (const group of purged) cloudPurges.set(group.root, group);
+  for (const group of removals) if (group.files.length) pendingCloudPurges.set(group.root, group);
+  await forgetPurgedItems(purged);
+  showProject(project, false);
+  await removePurgedFiles(removals, drive, recycle);
+}
 async function purgeTrashItem(id) {
   const current = records();
   const project = projectId;
   if (busy || !inProjectTrash(current, id, project)) return;
   const online = Boolean(auth && navigator.onLine);
-  if (!online && (cloud.has(project) || drafts[project]?.base || cloud.has(id) || drafts[id]?.base)) {
-    fail(new Error('Connect to OneDrive before permanently deleting items from a synced project.'));
+  if (needsOneDrive(project, [id])) {
+    fail(new Error(connectToPurge));
     return;
   }
   setBusy(true);
@@ -13443,34 +13543,125 @@ async function purgeTrashItem(id) {
     const detail = checked ? ' This also removes saved revisions and snapshots from Quillwright’s OneDrive folder. OneDrive may retain files in its Recycle Bin.' :
       ' This also removes snapshots on this device.';
     if (!confirm(named + detail)) return;
-    if (checked) {
-      if (!auth || folder?.drive !== checked.drive) throw new Error('OneDrive account changed. Try again.');
-      await updateProjectManifest(project, manifest => {
-        manifest.purges[id] = [...new Set([...(manifest.purges[id] || []), ...ids])];
-        for (const key of ids) delete manifest.records[key];
-        for (const [snapshot, entry] of Object.entries(manifest.snapshots)) {
-          if (ids.has(entry.chapter)) manifest.snapshots[snapshot] = { chapter: entry.chapter, removed: true };
-        }
-      });
-      const group = { project, root: id, ids, drive: checked.drive, itemIds: [...ids] };
-      cloudPurges.set(id, group);
-      const files = purgeCloudFiles(ids, checked.library, checked.index);
-      if (files.length) pendingCloudPurges.set(id, { ...group, files });
-      await forgetPurgedItems([group]);
-      showProject(project, false);
-      await removePurgedFiles([{ ...group, files }], checked.drive);
-    } else {
-      await forgetPurgedItems([{ project, ids }]);
-      if (!persist()) throw new Error('Device storage could not finish removing the item.');
-      showProject(project, false);
-      status('Permanently deleted from this device.', 'Deleted');
-    }
+    await purgeItems(project, [{ root: id, ids }], checked);
   } catch (error) { fail(error); }
   finally {
     setBusy(false);
     renderProjectTrash(records());
   }
 }
+// Project > Empty Trash shows everything that goes. Nothing goes that was not in this list.
+let trashShown;
+function trashContents(entries, project) {
+  const { roots, items } = trashTree(entries, project);
+  const rows = [];
+  const add = (list, depth, root) => {
+    for (const [id, item] of list.sort(byName)) {
+      rows.push({ id, item, depth, root: root || id });
+      add(items.get(id) || [], depth + 1, root || id);
+    }
+  };
+  add(roots, 0);
+  const ids = rows.map(({ id }) => id);
+  return { project, rows, ids, versions: rows.map(({ id, item }) => id + item.updated).sort().join(),
+    groups: roots.map(([root]) => ({ root, ids: new Set(rows.filter(row => row.root === root).map(({ id }) => id)) })) };
+}
+function showEmptyTrash(problem) {
+  const entries = records();
+  trashShown = trashContents(entries, projectId);
+  const { rows, ids } = trashShown;
+  const written = rows.map(({ item }) => item).filter(item => recordKind(item) === 'document');
+  const chapters = written.filter(item => !isOutside(entries, item));
+  const folders = rows.length - written.length;
+  byId('empty-trash-summary').textContent = [chapters.length && chapterCount(chapters), written.length > chapters.length && amount(written.length - chapters.length, 'page'),
+    folders && amount(folders, 'folder')].filter(Boolean).join(', ') || 'The Trash is empty.';
+  byId('empty-trash-list').replaceChildren(...rows.map(({ id, item, depth }) => {
+    const row = document.createElement('li');
+    const name = document.createElement('span');
+    const size = document.createElement('small');
+    row.style.paddingInlineStart = .15 + depth * 1.2 + 'rem';
+    name.textContent = label(item);
+    size.textContent = recordKind(item) === 'folder' ? 'folder' : wordsText(item.body);
+    row.append(itemGlyph(iconName(entries, id, item)), name, ' ', size);
+    return row;
+  }));
+  const offline = needsOneDrive(projectId, ids);
+  problem = offline ? new Error(connectToPurge) : problem;
+  byId('empty-trash-error').textContent = problem?.message || '';
+  byId('empty-trash-error').hidden = !problem;
+  byId('empty-trash-submit').disabled = offline || !rows.length;
+  byId('save-trash-copy').disabled = !rows.length;
+}
+byId('empty-trash').onclick = async () => {
+  const project = projectId;
+  const shared = Boolean(auth) || cloud.has(project) || Boolean(drafts[project]?.base);
+  const desktop = Boolean(window.quillwrightDesktop?.saveProjectBackup);
+  byId('empty-trash-title').textContent = 'Empty the Trash of “' + label(records().get(project)) + '”?';
+  byId('empty-trash-summary').textContent = auth ? 'Checking OneDrive…' : '';
+  byId('empty-trash-list').replaceChildren();
+  byId('empty-trash-place').textContent = shared
+    ? 'They leave Quillwright on all your devices. Their OneDrive files go to OneDrive’s Recycle Bin, which empties itself after about 30 days.'
+    : 'They are deleted from this device for ever.';
+  byId('empty-trash-copy').textContent = desktop
+    ? 'A copy of them is saved in your Quillwright Backups folder first. If that fails, nothing is deleted.'
+    : 'Backups leave out what is in the Trash. Save a copy first if you may need it again.';
+  byId('save-trash-copy').hidden = desktop;
+  byId('empty-trash-submit').disabled = byId('save-trash-copy').disabled = true;
+  byId('empty-trash-error').hidden = true;
+  byId('empty-trash-dialog').showModal();
+  let problem;
+  if (auth && navigator.onLine && !busy) {
+    // Something put into Trash a moment ago may not be there in OneDrive yet.
+    await syncProject(project, false, false);
+    if (syncProblem) problem = new Error(syncProblem);
+  }
+  if (byId('empty-trash-dialog').open) showEmptyTrash(problem);
+};
+async function emptyTrash({ project, versions }) {
+  const online = Boolean(auth && navigator.onLine);
+  if (online) await updateLibrary(false, false);
+  const checked = online ? await checkTrashOneDrive() : null;
+  const entries = checkedTrashEntries(checked);
+  const { ids, groups, versions: now } = trashContents(entries, project);
+  if (needsOneDrive(project, ids)) throw new Error(connectToPurge);
+  if (projectId !== project || now !== versions) throw new Error('The Trash changed on another device. Check the list above, then try again.');
+  if (window.quillwrightDesktop?.saveProjectBackup) {
+    try { await backUpTrash(project, ids, entries); }
+    catch (error) { throw new Error('The copy could not be saved, so nothing was deleted. ' + backupProblem(error)); }
+  }
+  await purgeItems(project, groups, checked, true);
+}
+byId('empty-trash-form').onsubmit = async event => {
+  event.preventDefault();
+  const buttons = ['empty-trash-submit', 'save-trash-copy', 'cancel-empty-trash'].map(byId);
+  const [submit] = buttons;
+  if (submit.disabled) return;
+  if (busy) return showEmptyTrash(new Error('Quillwright is syncing. Try again in a moment.'));
+  setBusy(true);
+  for (const button of buttons) button.disabled = true;
+  submit.textContent = 'Deleting…';
+  const { ids } = trashShown;
+  let problem;
+  try { await emptyTrash(trashShown); }
+  catch (error) { problem = error; }
+  setBusy(false);
+  for (const button of buttons) button.disabled = false;
+  submit.textContent = 'Empty Trash';
+  renderProjectTrash(records());
+  if (problem && ids.some(id => records().has(id))) return showEmptyTrash(problem);
+  byId('empty-trash-dialog').close();
+  if (problem) fail(problem);
+};
+byId('save-trash-copy').onclick = async () => {
+  const { project, ids } = trashShown;
+  try {
+    const copy = await trashBackup(project, ids, records());
+    downloadFile(await backupFile(copy), label(copy.entries[0]), '.quillwright.json');
+    byId('empty-trash-copy').textContent = 'The copy is made. File > Back Up > Restore Project Backup opens it as a project of its own.';
+  } catch (error) { showEmptyTrash(error); }
+};
+byId('cancel-empty-trash').onclick = () => byId('empty-trash-dialog').close();
+byId('empty-trash-dialog').addEventListener('cancel', event => { if (byId('cancel-empty-trash').disabled) event.preventDefault(); });
 byId('retry-trash-removal').onclick = async () => {
   if (busy || !projectId) return;
   if (!auth || !navigator.onLine) {
@@ -13483,7 +13674,7 @@ byId('retry-trash-removal').onclick = async () => {
     const { drive } = await checkTrashOneDrive();
     const groups = [...pendingCloudPurges.values()].filter(group => group.project === project);
     if (groups.length && !confirm('Finish deleting the remaining files from this project’s OneDrive Trash removal?')) return;
-    await removePurgedFiles(groups, drive);
+    await removePurgedFiles(groups, drive, true);
   } catch (error) { fail(error); }
   finally {
     setBusy(false);
@@ -15564,13 +15755,37 @@ async function backUpProject(id, entries = records()) {
     .filter(key => key.startsWith(id + '/') && key.split('/').length === 2).map(key => key.split('/')[1]);
   const saved = json + pictures.join();
   if (backedUpProjects.get(id) === saved) return;
+  await writeBackup(id, title, json, chapters, pictures);
+  backedUpProjects.set(id, saved);
+}
+async function writeBackup(id, title, json, chapters, pictures) {
   const word = await wordFile({ title, chapters, pageBreaks: true }).arrayBuffer();
   const missing = await window.quillwrightDesktop.saveProjectBackup({ id, title, json, word: new Uint8Array(word), pictures });
   for (const picture of missing || []) {
     await window.quillwrightDesktop.saveBackupPicture({ id, title, picture, bytes: new Uint8Array(await findPicture(id, picture)) });
   }
   readProjectBackup(JSON.parse(json));
-  backedUpProjects.set(id, saved);
+}
+// Every other backup leaves Trash out. This one holds nothing else, and opens as a project with these items in its Manuscript.
+async function trashBackup(project, ids, entries) {
+  const inside = new Set(ids);
+  const title = label(entries.get(project)).slice(0, 150) + ', from Trash';
+  const archived = ids.map(id => archiveEntry(id, entries.get(id), entries)).map(entry => ({ ...entry, parentId: inside.has(entry.parentId) ? entry.parentId : '' }));
+  return { format: backupFormat, version: 1, project,
+    entries: [archiveEntry(project, { title, body: '', kind: 'project', updated: new Date().toISOString() }, entries), ...archived],
+    bookmarks: Object.values(workspace.bookmarks).filter(record => inside.has(record.chapter) && !record.removed)
+      .map(({ chapter, name, point, created, updated }) => ({ chapter, name, point, created, updated })),
+    snapshots: (await projectSnapshots(project, inside)).map(parseChapterSnapshot) };
+}
+// Stands beside the daily backups. The time in its name keeps it from ever taking the place of one of them, or of an earlier copy.
+async function backUpTrash(project, ids, entries) {
+  await backUpProject(project);
+  const backup = await trashBackup(project, ids, entries);
+  const pictures = [];
+  for (const id of picturesInBackup(backup)) if (await pictureHere(project, id)) pictures.push(id);
+  const title = label(entries.get(project)).slice(0, 50) + ', Trash ' + new Date().toLocaleTimeString('en-GB').replaceAll(':', '.');
+  await writeBackup(project, title, JSON.stringify(backup),
+    backup.entries.filter(({ kind }) => kind === 'document').map(item => ({ ...item, heading: label(item) })), pictures);
 }
 function backUpProjects() {
   if (writingId || !window.quillwrightDesktop?.saveProjectBackup || !ownsDrafts()) return;
@@ -15755,6 +15970,7 @@ function renderBatchActions() {
   byId('selection-count').textContent = selectedItems.size + ' selected';
   for (const id of ['move-selected', 'icon-selected', 'delete-selected']) byId(id).disabled = !selectedItems.size || busy;
   byId('join-selected').disabled = busy || !joinableSelection(entries).length;
+  renderGroupCommands(entries);
   byId('binder-delete').disabled = !projectId || busy ||
     (selectionMode ? !selectedItems.size : !openItem() || byId('delete-item').disabled);
 }
@@ -17218,6 +17434,33 @@ function previewAppearance() {
   showPaperChoices();
   renderAppearance(chosenAppearance());
 }
+// Window > Themes: the themes and papers of Settings, each with one click.
+const themeChoices = [...applicationTheme.options, ...settingsForm.querySelectorAll('.paper-choice input')].map(({ name = 'theme', value, text, parentElement }, index, all) => {
+  const choice = document.createElement('button');
+  choice.type = 'button';
+  choice.className = index && name !== (all[index - 1].name || 'theme') ? 'menu-section' : '';
+  if (name !== 'theme') {
+    const paper = document.createElement('span');
+    paper.className = 'paper-dot';
+    paper.dataset.paper = value;
+    choice.append(paper);
+  }
+  choice.append(text || parentElement.lastChild.textContent);
+  choice.onclick = () => {
+    try { saveDeviceSettings({ ...settings, [name]: value }); }
+    catch { fail(new Error('Settings couldn’t be saved on this device.')); }
+  };
+  return { choice, name, value };
+});
+byId('theme-choices').append(...themeChoices.map(({ choice }) => choice));
+byId('themes-menu').addEventListener('toggle', renderThemeChoices);
+function renderThemeChoices() {
+  for (const { choice, name, value } of themeChoices) {
+    choice.hidden = name !== 'theme' && name !== settings.theme + 'Paper';
+    choice.setAttribute('aria-pressed', String(settings[name] === value));
+  }
+}
+renderThemeChoices();
 function shortcutRows() {
   const menu = Array.from(document.querySelectorAll('.topbar button:has(kbd)'), button => {
     const key = button.querySelector('kbd').textContent;
@@ -20402,6 +20645,12 @@ for (const menu of new Set(Array.from(viewCommands, item => item.closest('.comma
   }
 });
 
+// The PC app has a window of its own. Exit saves first, like the cross at its corner.
+for (const [button, command] of [['minimize-window', 'minimizeWindow'], ['exit-app', 'exitApp']]) {
+  byId(button).hidden = !window.quillwrightDesktop?.[command];
+  byId(button).onclick = () => window.quillwrightDesktop[command]();
+}
+
 // The key written beside one of these commands presses it. The other commands listen for theirs where they work.
 const menuKeys = new Map(Array.from(document.querySelectorAll('.topbar [data-menu-key]'), button => [button.querySelector('kbd').textContent, button]));
 document.addEventListener('keydown', event => {
@@ -20945,13 +21194,16 @@ function undoableMove(ids, move) {
     .filter(({ id, fields }) => before.has(id) && Object.keys(fields).some(key => fields[key] !== before.get(id)[key]));
   if (!changes.length) return;
   rememberRearranged((ids.length > 1 ? ids.length + ' items were' : '“' + label(entries.get(ids[0])) + '” was') + ' moved.', '', changes, [], before);
+  quietLater();
+}
+// The message goes by itself. Ctrl+Z and Edit > Undo still work then.
+function quietLater() {
   const action = rearranged;
-  // The message goes by itself. Ctrl+Z and Edit > Undo still work then.
   setTimeout(() => {
     action.quiet = true;
     renderTrashUndo(records());
   }, 15000);
-  renderTrashUndo(entries);
+  renderTrashUndo(records());
 }
 // It can be undone until one of the chapters is changed again, and only when nothing would end up in Trash or inside itself.
 function undoableRearrangement(entries = records()) {
@@ -20961,7 +21213,10 @@ function undoableRearrangement(entries = records()) {
     return item && Boolean(item.trashed) === Boolean(fields.trashed) &&
       Object.entries(fields).every(([key, value]) => (item[key] || '') === (value || ''));
   });
-  if (!same || !rearranged.changes.every(({ id, fields }) => !('parentId' in fields) || canPlace(entries, id, fields.parentId))) rearranged = undefined;
+  // A folder that was ungrouped comes back out of Trash first, so its items can go into it again.
+  const then = new Map(entries);
+  for (const { id, fields } of rearranged.changes) if ('trashed' in fields && !fields.trashed && same) then.set(id, { ...then.get(id), trashed: false });
+  if (!same || !rearranged.changes.every(({ id, fields }) => !('parentId' in fields) || canPlace(then, id, fields.parentId))) rearranged = undefined;
   return rearranged;
 }
 // Ctrl+Z in one of its chapters, or while a folder is open, does the same as the Undo button.
@@ -21192,6 +21447,138 @@ byId('cancel-join').onclick = () => joinDialog.close();
 byId('split-chapter').onclick = openSplit;
 byId('join-next').onclick = () => openJoin([active, nextToJoin(records(), active)]);
 byId('join-selected').onclick = () => openJoin(joinableSelection());
+// Duplicate, New Folder From Selection and Ungroup. Text is copied or moved but never changed, and one Undo takes each of them back.
+
+// What the commands work on: the ticked items, or else the open one.
+function chosenItems(entries) {
+  const ids = selectedItems.size ? batchRoots(entries) : [active];
+  return !writingId && ids.every(id => canPlace(entries, id, parentOf(entries, entries.get(id)))) ? ids : [];
+}
+function itemsToGroup(entries) {
+  const ids = chosenItems(entries);
+  return ids.some(id => isTemplate(entries.get(id))) ? [] : ids;
+}
+function itemsIn(entries, parentId) {
+  return childrenOf(entries, parentId).filter(([id, item]) => isBinderItem(id, item)).map(([id]) => id);
+}
+function itemsToUngroup(entries, id) {
+  const folder = entries.get(id);
+  const parentId = parentOf(entries, folder);
+  if (writingId || folder?.kind !== 'folder' || !canPlace(entries, id, parentId)) return [];
+  const inside = itemsIn(entries, id);
+  return inside.every(key => canHoldItems(entries, parentId, recordKind(entries.get(key)))) ? inside : [];
+}
+function renderGroupCommands(entries) {
+  byId('duplicate-item').disabled = busy || !chosenItems(entries).length;
+  byId('group-items').disabled = byId('group-selected').disabled = busy || !itemsToGroup(entries).length;
+  byId('ungroup-item').disabled = busy || !itemsToUngroup(entries, active).length;
+}
+
+// Collects what changes, and shows it in "entries" at once, so that the next step builds on it.
+function planChanges(entries) {
+  const changes = new Map();
+  const put = (id, fields) => {
+    entries.set(id, { ...entries.get(id), ...fields });
+    changes.set(id, { ...changes.get(id), ...fields });
+  };
+  // Puts items into a folder right behind "after", or first without it. The others keep their place while there is room between them.
+  const place = (ids, parentId, after) => {
+    const others = itemsIn(entries, parentId).filter(id => !ids.includes(id));
+    const orders = others.map(id => entries.get(id).order);
+    const at = others.indexOf(after) + 1;
+    const room = 1024 * (ids.length + 1);
+    const low = orders[at - 1] ?? (orders[at] ?? room) - room;
+    const step = ((orders[at] ?? low + room) - low) / (ids.length + 1);
+    if (step > .001 && orders.every((order, i) => Number.isFinite(order) && (!i || order > orders[i - 1]))) {
+      ids.forEach((id, i) => put(id, { parentId, order: low + step * (i + 1) }));
+      return;
+    }
+    others.splice(at, 0, ...ids);
+    others.forEach((id, i) => put(id, { parentId, order: (i + 1) * 1024 }));
+  };
+  return { changes, put, place };
+}
+function regroup(changes, message, before, open) {
+  const list = Array.from(changes, ([id, fields]) => ({ id, fields }));
+  let former;
+  try { former = rearrange(list, []); }
+  catch (error) {
+    fail(error);
+    return false;
+  }
+  rememberRearranged(message, before, list, [], former);
+  stopBatchSelection();
+  routeBinderToUnpinnedPane();
+  openDocument(open);
+  status(message, 'Saved');
+  quietLater();
+  return true;
+}
+
+function copyName(item, taken) {
+  const name = label(item).replace(/ copy( \d+)?$/, '').slice(0, item.kind === 'folder' ? 110 : 170) + ' copy';
+  let number = 1;
+  while (taken.has(number > 1 ? name + ' ' + number : name)) number++;
+  return number > 1 ? name + ' ' + number : name;
+}
+function duplicateItems(ids = chosenItems(records())) {
+  const entries = records();
+  if (busy || !ids.length) return;
+  const { changes, put, place } = planChanges(entries);
+  const created = new Date().toISOString();
+  let first;
+  for (const root of ids) {
+    const parentId = parentOf(entries, entries.get(root));
+    const taken = new Set(itemsIn(entries, parentId).map(id => label(entries.get(id))));
+    const copies = new Map([root, ...(entries.get(root).kind === 'folder' ? binderOrder(entries, root) : [])].map(id => [id, uuid()]));
+    for (const [id, copy] of copies) {
+      const item = entries.get(id);
+      const content = chapterContent(item);
+      // A comment and its mark in the text share an ID, which must not stand in two chapters.
+      for (const { id: mark } of commentsOf(content)) {
+        const own = uuid();
+        content.rich = content.rich?.replaceAll(mark, own);
+        content.comments = content.comments.replaceAll(mark, own);
+      }
+      put(copy, { ...content, title: id === root ? copyName(item, taken) : item.title, kind: recordKind(item), projectId, created, conflictOf: '',
+        parentId: copies.get(parentOf(entries, item)) || parentId, order: item.order, keptEmpty: recordKind(item) === 'document' && !hasItemData(content) });
+    }
+    place([copies.get(root)], parentId, root);
+    first ||= copies.get(root);
+  }
+  const name = label(records().get(ids[0]));
+  regroup(changes, ids.length > 1 ? ids.length + ' items were duplicated.' : '“' + name + '” was duplicated.', ids[0], first);
+}
+function groupItems() {
+  const entries = records();
+  const ids = itemsToGroup(entries);
+  if (busy || !ids.length) return;
+  const { changes, put, place } = planChanges(entries);
+  const folder = uuid();
+  const parentId = parentOf(entries, entries.get(ids[0]));
+  const row = itemsIn(entries, parentId);
+  const after = row[row.indexOf(ids[0]) - 1];
+  put(folder, { title: 'New Folder', body: '', kind: 'folder', projectId, parentId, created: new Date().toISOString() });
+  place([folder], parentId, after);
+  place(ids, folder);
+  const message = ids.length > 1 ? ids.length + ' items now stand in a new folder.' : '“' + label(entries.get(ids[0])) + '” now stands in a new folder.';
+  if (!regroup(changes, message, ids[0], folder)) return;
+  // The name comes now, and must not stand in the way of Undo.
+  rearranged.after.find(([id]) => id === folder)[1] = { parentId, order: entries.get(folder).order };
+  editName('folder', folder);
+}
+function ungroupFolder(id = active) {
+  const entries = records();
+  const ids = itemsToUngroup(entries, id);
+  if (busy || !ids.length) return;
+  const { changes, put, place } = planChanges(entries);
+  place(ids, parentOf(entries, entries.get(id)), id);
+  put(id, { trashed: true, trashMove: undefined });
+  regroup(changes, '“' + label(entries.get(id)) + '” was ungrouped.', id, ids[0]);
+}
+byId('duplicate-item').onclick = () => duplicateItems();
+byId('group-items').onclick = byId('group-selected').onclick = groupItems;
+byId('ungroup-item').onclick = () => ungroupFolder();
 // Comments on words of the text. The text only carries the number of a comment, on a span around its words. What the comment
 // says is kept beside the text, as the notes are, so it travels with versions, snapshots and OneDrive and never gets into the book.
 const commentCard = byId('comment-card');
